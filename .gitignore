@@ -59,9 +59,14 @@ outputs/
 logs/
 *.log
 
-# Sensitive credentials
+# Sensitive credentials & local env files
 *.pem
 *.key
+*.pfx
+*.p12
 *.secret
-.env.local
-.env.*.local
+.env.*
+!.env.example
+secrets/
+*credentials*.json
+team_zips/
