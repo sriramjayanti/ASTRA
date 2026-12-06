@@ -34,4 +34,4 @@ To maintain technical credibility and scientific transparency, this document det
 - **Mitigation:** ASTRA tests standard pseudo-random seed profiles (Fisher-Yates / PCG64 / LFSR) alongside deterministic structural deinterleavers.
 
 ### 3.2 Non-Standard / Proprietary FEC Polynomials
-- **Behavior:** Viterbi decoding supports standard CCSDS / NASA polynomials ($K=7$, $[171_8, 133_8]$) and Reed-Solomon $(255, 223)$, $(255, 239)$ over $GF(2^8)$. Custom non-standard generator polynomials outside the active registry must be added to `astra_config/fec_profiles.yaml`.
+- **Behavior:** Viterbi decoding supports standard CCSDS / NASA polynomials ($K=7$, $[171_8, 133_8]$) and Reed-Solomon $(255, 223)$, $(255, 239)$ over $GF(2^8)$. Custom non-standard generator polynomials outside the active registry must be added to `configs/fec.yaml`.

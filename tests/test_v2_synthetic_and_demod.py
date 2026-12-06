@@ -21,12 +21,17 @@ from astra_demodulation.src.fsk import demodulate_fsk
 
 
 def test_classes_integrity():
-    assert len(TRAINED_MODULATION_CLASSES_V2) == 10
+    assert len(TRAINED_MODULATION_CLASSES_V2) == 15
     assert "2-FSK" in TRAINED_MODULATION_CLASSES_V2
     assert "4-FSK" in TRAINED_MODULATION_CLASSES_V2
+    assert "16PSK" in TRAINED_MODULATION_CLASSES_V2
     assert "16QAM" in TRAINED_MODULATION_CLASSES_V2
+    assert "32QAM" in TRAINED_MODULATION_CLASSES_V2
     assert "64QAM" in TRAINED_MODULATION_CLASSES_V2
     assert "256QAM" in TRAINED_MODULATION_CLASSES_V2
+    assert "4-ASK" in TRAINED_MODULATION_CLASSES_V2
+    assert "8-ASK" in TRAINED_MODULATION_CLASSES_V2
+    assert "OOK" in TRAINED_MODULATION_CLASSES_V2
 
 
 def test_fsk_generation_shape_and_finite():

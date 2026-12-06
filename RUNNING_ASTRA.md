@@ -89,8 +89,8 @@ python scripts/run_demo.py
 
 ---
 
-### Mode C: Complete 16-Stage End-to-End Master Pipeline
-Executes all 16 AI models and DSP stages sequentially on an arbitrary RF capture:
+### Mode C: Complete 14-Stage End-to-End Master Pipeline
+Executes the AI models and DSP stages sequentially on a synthetic RF capture:
 
 ```bash
 python run_complete_astra_ai.py
@@ -99,29 +99,27 @@ python run_complete_astra_ai.py
 ---
 
 ### Mode D: Command Line Interface (CLI) Analysis
-Analyze any raw `.wav` or `.iq` recording directly from the terminal:
+Analyze any raw `.wav`, `.sigmf-data`, `.iq`, `.bin`, or `.npy` recording directly from the terminal:
 
 ```bash
 # Single file analysis with automatic candidate beam search
-python -m astra_cli.main --input test_signals/sample_qpsk.wav --output-dir outputs/analysis_report/
+python -m astra_cli.main analyze test_signals/signal_02_8psk_burst.wav --output-dir outputs/analysis_report/
 
 # With explicit sample rate override (e.g., 2 MSps):
-python -m astra_cli.main --input test_signals/sample_qpsk.wav --sample-rate 2000000 --output-dir outputs/
+python -m astra_cli.main analyze test_signals/signal_02_8psk_burst.wav --sample-rate 2000000 --output-dir outputs/
 ```
 
 Key CLI Output Artifacts generated in `--output-dir`:
 - `summary.json`: Top modulation, baud rate, EVM, SNR, and validated payload.
-- `constellation.png`: Synchronized complex I/Q scatter plot.
-- `waterfall.png`: Power spectral density and spectrogram visualization.
-- `payload.bin` / `payload.txt`: Extracted, deinterleaved, and FEC-corrected bitstream.
+- `payload.bin` / `payload.txt`: Extracted, deinterleaved, and FEC-corrected bitstream (when recovered).
 
 ---
 
-### Mode E: Full 70-Signal Verification Suite
-Evaluates all multi-standard test signals across diverse SNR tiers:
+### Mode E: Full End-to-End Benchmark Evaluation
+Evaluates the multi-standard benchmark suite across diverse SNR tiers:
 
 ```bash
-python -u scripts/run_full_verification_suite.py
+python -u scripts/benchmark_end_to_end_astra.py
 ```
 
 ---

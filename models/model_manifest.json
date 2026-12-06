@@ -8,7 +8,7 @@
       "version": "2.1.0",
       "architecture": "ResNet1DV2",
       "checkpoint_path": "checkpoints/astra_resnet1d_v2.pt",
-      "sha256": "e552165308f8df08e88693d8e7352a145ecfe8055c11180adfb772bb2910f650",
+      "sha256": "74201f97b86d704e92d0c266223205d223256db7b5fcc50021d2f02c67548f49",
       "input_shape": [
         2,
         2048
@@ -19,12 +19,17 @@
         "BPSK",
         "QPSK",
         "8PSK",
+        "16PSK",
         "DQPSK",
         "MSK",
         "16QAM",
+        "32QAM",
         "64QAM",
         "256QAM",
-        "NOISE"
+        "4-ASK",
+        "8-ASK",
+        "OOK",
+        "UNKNOWN"
       ],
       "purpose": "1D Temporal Raw IQ Modulation Feature Extraction and Classification",
       "required": true
@@ -34,7 +39,7 @@
       "version": "2.1.0",
       "architecture": "SpectrogramCNN2DV2",
       "checkpoint_path": "checkpoints/astra_spectrogram_cnn_v2.pt",
-      "sha256": "3708cdcc18bcd5b9fee641c2fcb0bf37d7b17437ffa3c5cf3c45a232f24b01bc",
+      "sha256": "754d59b12a73f0ac8cd441cbff5a571919d5306ecde4472890b31a2a079ef9b3",
       "input_shape": [
         1,
         128,
@@ -46,12 +51,17 @@
         "BPSK",
         "QPSK",
         "8PSK",
+        "16PSK",
         "DQPSK",
         "MSK",
         "16QAM",
+        "32QAM",
         "64QAM",
         "256QAM",
-        "NOISE"
+        "4-ASK",
+        "8-ASK",
+        "OOK",
+        "UNKNOWN"
       ],
       "purpose": "2D Time-Frequency Spectrogram Feature Extraction and Classification",
       "required": true
@@ -70,7 +80,8 @@
       "model_id": "pipeline_scorer_xgb",
       "version": "1.0.0",
       "architecture": "XGBoostPipelineScorer",
-      "checkpoint_path": "checkpoints/pipeline_scorer_xgb/calibrator.joblib",
+      "checkpoint_path": "checkpoints/pipeline_scorer_xgb/xgboost_model.json",
+      "calibrator_path": "checkpoints/pipeline_scorer_xgb/calibrator.joblib",
       "purpose": "End-to-End Cross-Stage Hypothesis Beam Scoring",
       "required": true
     }

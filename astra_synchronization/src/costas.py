@@ -16,8 +16,12 @@ def get_phase_ambiguity_states(modulation: str) -> List[float]:
         return [0.0, float(np.pi)]
     elif "QPSK" in mod or "4PSK" in mod or "OQPSK" in mod or "DQPSK" in mod:
         return [0.0, float(np.pi / 2.0), float(np.pi), float(3.0 * np.pi / 2.0)]
+    elif "16PSK" in mod:
+        return [float(k * np.pi / 8.0) for k in range(16)]
     elif "8PSK" in mod:
         return [float(k * np.pi / 4.0) for k in range(8)]
+    elif "ASK" in mod or "OOK" in mod:
+        return [0.0, float(np.pi)]
     elif "QAM" in mod:
         return [0.0, float(np.pi / 2.0), float(np.pi), float(3.0 * np.pi / 2.0)]
     return [0.0]
@@ -48,9 +52,10 @@ def costas_recover(
     acq_limit = max(16, int(0.25 * n_symbols))
 
     # Pre-estimate and wipe any residual symbol-rate frequency offset using M-th power on symbols
-    is_bpsk = "BPSK" in mod
+    is_bpsk_or_ask = ("BPSK" in mod) or ("ASK" in mod) or ("OOK" in mod)
     is_8psk = "8PSK" in mod
-    m_pow = 2 if is_bpsk else (8 if is_8psk else 4)
+    is_16psk = "16PSK" in mod
+    m_pow = 2 if is_bpsk_or_ask else (16 if is_16psk else (8 if is_8psk else 4))
     if n_symbols >= 48:
         s_norm = symbols_in / (np.sqrt(np.mean(np.abs(symbols_in)**2)) + 1e-8)
         rm = s_norm ** m_pow

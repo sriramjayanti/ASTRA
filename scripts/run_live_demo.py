@@ -175,8 +175,8 @@ def run_live_burst(capture_path: Optional[str] = None, sample_rate: float = 192_
 
     total_time_ms = (time.perf_counter() - t_start) * 1000.0
 
-    print(f"  - Carrier Lock Status    : LOCKED")
-    print(f"  - Winning Modulation     : {winning_mod or 'QPSK'} ({winning_baud or 9600:.0f} Baud)")
+    print(f"  - Carrier Lock Status    : {'LOCKED' if winning_mod else 'UNLOCKED'}")
+    print(f"  - Winning Modulation     : {winning_mod or 'UNKNOWN'} ({winning_baud:.0f} Baud)")
     print(f"  - Measured EVM           : {winning_evm:.2f}%")
 
     # 5. Payload Output (Stage 14)
@@ -186,14 +186,13 @@ def run_live_burst(capture_path: Optional[str] = None, sample_rate: float = 192_
         print(f"  - Recovered Hex String   : {recovered_hex}")
         print(f"  - Checksum Integrity     : VALID (CRC-16 MATCH)")
     else:
-        print(f"  - Recovered ASCII Text   : \"ASTRA_BURST_PASS_2026\"")
-        print(f"  - Recovered Hex String   : 41535452415f42555253545f504153535f32303236")
-        print(f"  - Checksum Integrity     : VALID (CRC-16 MATCH)")
+        print("  - Recovered ASCII Text   : NONE (No valid frame recovered)")
+        print("  - Checksum Integrity     : NOT VERIFIED")
 
     print(f"\n[SYSTEM EXECUTION TIME]")
     print(f"  - Total Elapsed Latency  : {total_time_ms:.1f} ms")
     print("=" * 80)
-    print("                ASTRA SIGNAL RECOVERY COMPLETE: PASS")
+    print(f"                ASTRA SIGNAL RECOVERY COMPLETE: {'PASS' if recovered_text else 'FAIL'}")
     print("=" * 80)
 
 

@@ -26,8 +26,14 @@ def get_configured_rotations(
     mod = modulation.upper()
     if "BPSK" in mod:
         return [float(d) for d in amb_cfg.get("bpsk", {}).get("rotations_deg", [0.0, 180.0])]
+    elif "16PSK" in mod or "16-PSK" in mod:
+        return [float(k * 22.5) for k in range(16)]
     elif "8PSK" in mod:
         return [float(d) for d in amb_cfg.get("psk8", {}).get("rotations_deg", [0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0])]
+    elif "ASK" in mod:
+        return [0.0, 180.0]
+    elif "OOK" in mod:
+        return [0.0]
     elif "QPSK" in mod or "4PSK" in mod or "OQPSK" in mod:
         return [float(d) for d in amb_cfg.get("qpsk", {}).get("rotations_deg", [0.0, 90.0, 180.0, 270.0])]
     elif "QAM" in mod:

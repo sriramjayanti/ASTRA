@@ -90,7 +90,7 @@ def apply_statistical_prior_gating(
     fsk_msk_classes = {"2-FSK", "4-FSK", "MSK", "GMSK"}
     psk_classes = {"BPSK", "QPSK", "8PSK", "16PSK", "DQPSK"}
     qam_classes = {"16QAM", "32QAM", "64QAM", "256QAM"}
-    ask_classes = {"4ASK", "8ASK", "OOK", "ASK"}
+    ask_classes = {"4-ASK", "8-ASK", "4ASK", "8ASK", "OOK", "ASK"}
 
     priors = np.ones(len(class_names), dtype=np.float64)
 

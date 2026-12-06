@@ -32,11 +32,16 @@ fusion:
   - BPSK
   - QPSK
   - 8PSK
+  - 16PSK
   - DQPSK
   - MSK
   - 16QAM
+  - 32QAM
   - 64QAM
   - 256QAM
+  - 4-ASK
+  - 8-ASK
+  - OOK
   - UNKNOWN
   thresholds:
     confirmed: 0.85

@@ -159,22 +159,12 @@ class ASTRAMainWindow(QMainWindow):
     def _load_capture_from_path(self, fpath: str):
         """Loads and decodes raw IQ from any supported format."""
         try:
-            fname = fpath.split("/")[-1].split("\\")[-1]
-            lower_fpath = fpath.lower()
-            sample_rate = 192000.0
+            from pathlib import Path
+            from astra_cli.analyze import load_iq_file
 
-            if lower_fpath.endswith(".wav"):
-                from astra_synthetic.capture.wav_iq import read_wav_iq_file
-                raw_data, sample_rate = read_wav_iq_file(fpath)
-            elif "sigmf" in lower_fpath:
-                from astra_synthetic.capture.sigmf_writer import read_sigmf_iq_file
-                raw_data, meta = read_sigmf_iq_file(fpath)
-                sample_rate = float(meta.get("global", {}).get("core:sample_rate", 192000.0))
-            else:
-                raw_data = np.fromfile(fpath, dtype=np.complex64)
-                if len(raw_data) == 0 or not np.all(np.isfinite(raw_data[:100])):
-                    float_data = np.fromfile(fpath, dtype=np.float32)
-                    raw_data = float_data[0::2] + 1j * float_data[1::2]
+            path_obj = Path(fpath)
+            fname = path_obj.name
+            raw_data, sample_rate = load_iq_file(path_obj)
 
             self.state.set_capture(fname, raw_data, sample_rate, filepath=fpath)
             self.state.append_log("INFO", "Signal Ingestion", f"Loaded capture {fname} ({len(raw_data)} samples @ {sample_rate} Hz)")
@@ -382,3 +372,8 @@ class ASTRAMainWindow(QMainWindow):
                 self.vert_splitter.setSizes(self._prev_vert_sizes)
             else:
                 self.vert_splitter.setSizes([620, 360])
+
+
+if __name__ == "__main__":
+    from astra_gui.main import main
+    raise SystemExit(main())

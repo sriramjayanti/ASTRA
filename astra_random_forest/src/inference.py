@@ -62,7 +62,7 @@ class RandomForestSupportEngine:
         # 2. Resolve Checkpoint
         resolved_ckpt = checkpoint_path
         if resolved_ckpt is None:
-            default_ckpt = Path(__file__).resolve().parent.parent / "checkpoints" / "random_forest_support.joblib"
+            default_ckpt = Path(__file__).resolve().parent.parent.parent / "checkpoints" / "random_forest_support.joblib"
             if default_ckpt.exists():
                 resolved_ckpt = str(default_ckpt)
 

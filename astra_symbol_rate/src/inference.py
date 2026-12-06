@@ -59,7 +59,7 @@ class SymbolRateEstimator:
         self.ranker = XGBoostSymbolRateRanker(config=self.config)
         resolved_model_path = model_path
         if resolved_model_path is None:
-            default_ckpt = Path(__file__).resolve().parent.parent / "checkpoints" / "symbol_rate_ranker.joblib"
+            default_ckpt = Path(__file__).resolve().parent.parent.parent / "checkpoints" / "symbol_rate_ranker.joblib"
             if default_ckpt.exists():
                 resolved_model_path = str(default_ckpt)
 

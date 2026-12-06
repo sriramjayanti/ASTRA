@@ -22,6 +22,9 @@ def qam_slicer_decision(y: complex, modulation: str = "16QAM") -> complex:
     elif "64" in mod:
         # 64-QAM: 8 levels [-7, -5, -3, -1, 1, 3, 5, 7] / sqrt(42)
         levels = np.array([-7, -5, -3, -1, 1, 3, 5, 7], dtype=np.float64) / np.sqrt(42.0)
+    elif "32" in mod:
+        # 32-QAM: 6 levels [-5, -3, -1, 1, 3, 5] / sqrt(20) (cross-QAM approximation)
+        levels = np.array([-5, -3, -1, 1, 3, 5], dtype=np.float64) / np.sqrt(20.0)
     else:
         # 16-QAM: 4 levels [-3, -1, 1, 3] / sqrt(10)
         levels = np.array([-3, -1, 1, 3], dtype=np.float64) / np.sqrt(10.0)

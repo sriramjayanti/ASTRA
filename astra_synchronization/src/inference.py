@@ -86,7 +86,9 @@ class SynchronizationEngine:
             fam = "FSK"
         elif "QAM" in mod_upper:
             fam = "QAM"
-        elif any(k in mod_upper for k in ["BPSK", "QPSK", "8PSK", "DQPSK"]):
+        elif any(k in mod_upper for k in ["ASK", "OOK"]):
+            fam = "ASK"
+        elif any(k in mod_upper for k in ["BPSK", "QPSK", "8PSK", "16PSK", "DQPSK", "PSK"]):
             fam = "PSK"
 
         logger.info(f"Starting synchronization for candidate {cand_id} ({mod} @ {sym_rate:g} Bd)")

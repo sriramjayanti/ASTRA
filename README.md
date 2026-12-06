@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Architecture](https://img.shields.io/badge/Architecture-14--Stage%20Pipeline-emerald.svg)](ARCHITECTURE.md)
 [![Verified Results](https://img.shields.io/badge/Benchmark-1050%20Captures%20Verified-brightgreen.svg)](RESULTS.md)
-[![Tech Stack](https://img.shields.io/badge/Stack-PyTorch%20%7C%20SciPy%20%7C%20XGBoost%20%7C%20PyQt6-blueviolet.svg)](TECH_STACK.md)
+[![Tech Stack](https://img.shields.io/badge/Stack-PyTorch%20%7C%20SciPy%20%7C%20XGBoost%20%7C%20PySide6-blueviolet.svg)](TECH_STACK.md)
 
 **ASTRA** is a state-of-the-art, production-grade autonomous intelligence system for blind radio frequency (RF) signal demodulation, parameter estimation, synchronization, forward error correction (FEC), deinterleaving, and bitstream/payload extraction.
 
@@ -43,9 +43,9 @@ python scripts/run_demo.py
 
 ### 4. Launch ASTRA Interactive GUI / Desktop Application
 ```bash
-python -m astra_gui.src.app.main_window
+python -m astra_gui.main
 # or launch the CLI analysis tool:
-python -m astra_cli.main --input test_signals/sample_qpsk.wav --output results/
+python -m astra_cli.main analyze test_signals/signal_02_8psk_burst.wav --output outputs/analysis_report/
 ```
 
 ---

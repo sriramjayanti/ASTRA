@@ -115,13 +115,20 @@ def cmd_system_info(args: argparse.Namespace) -> int:
 
 def cmd_analyze(args: argparse.Namespace) -> int:
     """Executes headless analysis on a raw IQ capture."""
-    print(f"Analyzing signal capture: {args.iq_file} (Sample Rate: {args.sample_rate} Hz)...")
+    target_file = args.iq_file or args.input
+    if not target_file:
+        print("[ERROR] Please provide an IQ capture file path.", file=sys.stderr)
+        return 1
+    fs_display = args.sample_rate if args.sample_rate is not None else "auto"
+    print(f"Analyzing signal capture: {target_file} (Sample Rate: {fs_display})...")
     try:
         results = analyze_signal(
-            file_path=args.iq_file,
+            file_path=target_file,
             sample_rate=args.sample_rate,
             config_dir=args.config_dir,
-            output_format=args.format
+            output_format=args.format,
+            output_dir=args.output,
+            top_k=args.top_k,
         )
         if args.format == "json":
             print(json.dumps(results, indent=2))
@@ -136,8 +143,14 @@ def cmd_analyze(args: argparse.Namespace) -> int:
             print(f"  Modulation:         {mod_stage.get('predicted_class')} (Conf: {mod_stage.get('confidence', 0):.2%})")
             sr_stage = results.get("stages", {}).get("symbol_rate", {})
             print(f"  Symbol Rate:        {sr_stage.get('estimated_baud')} Baud (SPS: {sr_stage.get('sps')})")
+            sync_stage = results.get("stages", {}).get("synchronization", {})
+            print(f"  Sync Lock:          {sync_stage.get('status')} (EVM: {sync_stage.get('evm_percent')}%)")
+            fec_stage = results.get("stages", {}).get("fec", {})
+            print(f"  FEC / Interleaver:  {fec_stage.get('code')} / {results.get('stages', {}).get('interleaver', {}).get('type')}")
             summary = results.get("summary", {})
             print(f"  Status:             {summary.get('overall_status')} (Confidence: {summary.get('overall_confidence', 0):.2%})")
+            if args.output:
+                print(f"  Artifacts Written:  {args.output}")
             print("=" * 60)
         return 0
     except Exception as e:
@@ -148,7 +161,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 def cmd_run_demo(args: argparse.Namespace) -> int:
     """Runs standard synthetic demo capture through complete AI pipeline."""
     import run_complete_astra_ai
-    return 0
+    return int(run_complete_astra_ai.main() or 0)
 
 
 def main() -> None:
@@ -173,10 +186,13 @@ def main() -> None:
     subparsers.add_parser("system-info", help="Display platform, Python, GPU, and CUDA information")
 
     # analyze
-    p_ana = subparsers.add_parser("analyze", help="Headless IQ capture analysis")
-    p_ana.add_argument("iq_file", help="Path to IQ file (.iq, .bin, .npy)")
-    p_ana.add_argument("--sample-rate", "-fs", type=float, default=192000.0, help="Sampling frequency in Hz")
+    p_ana = subparsers.add_parser("analyze", help="Headless IQ/WAV/SigMF capture analysis")
+    p_ana.add_argument("iq_file", nargs="?", default=None, help="Path to capture (.iq, .bin, .npy, .wav, .sigmf-data)")
+    p_ana.add_argument("--input", "-i", default=None, help="Alternative flag for input capture path")
+    p_ana.add_argument("--sample-rate", "-fs", type=float, default=None, help="Sampling frequency in Hz (auto-detected when available)")
     p_ana.add_argument("--config-dir", "-c", default=None, help="Path to configs directory")
+    p_ana.add_argument("--output", "--output-dir", "-o", default=None, help="Directory to write summary.json and payload artifacts")
+    p_ana.add_argument("--top-k", "-k", type=int, default=5, help="Number of candidate beams to test")
     p_ana.add_argument("--format", "-f", choices=["text", "json"], default="text", help="Output format")
 
     # run-demo

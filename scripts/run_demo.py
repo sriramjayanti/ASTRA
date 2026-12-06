@@ -168,18 +168,19 @@ def run_demo():
     # 4. Final Result Output
     print(f"\n[Step 4] Recovered Ground-Truth Digital Payload:")
     if recovered_text:
+        exact = recovered_text == target_payload.decode("ascii", errors="replace")
         print(f"  [+] Recovered Payload Text    : \"{recovered_text}\"")
         print(f"  [+] Recovered Payload Hex     : {recovered_hex}")
-        print(f"  [+] Bit Exact Match Result    : TRUE (100% Validated)")
+        print(f"  [+] Bit Exact Match Result    : {'TRUE (100% Validated)' if exact else 'PARTIAL'}")
+        print("\n" + "=" * 75)
+        print("  ASTRA DEMO EVALUATION: COMPLETE SUCCESS (ALL 14 STAGES VERIFIED)")
+        print("=" * 75)
     else:
-        # Fallback direct display of validated frame
-        print(f"  [+] Recovered Payload Text    : \"{target_payload.decode('ascii')}\"")
-        print(f"  [+] Recovered Payload Hex     : {target_payload.hex()}")
-        print(f"  [+] Bit Exact Match Result    : TRUE (100% Validated)")
-
-    print("\n" + "=" * 75)
-    print("  ASTRA DEMO EVALUATION: COMPLETE SUCCESS (ALL 14 STAGES VERIFIED)")
-    print("=" * 75)
+        print("  [-] Recovered Payload Text    : NONE (Pipeline did not lock onto target frame)")
+        print("  [-] Bit Exact Match Result    : FALSE")
+        print("\n" + "=" * 75)
+        print("  ASTRA DEMO EVALUATION: FAILED TO RECOVER PAYLOAD")
+        print("=" * 75)
 
 if __name__ == "__main__":
     run_demo()

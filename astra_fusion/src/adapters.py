@@ -334,12 +334,12 @@ class ResNet1DAdapter(BaseBranchAdapter):
         self.model.eval()
 
     def _load_checkpoint(self, path: str) -> None:
-        from astra_config.classes import MODULATION_ALIASES
+        from astra_config.classes import normalize_modulation_name
         ckpt = torch.load(path, map_location=self.device)
         if isinstance(ckpt, dict):
             raw_c = ckpt.get("classes", ckpt.get("class_names"))
             if raw_c:
-                self.class_names = [MODULATION_ALIASES.get(str(c).lower().strip(), str(c).upper()) for c in raw_c]
+                self.class_names = [normalize_modulation_name(str(c)) for c in raw_c]
             state_dict = ckpt.get("model_state_dict", ckpt.get("state_dict", ckpt))
             try:
                 from astra_modulation_v2.models.resnet1d import ResNet1DV2
@@ -470,16 +470,17 @@ class Spectrogram2DAdapter(BaseBranchAdapter):
         self.model.eval()
 
     def _load_checkpoint(self, path: str) -> None:
-        from astra_config.classes import MODULATION_ALIASES
+        from astra_config.classes import normalize_modulation_name
         ckpt = torch.load(path, map_location=self.device)
         if isinstance(ckpt, dict):
             raw_classes = ckpt.get("classes", ckpt.get("class_names", []))
             if raw_classes:
-                self.internal_classes = [MODULATION_ALIASES.get(str(c).lower().strip(), str(c).upper()) for c in raw_classes]
+                self.internal_classes = [normalize_modulation_name(str(c)) for c in raw_classes]
+                self.class_names = list(self.internal_classes)
             state_dict = ckpt.get("model_state_dict", ckpt.get("state_dict", ckpt))
             try:
                 from astra_modulation_v2.models.spectrogram_cnn import SpectrogramCNN2DV2
-                self.model = SpectrogramCNN2DV2(num_classes=len(self.class_names)).to(self.device)
+                self.model = SpectrogramCNN2DV2(num_classes=len(self.internal_classes)).to(self.device)
                 self.model.load_state_dict(state_dict, strict=True)
             except Exception:
                 try:

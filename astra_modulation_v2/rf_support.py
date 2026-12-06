@@ -50,9 +50,8 @@ class RFFamilySupportAdapter:
             return default_uniform
             
         try:
-            # Extract DSP features and predict family probabilities
-            features = self.engine.extract_features(iq, sample_rate=sample_rate)
-            probs = self.engine.predict_family_proba(features)
+            res = self.engine.predict_family(iq, sample_rate_hz=sample_rate)
+            probs = res.get("probabilities", {})
             # Ensure all 4 families exist
             family_probs = {}
             for fam in ["FSK", "PSK", "QAM", "UNKNOWN"]:

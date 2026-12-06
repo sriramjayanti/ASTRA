@@ -49,8 +49,13 @@ class SynchronizationRouter:
                 sample_rate_hz=sample_rate_hz,
                 config=cfg
             )
-        elif mod_fam in ["PSK", "QAM"] or any(k in mod_upper for k in ["PSK", "QAM"]):
-            actual_fam = "QAM" if "QAM" in mod_upper else "PSK"
+        elif mod_fam in ["PSK", "QAM", "ASK"] or any(k in mod_upper for k in ["PSK", "QAM", "ASK", "OOK"]):
+            if "QAM" in mod_upper:
+                actual_fam = "QAM"
+            elif "ASK" in mod_upper or "OOK" in mod_upper or mod_fam == "ASK":
+                actual_fam = "ASK"
+            else:
+                actual_fam = "PSK"
             return SynchronizationRouter._execute_linear_pipeline(
                 iq_raw=iq_raw,
                 candidate_id=candidate_id,

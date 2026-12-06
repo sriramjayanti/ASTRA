@@ -24,16 +24,16 @@ python scripts/run_demo.py
 
 Launch the desktop interface:
 ```bash
-python -m astra_gui.src.app.main_window
+python -m astra_gui.main
 ```
 
 ### Step 1: Open a Signal Capture
-- Click on **`File`** $\rightarrow$ **`Open Signal Capture...`** (or press `Ctrl+O`).
-- Navigate to `test_signals/` and choose any capture file (e.g., `sample_qpsk.wav` or `sample_8psk.iq`).
+- Click **`OPEN CAPTURE`** on the top toolbar.
+- Navigate to `test_signals/` and choose any capture file (e.g., `signal_02_8psk_burst.wav` or `signal_01_qpsk_telemetry.sigmf-data`).
 - The system automatically detects file format, data precision (Float32, Int16), and initial sampling rate.
 
 ### Step 2: Run Autonomous Triage
-- Click the large green **`Run Complete Analysis`** button on the top toolbar (or press `F5`).
+- Click **`ANALYZE`** on the top toolbar (or **`RUN DEMO`** for the built-in synthetic demo).
 - The pipeline executes Stages 1 through 14 asynchronously without blocking the UI.
 - Progress bars show real-time stage transitions (Preprocessing $\rightarrow$ Neural Classification $\rightarrow$ Sync $\rightarrow$ Viterbi/RS Decoding $\rightarrow$ Payload Carving).
 
@@ -56,10 +56,7 @@ For headless servers, automated batch processing, or CI/CD pipelines:
 
 ```bash
 # Basic triage of a single capture
-python -m astra_cli.main --input test_signals/sample_qpsk.wav --output-dir outputs/
-
-# Batch triage of an entire directory of unknown signals
-python -m astra_cli.main --batch-dir test_signals/ --output-dir outputs/batch_run/ --top-k 5
+python -m astra_cli.main analyze test_signals/signal_02_8psk_burst.wav --output-dir outputs/
 ```
 
 The CLI outputs:

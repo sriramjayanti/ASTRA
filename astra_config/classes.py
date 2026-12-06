@@ -7,18 +7,23 @@ evaluation metrics, fusion, and GUI displays.
 from __future__ import annotations
 from typing import Dict, List, Optional
 
-# 10 Trained Classification Targets in strict, immutable canonical order
+# 15 Trained Classification Targets in strict, immutable canonical order
 TRAINED_MODULATION_CLASSES_V2: List[str] = [
     "2-FSK",
     "4-FSK",
     "BPSK",
     "QPSK",
     "8PSK",
+    "16PSK",
     "DQPSK",
     "MSK",
     "16QAM",
+    "32QAM",
     "64QAM",
     "256QAM",
+    "4-ASK",
+    "8-ASK",
+    "OOK",
 ]
 
 UNKNOWN_CLASS: str = "UNKNOWN"
@@ -46,23 +51,46 @@ MODULATION_ALIASES: Dict[str, str] = {
     "qpsk": "QPSK",
     "8psk": "8PSK",
     "8-psk": "8PSK",
+    "16psk": "16PSK",
+    "16-psk": "16PSK",
     "dqpsk": "DQPSK",
     "d-qpsk": "DQPSK",
     "msk": "MSK",
+    "gmsk": "MSK",
+    "oqpsk": "MSK",
     # QAM
     "16qam": "16QAM",
     "16-qam": "16QAM",
     "qam16": "16QAM",
+    "32qam": "32QAM",
+    "32-qam": "32QAM",
+    "qam32": "32QAM",
     "64qam": "64QAM",
     "64-qam": "64QAM",
     "qam64": "64QAM",
     "256qam": "256QAM",
     "256-qam": "256QAM",
     "qam256": "256QAM",
+    # ASK / OOK
+    "4ask": "4-ASK",
+    "4-ask": "4-ASK",
+    "ask4": "4-ASK",
+    "8ask": "8-ASK",
+    "8-ask": "8-ASK",
+    "ask8": "8-ASK",
+    "ook": "OOK",
     # Unknown
     "unknown": "UNKNOWN",
     "none": "UNKNOWN",
     "noise": "UNKNOWN",
+    "awgn": "UNKNOWN",
+    "cw": "UNKNOWN",
+    "chirp": "UNKNOWN",
+    "multitone": "UNKNOWN",
+    "multi-tone": "UNKNOWN",
+    "non_target": "UNKNOWN",
+    "non-target": "UNKNOWN",
+    "interference": "UNKNOWN",
 }
 
 

@@ -183,18 +183,109 @@ def get_256qam_constellation() -> ConstellationDefinition:
     )
 
 
+def get_16psk_constellation() -> ConstellationDefinition:
+    """16-PSK: 16 uniform phase points on the unit circle with 4-bit Gray labeling."""
+    gray_4 = [i ^ (i >> 1) for i in range(16)]
+    points = [np.exp(1j * (2.0 * np.pi * k / 16.0)) for k in range(16)]
+    bit_labels = [[(g >> 3) & 1, (g >> 2) & 1, (g >> 1) & 1, g & 1] for g in gray_4]
+    return ConstellationDefinition(
+        name="16PSK",
+        complex_points=np.array(points, dtype=np.complex64),
+        bit_labels=np.array(bit_labels, dtype=np.uint8),
+        symbol_indices=np.arange(16, dtype=np.int32),
+        average_energy=1.0,
+        bits_per_symbol=4,
+    )
+
+
+def get_32qam_constellation() -> ConstellationDefinition:
+    """32-QAM: Cross-QAM (6x6 grid minus 4 corners) normalized to unit average energy."""
+    levels = [-5.0, -3.0, -1.0, 1.0, 3.0, 5.0]
+    raw_points = []
+    for re in levels:
+        for im in levels:
+            if abs(re) == 5.0 and abs(im) == 5.0:
+                continue
+            raw_points.append(re + 1j * im)
+    pts = np.array(raw_points, dtype=np.complex64)
+    pts = pts / np.sqrt(np.mean(np.abs(pts) ** 2))
+    bit_labels = [[(idx >> 4) & 1, (idx >> 3) & 1, (idx >> 2) & 1, (idx >> 1) & 1, idx & 1] for idx in range(32)]
+    return ConstellationDefinition(
+        name="32-QAM",
+        complex_points=pts,
+        bit_labels=np.array(bit_labels, dtype=np.uint8),
+        symbol_indices=np.arange(32, dtype=np.int32),
+        average_energy=1.0,
+        bits_per_symbol=5,
+    )
+
+
+def get_4ask_constellation() -> ConstellationDefinition:
+    """4-ASK: 4 real-axis amplitude levels [-3, -1, +1, +3]/sqrt(5) with 2-bit Gray labels."""
+    levels = np.array([-3.0, -1.0, 1.0, 3.0], dtype=np.float64) / np.sqrt(5.0)
+    pts = levels.astype(np.complex64)
+    bit_labels = np.array([[0, 0], [0, 1], [1, 1], [1, 0]], dtype=np.uint8)
+    return ConstellationDefinition(
+        name="4-ASK",
+        complex_points=pts,
+        bit_labels=bit_labels,
+        symbol_indices=np.arange(4, dtype=np.int32),
+        average_energy=1.0,
+        bits_per_symbol=2,
+    )
+
+
+def get_8ask_constellation() -> ConstellationDefinition:
+    """8-ASK: 8 real-axis amplitude levels [-7..+7]/sqrt(21) with 3-bit Gray labels."""
+    levels = np.array([-7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0], dtype=np.float64) / np.sqrt(21.0)
+    pts = levels.astype(np.complex64)
+    gray_3 = [i ^ (i >> 1) for i in range(8)]
+    bit_labels = np.array([[(g >> 2) & 1, (g >> 1) & 1, g & 1] for g in gray_3], dtype=np.uint8)
+    return ConstellationDefinition(
+        name="8-ASK",
+        complex_points=pts,
+        bit_labels=bit_labels,
+        symbol_indices=np.arange(8, dtype=np.int32),
+        average_energy=1.0,
+        bits_per_symbol=3,
+    )
+
+
+def get_ook_constellation() -> ConstellationDefinition:
+    """OOK: Unipolar On-Off Keying [0, sqrt(2)] normalized to unit average energy."""
+    pts = np.array([0.0 + 0j, np.sqrt(2.0) + 0j], dtype=np.complex64)
+    bit_labels = np.array([[0], [1]], dtype=np.uint8)
+    return ConstellationDefinition(
+        name="OOK",
+        complex_points=pts,
+        bit_labels=bit_labels,
+        symbol_indices=np.arange(2, dtype=np.int32),
+        average_energy=1.0,
+        bits_per_symbol=1,
+    )
+
+
 # Lookup dictionary for all supported linear digital modulations
 CANONICAL_CONSTELLATIONS: Dict[str, ConstellationDefinition] = {
     "BPSK": get_bpsk_constellation(),
     "QPSK": get_qpsk_constellation(),
     "8PSK": get_8psk_constellation(),
     "8-PSK": get_8psk_constellation(),
+    "16PSK": get_16psk_constellation(),
+    "16-PSK": get_16psk_constellation(),
     "16-QAM": get_16qam_constellation(),
     "16QAM": get_16qam_constellation(),
+    "32-QAM": get_32qam_constellation(),
+    "32QAM": get_32qam_constellation(),
     "64-QAM": get_64qam_constellation(),
     "64QAM": get_64qam_constellation(),
     "256-QAM": get_256qam_constellation(),
     "256QAM": get_256qam_constellation(),
+    "4-ASK": get_4ask_constellation(),
+    "4ASK": get_4ask_constellation(),
+    "8-ASK": get_8ask_constellation(),
+    "8ASK": get_8ask_constellation(),
+    "OOK": get_ook_constellation(),
 }
 
 
@@ -207,16 +298,26 @@ def get_constellation(modulation: str) -> ConstellationDefinition:
     # Handle synonyms
     if "BPSK" in mod_clean:
         return CANONICAL_CONSTELLATIONS["BPSK"]
+    elif "16PSK" in mod_clean or "16-PSK" in mod_clean:
+        return CANONICAL_CONSTELLATIONS["16PSK"]
     elif "8PSK" in mod_clean:
         return CANONICAL_CONSTELLATIONS["8PSK"]
     elif "QPSK" in mod_clean or "4PSK" in mod_clean:
         return CANONICAL_CONSTELLATIONS["QPSK"]
     elif "16QAM" in mod_clean or "16-QAM" in mod_clean:
         return CANONICAL_CONSTELLATIONS["16-QAM"]
+    elif "32QAM" in mod_clean or "32-QAM" in mod_clean:
+        return CANONICAL_CONSTELLATIONS["32-QAM"]
     elif "64QAM" in mod_clean or "64-QAM" in mod_clean:
         return CANONICAL_CONSTELLATIONS["64-QAM"]
     elif "256QAM" in mod_clean or "256-QAM" in mod_clean:
         return CANONICAL_CONSTELLATIONS["256-QAM"]
+    elif "4ASK" in mod_clean or "4-ASK" in mod_clean:
+        return CANONICAL_CONSTELLATIONS["4-ASK"]
+    elif "8ASK" in mod_clean or "8-ASK" in mod_clean:
+        return CANONICAL_CONSTELLATIONS["8-ASK"]
+    elif "OOK" in mod_clean:
+        return CANONICAL_CONSTELLATIONS["OOK"]
     elif "MSK" in mod_clean:
         return CANONICAL_CONSTELLATIONS["QPSK"]
     elif "DQPSK" in mod_clean:

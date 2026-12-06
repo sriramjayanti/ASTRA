@@ -33,7 +33,7 @@ def validate_demod_input(
         return False, f"Cannot demodulate non-target / unclassified modulation: '{modulation}'"
 
     fam = modulation_family.upper()
-    if fam not in ["PSK", "QAM", "FSK"]:
+    if fam not in ["PSK", "QAM", "FSK", "ASK"]:
         return False, f"Unsupported modulation family for digital demodulation: '{modulation_family}'"
 
     return True, None

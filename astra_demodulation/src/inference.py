@@ -90,11 +90,14 @@ class DemodulationEngine:
             sync_lineage = getattr(sync_result, "lineage", getattr(sync_result, "processing_history", []))
             sync_meta = getattr(sync_result, "metadata", {}) or {}
 
-        if "FSK" in mod.upper() or "MSK" in mod.upper():
+        mod_u = mod.upper().replace("-", "")
+        if "FSK" in mod_u or "MSK" in mod_u:
             fam = "FSK"
-        elif "QAM" in mod.upper():
+        elif "QAM" in mod_u:
             fam = "QAM"
-        elif any(k in mod.upper() for k in ["BPSK", "QPSK", "8PSK", "DQPSK"]):
+        elif "ASK" in mod_u or "OOK" in mod_u:
+            fam = "ASK"
+        elif any(k in mod_u for k in ["BPSK", "QPSK", "8PSK", "16PSK", "DQPSK", "PSK"]):
             fam = "PSK"
 
         # 2. Input Validation

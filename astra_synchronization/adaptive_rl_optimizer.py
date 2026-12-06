@@ -7,7 +7,7 @@ using a reinforcement/reward-driven objective:
 """
 
 from __future__ import annotations
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional, Sequence, Tuple
 import numpy as np
 
 

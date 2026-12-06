@@ -175,11 +175,23 @@ class ASTRAFusionEngine:
         self,
         pred_1d: BranchPrediction,
         pred_2d: BranchPrediction,
+        raw_iq: Optional[Union[np.ndarray, torch.Tensor]] = None,
     ) -> FusionPrediction:
         """Fuses precomputed 1D and 2D BranchPredictions."""
         if self.mode == "learned" and self.learned_engine is not None:
             return self.learned_engine.fuse_predictions(pred_1d, pred_2d)
-        return self.weighted_engine.fuse_predictions(pred_1d, pred_2d)
+        raw_iq_np: Optional[np.ndarray] = None
+        if raw_iq is not None:
+            arr = raw_iq.detach().cpu().numpy() if isinstance(raw_iq, torch.Tensor) else np.asarray(raw_iq)
+            if np.iscomplexobj(arr):
+                raw_iq_np = arr
+            elif arr.ndim == 2 and arr.shape[0] == 2:
+                raw_iq_np = arr[0] + 1j * arr[1]
+            elif arr.ndim == 2 and arr.shape[1] == 2:
+                raw_iq_np = arr[:, 0] + 1j * arr[:, 1]
+            else:
+                raw_iq_np = arr
+        return self.weighted_engine.fuse_predictions(pred_1d, pred_2d, raw_iq=raw_iq_np)
 
     def fuse_predictions_batch(
         self,
@@ -216,8 +228,8 @@ class ASTRAFusionEngine:
             window_end=window_end,
         )
 
-        # Fuse evidence
-        return self.fuse_predictions(p1, p2)
+        # Fuse evidence with physical statistical prior gating
+        return self.fuse_predictions(p1, p2, raw_iq=iq_window)
 
     def predict_fused(
         self,

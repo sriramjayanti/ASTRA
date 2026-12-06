@@ -34,7 +34,7 @@ class DemodulationRouter:
         cfg = config or {}
         fam = modulation_family.upper()
 
-        if fam == "PSK":
+        if fam in ("PSK", "ASK"):
             return demodulate_psk(
                 symbols=symbols,
                 candidate_id=candidate_id,
