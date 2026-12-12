@@ -43,7 +43,7 @@ class PayloadScene(BaseScene):
                 raw_b = bytes.fromhex(data["payload_hex"])
             except Exception:
                 raw_b = None
-        if raw_b is None:
+        if not raw_b:
             return
 
         n_bytes = max(1, min(len(raw_b), 32))

@@ -61,12 +61,36 @@ def load_iq_file(
         return iq, detected_fs
 
     if suffix == ".wav":
-        from astra_synthetic.capture.wav_iq import read_wav_iq_file
-        iq_wav, fs_wav = read_wav_iq_file(file_path, quantization_scale=q_scale)
-        if q_scale is None and np.max(np.abs(iq_wav)) > 10.0:
-            iq_wav = iq_wav / 32768.0
+        from scipy.io import wavfile
+        from scipy.signal import hilbert
+
+        fs_wav, wav_data = wavfile.read(str(file_path))
+        arr = np.asarray(wav_data)
+        if np.issubdtype(arr.dtype, np.integer):
+            if arr.dtype == np.uint8:
+                arr = (arr.astype(np.float32) - 128.0) / 128.0
+            else:
+                max_int = float(np.iinfo(arr.dtype).max)
+                arr = arr.astype(np.float32) / max_int
+        else:
+            arr = arr.astype(np.float32)
+
+        if arr.ndim == 1:
+            # Mono real WAV -> analytic complex baseband IQ via Hilbert transform
+            iq_wav = hilbert(arr).astype(np.complex64)
+        elif arr.ndim == 2 and arr.shape[1] >= 2:
+            iq_wav = (arr[:, 0] + 1j * arr[:, 1]).astype(np.complex64)
+        else:
+            raise ValueError(f"Unsupported WAV shape: {arr.shape}")
+
+        if q_scale is not None and q_scale > 0:
+            iq_wav = (iq_wav / float(q_scale)).astype(np.complex64)
         final_fs = float(sample_rate_hint) if sample_rate_hint is not None else float(fs_wav)
-        return iq_wav.astype(np.complex64), final_fs
+        return iq_wav, final_fs
+
+    if suffix == ".sigmf-meta":
+        file_path = file_path.with_suffix(".sigmf-data")
+        suffix = ".sigmf-data"
 
     if suffix == ".sigmf-data":
         meta_path = file_path.with_suffix(".sigmf-meta")
@@ -129,6 +153,8 @@ def run_full_pipeline(
     iq_centered = iq_data - np.mean(iq_data)
     rms = np.sqrt(np.mean(np.abs(iq_centered) ** 2)) + 1e-12
     iq_norm = (iq_centered / rms).astype(np.complex64)
+    # Bound working buffer for fast, deterministic DSP/FEC execution on large captures
+    iq_proc = iq_norm[:32768]
 
     results: Dict[str, Any] = {
         "source_file": source_name,
@@ -148,7 +174,7 @@ def run_full_pipeline(
         from astra_config.classes import normalize_modulation_name
 
         fusion_engine = ASTRAFusionEngine(top_k=max(3, top_k), device=device)
-        fusion_pred = fusion_engine.predict(iq_norm[:2048])
+        fusion_pred = fusion_engine.predict(iq_proc[:2048])
         pred_mod = normalize_modulation_name(fusion_pred.predicted_class)
         mod_conf = float(fusion_pred.confidence)
         for cname, prob in _extract_candidate_items(list(fusion_pred.top_k[:5]), "class_name"):
@@ -170,7 +196,7 @@ def run_full_pipeline(
         from astra_symbol_rate.src.inference import SymbolRateEstimator
 
         sr_estimator = SymbolRateEstimator()
-        sr_res = sr_estimator.estimate(iq_norm, sample_rate_hz=float(sample_rate))
+        sr_res = sr_estimator.estimate(iq_proc, sample_rate_hz=float(sample_rate))
         for rate, sc in _extract_candidate_items(list(sr_res.top_k[:5]), "rate_hz"):
             sr_top_k.append({"symbol_rate_hz": float(rate or 0.0), "score": round(float(sc), 4)})
         pred_baud = float(getattr(sr_res, "best_symbol_rate_hz", 0.0) or getattr(sr_res, "estimated_symbol_rate", 0.0) or (sr_top_k[0]["symbol_rate_hz"] if sr_top_k else 0.0))
@@ -192,7 +218,7 @@ def run_full_pipeline(
         from astra_random_forest.src.inference import RandomForestSupportEngine
 
         rf_engine = RandomForestSupportEngine()
-        rf_res = rf_engine.predict_family(iq_norm[:4096], sample_rate_hz=float(sample_rate))
+        rf_res = rf_engine.predict_family(iq_proc[:4096], sample_rate_hz=float(sample_rate))
         rf_family = str(rf_res.get("predicted_family", "UNKNOWN"))
         rf_conf = float(rf_res.get("confidence", 0.0))
         results["stages"]["constellation"] = {
@@ -243,7 +269,7 @@ def run_full_pipeline(
         val_engine = ValidationEngine()
 
         for cand in candidates:
-            s_res = sync_engine.synchronize(iq_norm, cand, sample_rate_hz=float(sample_rate))
+            s_res = sync_engine.synchronize(iq_proc, cand, sample_rate_hz=float(sample_rate))
             if not getattr(s_res, "success", False):
                 continue
             d_res = demod_engine.demodulate(s_res)

@@ -146,14 +146,17 @@ class ASTRAMainWindow(QMainWindow):
     def _on_open_capture(self):
         """File open dialog for raw captures."""
         from pathlib import Path
-        default_dir = str(Path("test_signals").resolve()) if Path("test_signals").exists() else ""
+        default_dir = getattr(self, "_last_capture_dir", None)
+        if not default_dir:
+            default_dir = str(Path("test_signals").resolve()) if Path("test_signals").exists() else str(Path.cwd())
         fpath, _ = QFileDialog.getOpenFileName(
             self,
             "Open Signal Capture",
             default_dir,
-            "IQ Signals (*.iq *.bin *.wav *.sigmf-data *.sigmf);;All Files (*.*)"
+            "IQ & Audio Signals (*.iq *.bin *.wav *.npy *.sigmf-data *.sigmf-meta);;All Files (*.*)"
         )
         if fpath:
+            self._last_capture_dir = str(Path(fpath).parent)
             self._load_capture_from_path(fpath)
 
     def _load_capture_from_path(self, fpath: str):
@@ -169,7 +172,9 @@ class ASTRAMainWindow(QMainWindow):
             self.state.set_capture(fname, raw_data, sample_rate, filepath=fpath)
             self.state.append_log("INFO", "Signal Ingestion", f"Loaded capture {fname} ({len(raw_data)} samples @ {sample_rate} Hz)")
         except Exception as e:
+            from PySide6.QtWidgets import QMessageBox
             self.state.append_log("ERROR", "Signal Ingestion", f"Error loading {fpath}: {e}")
+            QMessageBox.warning(self, "Capture Load Error", f"Could not load capture:\n{fpath}\n\n{e}")
 
     def _on_capture_loaded(self, meta: dict):
         """Updates UI components when capture is loaded."""
