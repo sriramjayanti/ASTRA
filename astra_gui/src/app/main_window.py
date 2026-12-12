@@ -317,25 +317,33 @@ class ASTRAMainWindow(QMainWindow):
 
         pay_info = fields.get("payload", {})
         pay_val = pay_info.get("value") if isinstance(pay_info, dict) else getattr(pay_info, "value", {})
-        if isinstance(pay_val, dict) and "hex" in pay_val:
-            raw_b = bytes.fromhex(pay_val["hex"])
-            self.scientific_dock.hex_viewer.set_bytes(raw_b)
+        if isinstance(pay_val, dict) and pay_val.get("hex"):
+            try:
+                raw_b = bytes.fromhex(str(pay_val["hex"]))
+                self.scientific_dock.hex_viewer.set_bytes(raw_b)
+            except ValueError:
+                pass
+
+        try:
+            baud_num = float(rate_val) if rate_val is not None else 0.0
+        except (TypeError, ValueError):
+            baud_num = 0.0
 
         # Update top bar with locked telemetry
         self.top_bar.update_capture_info(
             self.state.capture_name or "Capture",
             self.state.sample_rate,
             float(self.state.sample_count / self.state.sample_rate) if self.state.sample_rate > 0 else 0.1,
-            mod=str(mod_val),
-            baud=float(rate_val)
+            mod=str(mod_val or "UNKNOWN"),
+            baud=baud_num,
         )
 
         # Update evidence panel parameter card
         self.evidence_panel.update_recovered_params({
-            "Modulation": str(mod_val),
-            "Symbol Rate": f"{float(rate_val):,.0f} Baud",
+            "Modulation": str(mod_val or "UNKNOWN"),
+            "Symbol Rate": f"{baud_num:,.0f} Baud" if baud_num > 0 else "UNKNOWN",
             "Sample Rate": f"{self.state.sample_rate/1000:.1f} kHz",
-            "CRC Integrity": "PASS (Verified)"
+            "CRC Integrity": "PASS (Verified)" if summary.get("overall_status") == "CONFIRMED" else str(summary.get("overall_status", "UNKNOWN")),
         })
 
         strong_ev = [

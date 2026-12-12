@@ -275,6 +275,14 @@ def run_full_pipeline(
                             best_fec = fc
                             best_validation = v_res
                             best_bits = np.asarray(fc.decoded_hard_bits, dtype=np.uint8)
+                        if v_score >= 0.85 and sync_score >= 0.70:
+                            break
+                    if best_validation is not None and float(getattr(best_validation, "overall_confidence", 0.0)) >= 0.85:
+                        break
+                if best_validation is not None and float(getattr(best_validation, "overall_confidence", 0.0)) >= 0.85:
+                    break
+            if best_validation is not None and float(getattr(best_validation, "overall_confidence", 0.0)) >= 0.85:
+                break
     except Exception as e:
         results["stages"]["downstream_error"] = str(e)
 

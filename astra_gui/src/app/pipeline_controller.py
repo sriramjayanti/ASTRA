@@ -203,7 +203,7 @@ class ASTRAPipelineController(QObject):
         fname = self.state.capture_name or "LOADED_CAPTURE"
         dur = float(len(iq_data) / fs) if fs > 0 else 0.1
 
-        res = run_full_pipeline(iq_data=iq_data, sample_rate=fs, source_name=fname, top_k=3, device="cpu")
+        res = run_full_pipeline(iq_data=iq_data, sample_rate=fs, source_name=fname, top_k=1, device="cpu")
         stages = res.get("stages", {})
         summary = res.get("summary", {})
 
