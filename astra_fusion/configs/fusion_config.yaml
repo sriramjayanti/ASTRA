@@ -8,8 +8,8 @@ fusion:
       model_name: astra_resnet1d_v2
       model_version: 2.0.0
       checkpoint_path: checkpoints/astra_resnet1d_v2.pt
-      weight: 0.5
-      temperature: 1.0
+      weight: 0.65
+      temperature: 1.5
       embedding_dim: 256
       input_shape:
       - 2
@@ -18,7 +18,7 @@ fusion:
       model_name: astra_spectrogram2d_v2
       model_version: 2.0.0
       checkpoint_path: checkpoints/astra_spectrogram_cnn_v2.pt
-      weight: 0.5
+      weight: 0.35
       temperature: 1.0
       embedding_dim: 256
       stft:
@@ -53,8 +53,8 @@ fusion:
     enabled: true
     epsilon: 1.0e-12
   calibration:
-    enabled: false
-    temperature_1d: 1.0
+    enabled: true
+    temperature_1d: 1.5
     temperature_2d: 1.0
   learned_fusion:
     hidden_dims:
