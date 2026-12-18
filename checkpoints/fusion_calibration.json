@@ -1,0 +1,8 @@
+{
+  "weight_1d": 0.65,
+  "weight_2d": 0.35,
+  "temperature_1d": 1.5,
+  "temperature_2d": 1.0,
+  "test_top1": 93.46,
+  "test_top1_snr_ge_10db": 95.60798548094374
+}
