@@ -1,4 +1,8 @@
 {
+  "best_iteration": 161,
+  "scale_pos_weight": 11.0,
+  "train_samples": 10080,
+  "val_samples": 2160,
   "model_version": "astra_pipeline_xgb_v1",
   "feature_schema_version": "pipeline_features_v1"
 }
