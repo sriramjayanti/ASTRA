@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1180" width="1120" height="1180" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60A5FA"/>
+    </marker>
+    <style>
+      .bg { fill: #070D19; }
+      .box { fill: #102347; stroke: #2E5EA8; stroke-width: 2; rx: 12; ry: 12; }
+      .box-accent { fill: #132C59; stroke: #4C8BF5; stroke-width: 2.2; rx: 12; ry: 12; }
+      .h1 { fill: #E2EEFF; font-size: 20px; font-weight: 700; text-anchor: middle; }
+      .sub { fill: #7FB3FF; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-anchor: middle; }
+      .title { fill: #FFFFFF; font-size: 15px; font-weight: 700; text-anchor: middle; }
+      .tech { fill: #9DB7DC; font-size: 12px; font-weight: 400; text-anchor: middle; }
+      .edge { stroke: #60A5FA; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1120" height="1180"/>
+  <text class="h1" x="560" y="38">ASTRA — Phase 2 Final System Architecture</text>
+  <text class="sub" x="560" y="64">INPUT SOURCES</text>
+
+  <!-- Input Sources -->
+  <rect class="box" x="110" y="80" width="260" height="64"/>
+  <text class="title" x="240" y="108">Live SDR</text>
+  <text class="tech" x="240" y="128">pyrtlsdr · soapysdr</text>
+
+  <rect class="box" x="430" y="80" width="260" height="64"/>
+  <text class="title" x="560" y="108">Recorded OTA Signals</text>
+  <text class="tech" x="560" y="128">python · iq replay</text>
+
+  <rect class="box" x="750" y="80" width="260" height="64"/>
+  <text class="title" x="880" y="108">IQ / WAV / SigMF</text>
+  <text class="tech" x="880" y="128">numpy · scipy · sigmf</text>
+
+  <path class="edge" d="M 240 144 L 240 166 L 560 166 L 560 184"/>
+  <path class="edge" d="M 560 144 L 560 184"/>
+  <path class="edge" d="M 880 144 L 880 166 L 560 166 L 560 184"/>
+
+  <!-- FastAPI, Streaming, DSP -->
+  <rect class="box-accent" x="330" y="186" width="460" height="64"/>
+  <text class="title" x="560" y="214">Secure FastAPI Service</text>
+  <text class="tech" x="560" y="234">fastapi · pydantic · uvicorn · argon2id · slowapi</text>
+  <path class="edge" d="M 560 250 L 560 278"/>
+
+  <rect class="box" x="330" y="280" width="460" height="64"/>
+  <text class="title" x="560" y="308">Streaming &amp; Burst Detection</text>
+  <text class="tech" x="560" y="328">python queues · ring buffer · energy trigger</text>
+  <path class="edge" d="M 560 344 L 560 372"/>
+
+  <rect class="box" x="330" y="374" width="460" height="64"/>
+  <text class="title" x="560" y="402">DSP Preprocessing</text>
+  <text class="tech" x="560" y="422">numpy · scipy · fft · welch psd · snr · cfo</text>
+
+  <!-- Parallel AI Mod + Symbol Rate -->
+  <path class="edge" d="M 560 438 L 560 458 L 310 458 L 310 478"/>
+  <path class="edge" d="M 560 438 L 560 458 L 810 458 L 810 478"/>
+
+  <rect class="box" x="110" y="480" width="400" height="64"/>
+  <text class="title" x="310" y="508">AI Modulation Intelligence</text>
+  <text class="tech" x="310" y="528">pytorch · resnet1d · spectrogram cnn · learned fusion</text>
+
+  <rect class="box" x="610" y="480" width="400" height="64"/>
+  <text class="title" x="810" y="508">Symbol Rate Estimation</text>
+  <text class="tech" x="810" y="528">scipy · cyclostationary · xgboost</text>
+
+  <path class="edge" d="M 310 544 L 310 564 L 560 564 L 560 582"/>
+  <path class="edge" d="M 810 544 L 810 564 L 560 564 L 560 582"/>
+
+  <!-- Candidate Engine -->
+  <rect class="box-accent" x="330" y="584" width="460" height="64"/>
+  <text class="title" x="560" y="612">Candidate Engine</text>
+  <text class="tech" x="560" y="632">python · adaptive top-k beam</text>
+
+  <!-- Two Paths: Rapid Triage vs Full Recovery -->
+  <path class="edge" d="M 560 648 L 560 668 L 280 668 L 280 688"/>
+  <path class="edge" d="M 560 648 L 560 668 L 810 668 L 810 688"/>
+
+  <rect class="box-accent" x="110" y="690" width="340" height="72"/>
+  <text class="title" x="280" y="720">Rapid Triage (&lt;= 10 seconds)</text>
+  <text class="tech" x="280" y="742">fastapi · sse · mod · baud · cfo · snr</text>
+
+  <rect class="box" x="600" y="690" width="420" height="58"/>
+  <text class="title" x="810" y="716">Synchronization &amp; Demodulation</text>
+  <text class="tech" x="810" y="735">numpy · scipy · gardner · costas · soft llr</text>
+  <path class="edge" d="M 810 748 L 810 768"/>
+
+  <rect class="box" x="600" y="770" width="420" height="58"/>
+  <text class="title" x="810" y="796">Deinterleaving &amp; FEC</text>
+  <text class="tech" x="810" y="815">block/conv/prbs · viterbi · rs · ldpc</text>
+  <path class="edge" d="M 810 828 L 810 848"/>
+
+  <rect class="box" x="600" y="850" width="420" height="58"/>
+  <text class="title" x="810" y="876">CRC &amp; Frame Validation</text>
+  <text class="tech" x="810" y="895">python · crc-16/32 · bitstream transformer</text>
+  <path class="edge" d="M 810 908 L 810 928"/>
+
+  <rect class="box" x="600" y="930" width="420" height="58"/>
+  <text class="title" x="810" y="956">Candidate Ranking, Payload &amp; Evidence</text>
+  <text class="tech" x="810" y="975">xgboost scorer · json · explainability</text>
+
+  <!-- Shared Results DB -->
+  <path class="edge" d="M 280 762 L 280 1004 L 560 1004 L 560 1018"/>
+  <path class="edge" d="M 810 988 L 810 1004 L 560 1004 L 560 1018"/>
+
+  <rect class="box-accent" x="310" y="1020" width="500" height="58"/>
+  <text class="title" x="560" y="1046">Shared Results Database</text>
+  <text class="tech" x="560" y="1065">sqlite (wal) · protected file storage</text>
+
+  <!-- 4 Output Interfaces -->
+  <path class="edge" d="M 560 1078 L 560 1094 L 155 1094 L 155 1106"/>
+  <path class="edge" d="M 560 1078 L 560 1094 L 425 1094 L 425 1106"/>
+  <path class="edge" d="M 560 1078 L 560 1094 L 695 1094 L 695 1106"/>
+  <path class="edge" d="M 560 1078 L 560 1094 L 965 1094 L 965 1106"/>
+
+  <rect class="box" x="35" y="1108" width="240" height="56"/>
+  <text class="title" x="155" y="1132">Desktop Workstation</text>
+  <text class="tech" x="155" y="1150">pyside6 · pyqtgraph</text>
+
+  <rect class="box" x="305" y="1108" width="240" height="56"/>
+  <text class="title" x="425" y="1132">Mobile Interface</text>
+  <text class="tech" x="425" y="1150">html · css · js · 360px</text>
+
+  <rect class="box" x="575" y="1108" width="240" height="56"/>
+  <text class="title" x="695" y="1132">Analyst Reports</text>
+  <text class="tech" x="695" y="1150">jinja2 · reportlab · sigmf</text>
+
+  <rect class="box" x="845" y="1108" width="240" height="56"/>
+  <text class="title" x="965" y="1132">Benchmark Dashboard</text>
+  <text class="tech" x="965" y="1150">matplotlib · blind evaluator</text>
+</svg>

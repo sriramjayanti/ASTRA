@@ -1,0 +1,54 @@
+erDiagram
+    USERS ||--o{ SESSIONS : owns
+    USERS ||--o{ CAPTURES : uploads
+    USERS ||--o{ ANALYSIS_JOBS : creates
+    USERS ||--o{ AUDIT_LOGS : triggers
+    CAPTURES ||--o{ BURSTS : contains
+    CAPTURES ||--o{ ANALYSIS_JOBS : analyzed_by
+    BURSTS ||--o{ ANALYSIS_JOBS : scopes
+    ANALYSIS_JOBS ||--|| TRIAGE_RESULTS : produces
+    ANALYSIS_JOBS ||--o{ CANDIDATES : evaluates
+    ANALYSIS_JOBS ||--|| RECOVERY_RESULTS : yields
+    ANALYSIS_JOBS ||--o{ REPORTS : exports
+    USERS ||--o{ BENCHMARK_RUNS : runs
+
+    USERS {
+        string user_id PK
+        string username
+        string password_hash
+        string role
+        datetime created_at
+    }
+    CAPTURES {
+        string capture_id PK
+        string uploaded_by FK
+        string source_type
+        float sample_rate_hz
+        int sample_count
+        string sha256
+        string artifact_relpath
+    }
+    ANALYSIS_JOBS {
+        string analysis_id PK
+        string capture_id FK
+        string burst_id FK
+        string status
+        float triage_latency_ms
+        float total_latency_ms
+    }
+    CANDIDATES {
+        string candidate_id PK
+        string analysis_id FK
+        string modulation
+        float symbol_rate_hz
+        string recovery_status
+        string rejection_reason
+        float final_score
+    }
+    AUDIT_LOGS {
+        int audit_id PK
+        string user_id FK
+        string action
+        int status_code
+        datetime timestamp_utc
+    }

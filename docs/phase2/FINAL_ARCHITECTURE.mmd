@@ -1,0 +1,37 @@
+flowchart TD
+    subgraph IN["INPUT SOURCES"]
+        SDR["Live SDR<br/>pyrtlsdr · soapysdr"]
+        OTA["Recorded OTA Signals<br/>python · iq replay"]
+        FILES["IQ / WAV / SigMF<br/>numpy · scipy · sigmf"]
+    end
+
+    API["Secure FastAPI Service<br/>fastapi · pydantic · uvicorn · argon2id · slowapi"]
+    STREAM["Streaming & Burst Detection<br/>python queues · ring buffer · energy trigger"]
+    DSP["DSP Preprocessing<br/>numpy · scipy · fft · welch psd · snr · cfo"]
+
+    SDR --> API
+    OTA --> API
+    FILES --> API
+    API --> STREAM --> DSP
+
+    DSP --> MOD["AI Modulation Intelligence<br/>pytorch · resnet1d · spectrogram cnn · learned fusion"]
+    DSP --> BAUD["Symbol Rate Estimation<br/>scipy · cyclostationary · xgboost"]
+
+    MOD --> CAND["Candidate Engine<br/>python · adaptive top-k beam"]
+    BAUD --> CAND
+
+    CAND --> TRIAGE["Rapid Triage (<= 10s)<br/>fastapi · sse · mod · baud · cfo · snr"]
+    CAND --> SYNC["Synchronization & Demodulation<br/>numpy · scipy · gardner · costas · soft llr"]
+
+    SYNC --> FEC["Deinterleaving & FEC<br/>block/conv/prbs · viterbi · rs · ldpc"]
+    FEC --> VAL["CRC & Frame Validation<br/>python · crc-16/32 · bitstream transformer"]
+    VAL --> RANK["Candidate Ranking<br/>xgboost pipeline scorer · evidence"]
+    RANK --> PAY["Payload & Evidence<br/>python · json · explainability"]
+
+    TRIAGE --> DB["Shared Results Database<br/>sqlite (wal) · protected file storage"]
+    PAY --> DB
+
+    DB --> UI_DESK["Desktop Workstation<br/>pyside6 · pyqtgraph · 3d"]
+    DB --> UI_MOB["Responsive Mobile Interface<br/>html · css · js · 360px · tts"]
+    DB --> UI_REP["Analyst Reports<br/>jinja2 · reportlab pdf · sigmf"]
+    DB --> UI_BEN["Benchmark Dashboard<br/>matplotlib · blind evaluator"]

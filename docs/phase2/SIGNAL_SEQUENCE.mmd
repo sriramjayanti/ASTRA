@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Src as SDR / OTA / File
+    participant API as FastAPI Auth+Queue
+    participant DSP as Stage 0-5 (Path A)
+    participant Rec as Stage 6-14 (Path B)
+    participant DB as SQLite WAL
+    participant UI as Desktop / Mobile
+
+    Src->>API: Stream or Upload IQ (fs)
+    API->>DB: Insert capture & job (QUEUED)
+    API->>DSP: Burst detect + Normalize + PSD/SNR/CFO
+    DSP->>DSP: ResNet1D + SpecCNN2D + SymbolRate + Beam
+    DSP->>DB: Save TriageResult (TRIAGE_READY <= 10s)
+    DB-->>UI: SSE event: TRIAGE_READY
+    DSP->>Rec: Pass AnalysisContext + Top-K Candidates
+    Rec->>Rec: Sync -> Demod -> Deint -> FEC -> CRC -> Rank -> Transformer
+    Rec->>DB: Update RecoveryResult (VALIDATED / PARTIAL / UNVERIFIED)
+    DB-->>UI: SSE event: COMPLETE
