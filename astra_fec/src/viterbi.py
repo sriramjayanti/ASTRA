@@ -126,18 +126,17 @@ def viterbi_decode_soft(
     exp_signs1 = 1.0 - 2.0 * pred_out1
     
     rx_llrs = soft_llrs[:T * n_out].reshape(T, n_out).astype(np.float32)
-    abs_rx_llrs = np.abs(rx_llrs)
-    
+    abs_sum_t = np.sum(np.abs(rx_llrs), axis=1, keepdims=True)
+    all_bm0 = 0.5 * (abs_sum_t - (rx_llrs @ exp_signs0.T))
+    all_bm1 = 0.5 * (abs_sum_t - (rx_llrs @ exp_signs1.T))
+
     for t in range(T):
-        llrs_t = rx_llrs[t]
-        abs_t = abs_rx_llrs[t]
-        
-        bm0 = np.sum((abs_t - exp_signs0 * llrs_t) * 0.5, axis=1)
-        bm1 = np.sum((abs_t - exp_signs1 * llrs_t) * 0.5, axis=1)
-        
+        bm0 = all_bm0[t]
+        bm1 = all_bm1[t]
+
         cost0 = path_metrics[pred_s0] + bm0
         cost1 = path_metrics[pred_s1] + bm1
-        
+
         choose1 = cost1 < cost0
         path_metrics = np.where(choose1, cost1, cost0)
         traceback_state[t] = np.where(choose1, pred_s1, pred_s0)

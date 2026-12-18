@@ -210,12 +210,15 @@ class ASTRAPipelineController(QObject):
         mod_s = stages.get("modulation", {})
         sr_s = stages.get("symbol_rate", {})
         const_s = stages.get("constellation", {})
+        const_an_s = stages.get("constellation_analysis", {})
+        scorer_s = stages.get("pipeline_scorer", {})
         sync_s = stages.get("synchronization", {})
         demod_s = stages.get("demodulation", {})
         int_s = stages.get("interleaver", {})
         fec_s = stages.get("fec", {})
         val_s = stages.get("validation", {})
         bs_s = stages.get("bitstream", {})
+        bt_s = stages.get("bitstream_transformer", {})
         pay_s = stages.get("payload", {})
 
         pred_mod = mod_s.get("predicted_class", "UNKNOWN")
@@ -253,16 +256,23 @@ class ASTRAPipelineController(QObject):
                 "probabilities": probs,
                 "rf_dsp": {"family": const_s.get("family", "UNKNOWN"), "confidence": float(const_s.get("confidence", 0.0))},
             },
-            "stage_4_constellation": {"num_clusters": 16 if "16" in pred_mod else (8 if "8" in pred_mod else 4), "best_match": pred_mod},
+            "stage_4_constellation": {
+                "num_clusters": int(const_an_s.get("m_ary_order", 0)) or (16 if "16" in pred_mod else (8 if "8" in pred_mod else 4)),
+                "best_match": const_an_s.get("best_constellation", pred_mod),
+                "confidence": float(const_an_s.get("confidence", 0.0)),
+            },
             "stage_5_candidates": {"top_candidates": [{"candidate_id": "cand_1", "modulation": pred_mod, "symbol_rate": estimated_baud, "score": p_score}]},
             "stage_6_sync": {"cfo_hz": float(sync_s.get("cfo_hz", 0.0)), "residual_cfo_hz": 0.0, "timing_lock_metric": 0.9 if sync_s.get("locked") else 0.3, "status": "LOCKED" if sync_s.get("locked") else sync_s.get("status", "UNLOCKED")},
             "stage_7_demod": {"evm": float(sync_s.get("evm_percent", 0.0)) / 100.0, "best_phase_variant": "rot0", "modulation": demod_s.get("modulation", pred_mod)},
             "stage_8_interleaver": {"detected_interleaver": int_s.get("type", "None"), "confidence": float(int_s.get("confidence", 0.0))},
             "stage_9_fec": {"detected_fec": fec_s.get("code", "None"), "reencoding_agreement_pct": round(float(fec_s.get("confidence", 0.0)) * 100.0, 1), "convergence": bool(val_s.get("passed", False))},
             "stage_10_validation": {"crc_passed": crc_passed, "crc_pass_count": len(frame_list) if crc_passed else 0, "crc_total_checked": len(frame_list), "crc_type": "CRC-16" if crc_passed else "None", "frames": frame_list},
-            "stage_11_ranking": {"best_pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}", "candidates": [{"pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}", "score": p_score, "modulation": pred_mod, "symbol_rate": estimated_baud}]},
+            "stage_11_ranking": {
+                "best_pipeline_id": scorer_s.get("best_pipeline_id", f"pipe_{pred_mod.lower()}_{int(estimated_baud)}"),
+                "candidates": scorer_s.get("candidates") or [{"pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}", "score": p_score, "modulation": pred_mod, "symbol_rate": estimated_baud}],
+            },
             "stage_12_bitstream": {"frame_length_bits": flen, "autocorrelation_peak": float(bs_s.get("entropy", 0.0)), "raw_bitstream": raw_bits, "frames": frame_list},
-            "stage_13_transformer": {"regions": [{"region": "SYNC", "start": 0, "end": 31}, {"region": "HEADER", "start": 32, "end": 63}, {"region": "PAYLOAD", "start": 64, "end": max(65, flen - 33)}, {"region": "CRC", "start": max(66, flen - 32), "end": max(67, flen - 1)}]},
+            "stage_13_transformer": {"regions": bt_s.get("regions") or [{"region": "UNKNOWN", "start": 0, "end": max(1, flen - 1), "confidence": 0.0}], "model_confidence": float(bt_s.get("model_confidence", 0.0))},
             "stage_14_payload": {"extracted_payload_hex": hex_str, "decoded_text": ascii_text, "payload_length_bytes": len(raw_bytes), "frames": frame_list, "raw_bitstream": raw_bits},
         }
 

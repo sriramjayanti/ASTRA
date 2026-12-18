@@ -1,7 +1,7 @@
 """
 ASTRA Headless Signal Analyzer (CLI).
 Provides end-to-end signal processing and recovery without requiring GUI.
-Reads IQ/WAV/SigMF captures, executes Stages 1-14, and outputs structured JSON/text reports.
+Reads IQ/WAV/SigMF captures, executes Stages 1-14 + Explainability, and outputs structured JSON/text reports.
 """
 
 from __future__ import annotations
@@ -12,6 +12,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
+_ENGINE_CACHE: Dict[Tuple[Any, ...], Any] = {}
+
+
+def _cached(key: Tuple[Any, ...], factory: Any) -> Any:
+    if key not in _ENGINE_CACHE:
+        _ENGINE_CACHE[key] = factory()
+    return _ENGINE_CACHE[key]
+
 
 def load_iq_file(
     file_path: Path,
@@ -19,7 +27,7 @@ def load_iq_file(
 ) -> Tuple[np.ndarray, float]:
     """
     Safely loads IQ samples and sample rate from disk.
-    Supports .npy, .wav, .sigmf-data, .iq, and .bin captures.
+    Supports .npy, .wav (mono/stereo), .sigmf-data, .sigmf-meta, .iq, and .bin captures.
     """
     if not file_path.is_file():
         raise FileNotFoundError(f"IQ file not found: {file_path}")
@@ -76,7 +84,6 @@ def load_iq_file(
             arr = arr.astype(np.float32)
 
         if arr.ndim == 1:
-            # Mono real WAV -> analytic complex baseband IQ via Hilbert transform
             iq_wav = hilbert(arr).astype(np.complex64)
         elif arr.ndim == 2 and arr.shape[1] >= 2:
             iq_wav = (arr[:, 0] + 1j * arr[:, 1]).astype(np.complex64)
@@ -113,7 +120,6 @@ def load_iq_file(
             raise ValueError(f"Insufficient samples in file: {file_path}")
         return (raw[0::2] + 1j * raw[1::2]).astype(np.complex64), detected_fs
 
-    # Default: raw interleaved 32-bit float IQ (.iq, .bin)
     raw = np.fromfile(str(file_path), dtype=np.float32)
     if len(raw) < 2:
         raise ValueError(f"Insufficient samples in file: {file_path}")
@@ -139,6 +145,7 @@ def run_full_pipeline(
     source_name: str = "capture",
     top_k: int = 5,
     device: str = "cpu",
+    config_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Executes the full ASTRA multi-stage pipeline (Stages 1-14 + Explainability)
@@ -149,11 +156,19 @@ def run_full_pipeline(
     mean_pwr = float(np.mean(np.abs(iq_data) ** 2))
     pwr_dbfs = 10.0 * np.log10(mean_pwr + 1e-12)
 
+    # Optional centralized config loading
+    cfg_bundle: Dict[str, Any] = {}
+    if config_dir:
+        try:
+            from astra_config.loader import load_astra_config
+            cfg_bundle = load_astra_config(config_dir) or {}
+        except Exception:
+            cfg_bundle = {}
+
     # Stage 1: DSP Preprocessing (DC removal, RMS normalize)
     iq_centered = iq_data - np.mean(iq_data)
     rms = np.sqrt(np.mean(np.abs(iq_centered) ** 2)) + 1e-12
     iq_norm = (iq_centered / rms).astype(np.complex64)
-    # Bound working buffer for fast, deterministic DSP/FEC execution on large captures
     iq_proc = iq_norm[:32768]
 
     results: Dict[str, Any] = {
@@ -162,27 +177,76 @@ def run_full_pipeline(
         "sample_rate_hz": float(sample_rate),
         "duration_ms": round((n_samples / float(sample_rate)) * 1000.0, 2),
         "power_dbfs": round(pwr_dbfs, 2),
+        "config_loaded": bool(cfg_bundle),
         "stages": {},
     }
 
-    # Stage 3: Modulation Classification & Fusion
+    # Broad Family & Channel Quality Random Forest Support
+    rf_family = "UNKNOWN"
+    rf_conf = 0.0
+    rf_probs: Dict[str, float] = {}
+    rf_quality: Dict[str, Any] = {}
+    degraded_channel = False
+    try:
+        from astra_random_forest.src.inference import RandomForestSupportEngine
+
+        rf_engine = _cached(("rf",), RandomForestSupportEngine)
+        rf_res = rf_engine.predict_family(iq_proc[:4096], sample_rate_hz=float(sample_rate))
+        rf_family = str(rf_res.get("predicted_family", "UNKNOWN"))
+        rf_conf = float(rf_res.get("confidence", 0.0))
+        rf_probs = dict(rf_res.get("probabilities", {}))
+
+        q_res = rf_engine.predict_quality(iq_proc[:4096], sample_rate_hz=float(sample_rate))
+        rf_quality = dict(q_res.get("quality_evidence", {}))
+        degraded_channel = any(
+            isinstance(v, dict) and float(v.get("probability", 0.0)) >= 0.60
+            for k, v in rf_quality.items()
+            if k in {"low_snr", "multipath", "cfo_severe", "clipping"}
+        )
+        results["stages"]["constellation"] = {
+            "family": rf_family,
+            "confidence": round(rf_conf, 4),
+            "probabilities": rf_probs,
+            "quality_flags": rf_quality,
+        }
+    except Exception as e:
+        results["stages"]["constellation"] = {"family": "UNKNOWN", "confidence": 0.0, "error": str(e)}
+
+    # Stage 3: Modulation Classification & Fusion (fused with RF family support)
     pred_mod = "UNKNOWN"
     mod_conf = 0.0
     mod_top_k: List[Dict[str, Any]] = []
     try:
         from astra_fusion.src.inference import ASTRAFusionEngine
         from astra_config.classes import normalize_modulation_name
+        from astra_modulation_v2.class_schema import MODULATION_FAMILIES_V2
 
-        fusion_engine = ASTRAFusionEngine(top_k=max(3, top_k), device=device)
+        fusion_engine = _cached(("fusion", max(3, top_k), str(device)), lambda: ASTRAFusionEngine(top_k=max(3, top_k), device=device))
         fusion_pred = fusion_engine.predict(iq_proc[:2048])
-        pred_mod = normalize_modulation_name(fusion_pred.predicted_class)
-        mod_conf = float(fusion_pred.confidence)
-        for cname, prob in _extract_candidate_items(list(fusion_pred.top_k[:5]), "class_name"):
-            mod_top_k.append({"class": normalize_modulation_name(str(cname)), "probability": round(prob, 4)})
+        raw_cands = _extract_candidate_items(list(fusion_pred.top_k[:5]), "class_name")
+        boosted: List[Tuple[str, float]] = []
+        for cname, prob in raw_cands:
+            norm_c = normalize_modulation_name(str(cname))
+            fam = MODULATION_FAMILIES_V2.get(norm_c, "UNKNOWN")
+            if rf_probs and rf_conf >= 0.50:
+                fam_p = float(rf_probs.get("UNKNOWN" if fam == "NON_TARGET" else fam, 0.25))
+                prob = prob * (0.75 + 0.50 * fam_p)
+            boosted.append((norm_c, prob))
+        tot_b = sum(p for _, p in boosted) or 1.0
+        boosted = sorted(((c, p / tot_b) for c, p in boosted), key=lambda x: x[1], reverse=True)
+
+        if boosted:
+            pred_mod, mod_conf = boosted[0][0], float(boosted[0][1])
+            mod_top_k = [{"class": c, "probability": round(float(p), 4)} for c, p in boosted]
+        else:
+            pred_mod = normalize_modulation_name(fusion_pred.predicted_class)
+            mod_conf = float(fusion_pred.confidence)
+
         results["stages"]["modulation"] = {
             "predicted_class": pred_mod,
             "confidence": round(mod_conf, 4),
             "status": getattr(fusion_pred, "status", "ESTIMATED"),
+            "rf_family_fused": bool(rf_probs and rf_conf >= 0.50),
             "top_candidates": mod_top_k,
         }
     except Exception as e:
@@ -195,7 +259,7 @@ def run_full_pipeline(
     try:
         from astra_symbol_rate.src.inference import SymbolRateEstimator
 
-        sr_estimator = SymbolRateEstimator()
+        sr_estimator = _cached(("sr",), SymbolRateEstimator)
         sr_res = sr_estimator.estimate(iq_proc, sample_rate_hz=float(sample_rate))
         for rate, sc in _extract_candidate_items(list(sr_res.top_k[:5]), "rate_hz"):
             sr_top_k.append({"symbol_rate_hz": float(rate or 0.0), "score": round(float(sc), 4)})
@@ -211,62 +275,44 @@ def run_full_pipeline(
     except Exception as e:
         results["stages"]["symbol_rate"] = {"estimated_baud": 0.0, "confidence": 0.0, "error": str(e)}
 
-    # Broad Family Random Forest Support
-    rf_family = "UNKNOWN"
-    rf_conf = 0.0
-    try:
-        from astra_random_forest.src.inference import RandomForestSupportEngine
-
-        rf_engine = RandomForestSupportEngine()
-        rf_res = rf_engine.predict_family(iq_proc[:4096], sample_rate_hz=float(sample_rate))
-        rf_family = str(rf_res.get("predicted_family", "UNKNOWN"))
-        rf_conf = float(rf_res.get("confidence", 0.0))
-        results["stages"]["constellation"] = {
-            "family": rf_family,
-            "confidence": round(rf_conf, 4),
-            "probabilities": rf_res.get("probabilities", {}),
-        }
-    except Exception as e:
-        results["stages"]["constellation"] = {"family": "UNKNOWN", "confidence": 0.0, "error": str(e)}
-
-    # Stage 5: Candidate Hypothesis Generation
+    # Stage 5: Candidate Hypothesis Generation (adaptive beam width on degraded channel)
+    effective_top_k = max(top_k, 3) if degraded_channel else max(1, top_k)
     candidates = []
     try:
         from astra_candidate_engine.src.inference import CandidateHypothesisEngine
 
-        cand_engine = CandidateHypothesisEngine()
+        cand_engine = _cached(("cand",), CandidateHypothesisEngine)
         mod_dict = {"top_k": mod_top_k or [{"class": pred_mod, "probability": mod_conf or 0.5}]}
         sr_dict = {"top_k": sr_top_k or [{"symbol_rate_hz": pred_baud or 9600.0, "score": sr_conf or 0.5}]}
         cand_set = cand_engine.generate(mod_dict, sr_dict, sample_rate_hz=float(sample_rate), signal_id=source_name)
-        candidates = list(cand_set.candidates[:max(1, top_k)])
+        candidates = list(cand_set.candidates[:effective_top_k])
         results["stages"]["candidates"] = {
             "count": len(cand_set.candidates),
             "tested": len(candidates),
+            "degraded_beam_expanded": degraded_channel,
         }
     except Exception as e:
         results["stages"]["candidates"] = {"count": 0, "tested": 0, "error": str(e)}
 
-    # Stages 6-10: Sync -> Demod -> Interleaver -> FEC -> Validation
-    best_sync: Any = None
-    best_demod: Any = None
-    best_interleaver: Any = None
-    best_fec: Any = None
-    best_validation: Any = None
-    best_bits: Optional[np.ndarray] = None
-    best_score = -1.0
-
+    # Stages 6-11: Sync -> Demod -> (Adaptive RL Fallback) -> Interleaver -> FEC -> Validation -> XGBoost Pipeline Scorer
+    evaluated_paths: List[Dict[str, Any]] = []
+    rl_used = False
     try:
         from astra_synchronization.src.inference import SynchronizationEngine
         from astra_demodulation.src.inference import DemodulationEngine
         from astra_interleaver.src.inference import InterleaverTestingEngine
         from astra_fec.src.inference import FECTestingEngine
         from astra_validation.src.inference import ValidationEngine
+        from astra_pipeline_scorer.src.inference import PipelineScoringEngine
+        from astra_pipeline_scorer.src.models import PipelinePathCandidate
 
-        sync_engine = SynchronizationEngine()
-        demod_engine = DemodulationEngine()
-        int_engine = InterleaverTestingEngine()
-        fec_engine = FECTestingEngine()
-        val_engine = ValidationEngine()
+        sync_engine = _cached(("sync",), SynchronizationEngine)
+        demod_engine = _cached(("demod",), DemodulationEngine)
+        int_engine = _cached(("int",), InterleaverTestingEngine)
+        fec_engine = _cached(("fec",), FECTestingEngine)
+        val_engine = _cached(("val",), ValidationEngine)
+
+        dense_linear_mods = {"8PSK", "16PSK", "16QAM", "32QAM", "64QAM", "256QAM"}
 
         for cand in candidates:
             s_res = sync_engine.synchronize(iq_proc, cand, sample_rate_hz=float(sample_rate))
@@ -276,6 +322,40 @@ def run_full_pipeline(
             if not getattr(d_res, "success", False):
                 continue
 
+            def _append_path(var_obj: Any, ic_obj: Any, fc_obj: Any, v_obj: Any) -> None:
+                path_id = f"pipe_{getattr(cand, 'candidate_id', 'c')}_{getattr(var_obj, 'variant_id', 'rot0')}_{getattr(ic_obj, 'interleaver_type', 'id')}_{getattr(fc_obj, 'fec_type', 'none')}"
+                path_cand = PipelinePathCandidate(
+                    signal_id=source_name,
+                    candidate_path_id=path_id,
+                    candidate_id=str(getattr(cand, "candidate_id", "cand_0")),
+                    demod_variant_id=str(getattr(var_obj, "variant_id", "rot0")),
+                    interleaver_candidate_id=str(getattr(ic_obj, "interleaver_type", "identity")),
+                    fec_candidate_id=str(getattr(fc_obj, "fec_type", getattr(fc_obj, "code_name", "none"))),
+                    modulation=str(getattr(cand, "modulation", pred_mod)),
+                    symbol_rate_hz=float(getattr(cand, "symbol_rate_hz", pred_baud)),
+                    stage5_metrics={"prior_score": float(getattr(cand, "combined_score", mod_conf))},
+                    stage6_sync_metrics=dict(getattr(s_res, "lock_metrics", {}) or {}),
+                    stage7_demod_metrics={"evm_percent": float((getattr(s_res, "lock_metrics", {}) or {}).get("evm_percent", 0.0))},
+                    stage8_interleaver_metrics={"confidence": float(getattr(ic_obj, "confidence", 0.0))},
+                    stage9_fec_metrics={"confidence": float(getattr(fc_obj, "confidence", 0.0))},
+                    stage10_validation_metrics={
+                        "overall_confidence": float(getattr(v_obj, "overall_confidence", getattr(v_obj, "validation_score", 0.0))),
+                        "passed": bool(getattr(v_obj, "passed", False)),
+                        "crc_passed": bool(getattr(v_obj, "crc_passed", False)),
+                    },
+                )
+                evaluated_paths.append({
+                    "path_id": path_id,
+                    "path_cand": path_cand,
+                    "sync": s_res,
+                    "demod": var_obj,
+                    "interleaver": ic_obj,
+                    "fec": fc_obj,
+                    "validation": v_obj,
+                    "bits": np.asarray(fc_obj.decoded_hard_bits, dtype=np.uint8),
+                })
+
+            cand_passed = False
             variants = [d_res] + (list(d_res.phase_variants) if getattr(d_res, "phase_variants", None) else [])
             for var in variants[:2]:
                 int_res = int_engine.test_candidates(var)
@@ -289,28 +369,90 @@ def run_full_pipeline(
                         if fc is None or getattr(fc, "decoded_hard_bits", None) is None:
                             continue
                         v_res = val_engine.validate(fc)
+                        _append_path(var, ic, fc, v_res)
+                        if getattr(v_res, "passed", False):
+                            cand_passed = True
                         raw_v = float(getattr(v_res, "overall_confidence", getattr(v_res, "validation_score", 0.0)))
-                        v_score = raw_v / 100.0 if raw_v > 1.0 else raw_v
-                        sync_score = float((getattr(s_res, "lock_metrics", {}) or {}).get("overall_sync_score", 0.0))
-                        combined = v_score * 0.7 + sync_score * 0.3
-                        if combined > best_score:
-                            best_score = combined
-                            best_sync = s_res
-                            best_demod = var
-                            best_interleaver = ic
-                            best_fec = fc
-                            best_validation = v_res
-                            best_bits = np.asarray(fc.decoded_hard_bits, dtype=np.uint8)
-                        if v_score >= 0.85 and sync_score >= 0.70:
+                        v_norm = raw_v / 100.0 if raw_v > 1.0 else raw_v
+                        sync_sc = float((getattr(s_res, "lock_metrics", {}) or {}).get("overall_sync_score", 0.0))
+                        if v_norm >= 0.85 and sync_sc >= 0.70:
                             break
-                    if best_validation is not None and float(getattr(best_validation, "overall_confidence", 0.0)) >= 0.85:
+                    if cand_passed:
                         break
-                if best_validation is not None and float(getattr(best_validation, "overall_confidence", 0.0)) >= 0.85:
+                if cand_passed:
                     break
-            if best_validation is not None and float(getattr(best_validation, "overall_confidence", 0.0)) >= 0.85:
+
+            # Phase 3: AdaptiveSyncDemodOptimizer fallback once per candidate on failed dense PSK/QAM
+            cand_mod_norm = str(getattr(cand, "modulation", pred_mod)).upper().replace("-", "")
+            if (not cand_passed) and cand_mod_norm in dense_linear_mods:
+                syms = getattr(s_res, "symbol_samples", None)
+                if syms is not None and len(syms) >= 32:
+                    try:
+                        from astra_synchronization.adaptive_rl_optimizer import AdaptiveSyncDemodOptimizer
+                        from astra_demodulation.src.mappings import get_constellation
+                        const_pts = get_constellation(cand.modulation).complex_points
+                        opt = AdaptiveSyncDemodOptimizer()
+                        opt_syms, _ = opt.optimize_symbols(
+                            syms,
+                            slicer_func=lambda s, pts=const_pts: pts[int(np.argmin(np.abs(pts - s)))],
+                        )
+                        rl_used = True
+                        d_opt = demod_engine.demodulate(
+                            {"modulation": cand.modulation, "symbol_samples": opt_syms, "sample_rate_hz": sample_rate, "symbol_rate_hz": getattr(cand, "symbol_rate_hz", pred_baud)}
+                        )
+                        if getattr(d_opt, "success", False) and getattr(d_opt, "hard_bits", None) is not None:
+                            ic_opt = int_engine.test_candidates(d_opt).top_candidate
+                            if ic_opt is not None and getattr(ic_opt, "deinterleaved_hard_bits", None) is not None:
+                                fc_opt = fec_engine.test_candidates(ic_opt).top_candidate
+                                if fc_opt is not None and getattr(fc_opt, "decoded_hard_bits", None) is not None:
+                                    v_opt = val_engine.validate(fc_opt)
+                                    _append_path(d_opt, ic_opt, fc_opt, v_opt)
+                                    if getattr(v_opt, "passed", False):
+                                        cand_passed = True
+                    except Exception:
+                        pass
+
+            if cand_passed:
                 break
     except Exception as e:
         results["stages"]["downstream_error"] = str(e)
+
+    # Stage 11: Rank evaluated paths with XGBoost PipelineScoringEngine
+    best_entry: Optional[Dict[str, Any]] = None
+    if evaluated_paths:
+        try:
+            scorer_engine = _cached(("scorer",), PipelineScoringEngine)
+            ranking_res = scorer_engine.rank([e["path_cand"] for e in evaluated_paths], signal_id=source_name)
+            top_ranked = ranking_res.ranked_candidates[0] if ranking_res.ranked_candidates else None
+            if top_ranked is not None:
+                best_entry = next((e for e in evaluated_paths if e["path_id"] == top_ranked.pipeline_path_id), evaluated_paths[0])
+            else:
+                best_entry = evaluated_paths[0]
+            results["stages"]["pipeline_scorer"] = {
+                "best_pipeline_id": best_entry["path_id"],
+                "pipeline_score": round(float(getattr(top_ranked, "pipeline_score", 0.0)), 4) if top_ranked else 0.0,
+                "calibrated_probability": round(float(getattr(top_ranked, "calibrated_probability", 0.0)), 4) if top_ranked else 0.0,
+                "candidates_ranked": len(ranking_res.ranked_candidates),
+                "candidates": [
+                    {
+                        "pipeline_id": rc.pipeline_path_id,
+                        "score": round(float(rc.calibrated_probability or rc.pipeline_score), 4),
+                        "modulation": rc.modulation,
+                        "symbol_rate": rc.symbol_rate_hz,
+                    }
+                    for rc in ranking_res.ranked_candidates[:5]
+                ],
+            }
+        except Exception as e:
+            best_entry = evaluated_paths[0]
+            results["stages"]["pipeline_scorer"] = {"best_pipeline_id": best_entry["path_id"], "error": str(e)}
+
+    best_sync = best_entry["sync"] if best_entry else None
+    best_demod = best_entry["demod"] if best_entry else None
+    best_interleaver = best_entry["interleaver"] if best_entry else None
+    best_fec = best_entry["fec"] if best_entry else None
+    best_validation = best_entry["validation"] if best_entry else None
+    best_bits: Optional[np.ndarray] = best_entry["bits"] if best_entry else None
 
     results["stages"]["synchronization"] = {
         "locked": bool(getattr(best_sync, "success", False)),
@@ -318,6 +460,7 @@ def run_full_pipeline(
         "cfo_hz": round(float(getattr(best_sync, "estimated_cfo_hz", 0.0)), 2),
         "evm_percent": round(float((getattr(best_sync, "lock_metrics", {}) or {}).get("evm_percent", 0.0)), 2),
         "symbol_count": int(getattr(best_sync, "symbol_count", 0)),
+        "adaptive_rl_fallback_used": rl_used,
     }
     results["stages"]["demodulation"] = {
         "success": bool(getattr(best_demod, "success", False)),
@@ -340,13 +483,30 @@ def run_full_pipeline(
         "crc_valid": bool(getattr(best_validation, "crc_passed", False)) if best_validation else False,
     }
 
-    # Stage 12 & 14: Bitstream Intelligence & Payload Explorer
+    # Unsupervised Constellation Clustering Analysis (astra_constellation)
+    try:
+        from astra_constellation.src.inference import ConstellationAnalyzer
+        syms_for_const = getattr(best_sync, "symbol_samples", None)
+        if syms_for_const is None or len(syms_for_const) < 32:
+            syms_for_const = iq_proc[:4096]
+        const_pred = _cached(("const",), ConstellationAnalyzer)().analyze(np.asarray(syms_for_const))
+        results["stages"]["constellation_analysis"] = {
+            "best_constellation": const_pred.best_constellation,
+            "m_ary_order": int(const_pred.m_ary_order),
+            "confidence": round(float(const_pred.confidence), 4),
+            "status": const_pred.status,
+        }
+    except Exception as e:
+        results["stages"]["constellation_analysis"] = {"best_constellation": pred_mod, "m_ary_order": 0, "error": str(e)}
+
+    # Stages 12, 13 & 14: Bitstream Intelligence, Bitstream Transformer & Payload Explorer
     payload_preview = ""
     payload_hex = ""
     if best_bits is not None and len(best_bits) >= 16:
+        bs_res = None
         try:
             from astra_bitstream_intelligence.src.inference import BitstreamIntelligenceEngine
-            bs_res = BitstreamIntelligenceEngine().analyze(best_bits)
+            bs_res = _cached(("bs",), BitstreamIntelligenceEngine)().analyze(best_bits)
             results["stages"]["bitstream"] = {
                 "entropy": round(float(getattr(bs_res, "shannon_entropy", 0.0)), 4),
                 "frame_length_bits": int(getattr(bs_res, "estimated_frame_length", 0) or 0),
@@ -354,16 +514,53 @@ def run_full_pipeline(
         except Exception as e:
             results["stages"]["bitstream"] = {"error": str(e)}
 
+        bt_pred = None
+        ckpt_bt = Path(__file__).resolve().parent.parent / "checkpoints" / "bitstream_transformer" / "best_model.pth"
+        if ckpt_bt.is_file():
+            try:
+                from astra_bitstream_transformer.src.inference import BitstreamStructureModel
+                bt_model = _cached(("bt", str(ckpt_bt), str(device)), lambda: BitstreamStructureModel(weights_path=str(ckpt_bt), device=device))
+                bt_pred = bt_model.predict(best_bits, stage12_result=bs_res)
+                results["stages"]["bitstream_transformer"] = {
+                    "model_confidence": round(float(bt_pred.model_confidence), 4),
+                    "boundaries": [int(b) for b in bt_pred.boundary_positions[:32]],
+                    "regions": [
+                        {
+                            "region": str(r.label),
+                            "start": int(r.start_bit),
+                            "end": int(r.end_bit),
+                            "confidence": round(float(r.mean_probability), 4),
+                        }
+                        for r in bt_pred.regions[:32]
+                    ],
+                }
+            except Exception as e:
+                results["stages"]["bitstream_transformer"] = {"regions": [], "error": str(e)}
+        else:
+            results["stages"]["bitstream_transformer"] = {"regions": [], "note": "checkpoint_missing"}
+
         try:
             from astra_payload_explorer.src.inference import HeaderPayloadExplorer
-            explorer = HeaderPayloadExplorer()
-            p_views = explorer.decode_payload(best_bits)
+            explorer = _cached(("explorer",), HeaderPayloadExplorer)
+            exp_res = explorer.explore(
+                best_bits,
+                context={
+                    "pipeline_path_id": best_entry["path_id"] if best_entry else "pipeline_default",
+                    "stage12_result": bs_res,
+                    "stage13_result": bt_pred,
+                    "validation_result": best_validation,
+                },
+            )
+            p_views = exp_res.payload_views or explorer.decode_payload(best_bits)
             payload_preview = getattr(p_views, "ascii_text", "") or ""
             payload_hex = getattr(p_views, "hex_str", "") or ""
             results["stages"]["payload"] = {
                 "ascii_preview": payload_preview[:256],
                 "hex_preview": payload_hex[:256],
                 "byte_count": len(best_bits) // 8,
+                "frame_count": int(getattr(exp_res, "frame_count", 0)),
+                "matched_profile": getattr(exp_res, "matched_profile_id", None),
+                "explorer_status": str(getattr(exp_res, "explorer_status", "")),
             }
         except Exception as e:
             raw_bytes = np.packbits(best_bits[: (len(best_bits) // 8) * 8]).tobytes()
@@ -372,17 +569,42 @@ def run_full_pipeline(
             results["stages"]["payload"] = {"ascii_preview": payload_preview[:256], "hex_preview": payload_hex[:256], "error": str(e)}
     else:
         results["stages"]["bitstream"] = {"entropy": 0.0, "frame_length_bits": 0}
+        results["stages"]["bitstream_transformer"] = {"regions": [], "model_confidence": 0.0}
         results["stages"]["payload"] = {"ascii_preview": "", "hex_preview": "", "byte_count": 0}
 
-    # Explainability & Overall Summary
+    # Explainability & Calibrated Summary
     overall_conf = round(float(max(0.0, min(1.0, mod_conf * 0.35 + sr_conf * 0.25 + (val_conf if best_validation else 0.0) * 0.40))), 4)
     status = "CONFIRMED" if overall_conf >= 0.80 else ("ESTIMATED" if overall_conf >= 0.45 else "UNKNOWN")
+    human_summary = ""
+    try:
+        from astra_explainability.src.inference import ExplainabilityEngine
+        exp_record = {
+            "signal_id": source_name,
+            "sample_rate": float(sample_rate),
+            "stage_1_signal": {"snr_db": round(max(0.0, pwr_dbfs + 20.0), 2), "duration_s": round(n_samples / float(sample_rate), 4)},
+            "stage_3_fusion": {"predicted_class": pred_mod, "probabilities": {c["class"]: c["probability"] for c in mod_top_k} or {pred_mod: mod_conf}},
+            "stage_2_dsp": {"symbol_rate_candidates": [c["symbol_rate_hz"] for c in sr_top_k] or [pred_baud], "estimated_sps": results["stages"]["symbol_rate"].get("sps", 0.0)},
+            "stage_6_sync": {"cfo_hz": results["stages"]["synchronization"]["cfo_hz"], "status": results["stages"]["synchronization"]["status"]},
+            "stage_7_demod": {"evm": results["stages"]["synchronization"]["evm_percent"] / 100.0, "modulation": pred_mod},
+            "stage_8_interleaver": {"detected_interleaver": results["stages"]["interleaver"]["type"], "confidence": results["stages"]["interleaver"]["confidence"]},
+            "stage_9_fec": {"detected_fec": results["stages"]["fec"]["code"], "convergence": results["stages"]["validation"]["passed"]},
+            "stage_10_validation": {"crc_passed": results["stages"]["validation"]["crc_valid"]},
+            "stage_14_payload": {"extracted_payload_hex": payload_hex, "decoded_text": payload_preview},
+        }
+        exp_out = _cached(("explain",), ExplainabilityEngine)().explain(exp_record)
+        status = exp_out.overall_status.value
+        overall_conf = round(float(exp_out.overall_confidence), 4)
+        human_summary = exp_out.human_summary
+    except Exception:
+        pass
+
     results["summary"] = {
         "overall_status": status,
         "overall_confidence": overall_conf,
         "elapsed_ms": round((time.monotonic() - t0) * 1000.0, 2),
         "payload_text": payload_preview,
         "payload_hex": payload_hex,
+        "human_summary": human_summary,
     }
     return results
 
@@ -406,6 +628,7 @@ def analyze_signal(
         source_name=path.name,
         top_k=top_k,
         device="cpu",
+        config_dir=config_dir,
     )
 
     if output_dir:

@@ -37,9 +37,18 @@ class PipelineScoringEngine:
         return {}
 
     def _init_scorer(self, checkpoint_dir: Optional[str]) -> PipelineScorer:
-        if checkpoint_dir and os.path.isdir(checkpoint_dir):
+        resolved_dir = checkpoint_dir
+        if resolved_dir is None:
+            default_dir = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                "checkpoints",
+                "pipeline_scorer_xgb",
+            )
+            if os.path.isdir(default_dir):
+                resolved_dir = default_dir
+        if resolved_dir and os.path.isdir(resolved_dir):
             try:
-                model, calib, meta = load_pipeline_model_package(checkpoint_dir)
+                model, calib, meta = load_pipeline_model_package(resolved_dir)
                 return PipelineScorer(model=model, calibrator=calib, config=self.config)
             except Exception:
                 pass

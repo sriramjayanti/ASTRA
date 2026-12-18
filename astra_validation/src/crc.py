@@ -33,6 +33,9 @@ def bits_to_bytes(bits: Union[np.ndarray, List[int]]) -> bytes:
     return bytes(byte_vals)
 
 
+_CRC_TABLE_CACHE: Dict[tuple, List[int]] = {}
+
+
 class CRCCalculator:
     """
     Parametric CRC Engine supporting standard Rocksoft model:
@@ -49,7 +52,10 @@ class CRCCalculator:
         self.refout = profile.refout
         self.xorout = profile.xorout
         self.mask = (1 << self.width) - 1
-        self._table = self._generate_table()
+        key = (self.width, self.poly, self.mask)
+        if key not in _CRC_TABLE_CACHE:
+            _CRC_TABLE_CACHE[key] = self._generate_table()
+        self._table = _CRC_TABLE_CACHE[key]
 
     def _generate_table(self) -> List[int]:
         """Generate 256-entry CRC lookup table."""

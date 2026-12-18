@@ -126,7 +126,7 @@ class ASTRAFusionEngine:
         validate_class_alignment(self.adapter_1d.class_names, self.adapter_2d.class_names)
         self.class_names = list(self.adapter_1d.class_names)
 
-        # Mode B Learned Engine (Optional)
+        # Mode B Learned Engine (Optional or Checkpoint-Loaded)
         self.learned_engine: Optional[LearnedFusionEngine] = None
         if learned_model is not None:
             self.learned_engine = LearnedFusionEngine(
@@ -136,6 +136,29 @@ class ASTRAFusionEngine:
                 confidence_calc=self.confidence_calc,
                 device=self.device,
             )
+        elif self.mode == "learned":
+            learned_ckpt = f_cfg.get("learned_checkpoint_path", "checkpoints/astra_learned_fusion.pt")
+            if learned_ckpt and os.path.exists(learned_ckpt):
+                try:
+                    from .learned_fusion import LearnedFusionMLP
+                    ckpt_l = torch.load(learned_ckpt, map_location=self.device)
+                    l_classes = ckpt_l.get("classes", self.class_names)
+                    mlp = LearnedFusionMLP(
+                        dim_1d_feature=int(ckpt_l.get("dim_1d_feature", 256)),
+                        dim_2d_feature=int(ckpt_l.get("dim_2d_feature", 256)),
+                        num_classes=len(l_classes),
+                        hidden_dims=tuple(ckpt_l.get("hidden_dims", [256, 128])),
+                    )
+                    mlp.load_state_dict(ckpt_l["model_state_dict"], strict=True)
+                    self.learned_engine = LearnedFusionEngine(
+                        model=mlp,
+                        class_names=list(l_classes),
+                        top_k=self.top_k,
+                        confidence_calc=self.confidence_calc,
+                        device=self.device,
+                    )
+                except Exception:
+                    self.learned_engine = None
 
     def set_weights(self, weight_1d: float, weight_2d: float) -> None:
         """Sets the convex weights for Mode A fusion."""
