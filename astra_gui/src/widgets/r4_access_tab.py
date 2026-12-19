@@ -344,7 +344,19 @@ class R4AccessAuditTab(QWidget):
                 time.sleep(0.05)
             if self._api_app is None:
                 if self._api_error:
-                    self._show_alert(f"R4 API unavailable: {self._api_error}", "fail")
+                    err_text = str(self._api_error)
+                    if "ModuleNotFoundError" in err_text or "No module named" in err_text:
+                        self._show_alert(
+                            f"R4 API unavailable ({err_text}). Run .\\start_astra_r5.cmd or: pip install -r requirements.txt",
+                            "fail",
+                        )
+                    elif "ASTRA_JWT_SECRET" in err_text or "R4 credentials are not configured" in err_text:
+                        self._show_alert(
+                            "R4 API unavailable: copy .env.example to .env and set ASTRA_JWT_SECRET, ASTRA_ANALYST_PASSWORD, and ASTRA_ADMIN_PASSWORD.",
+                            "fail",
+                        )
+                    else:
+                        self._show_alert(f"R4 API unavailable: {err_text}", "fail")
                 else:
                     self._show_alert("R4 API is still starting; please retry in a moment.", "warn")
                 return None
@@ -353,7 +365,13 @@ class R4AccessAuditTab(QWidget):
 
                 self._api_client = TestClient(self._api_app)
             except Exception as exc:
-                self._show_alert(f"R4 API unavailable: {type(exc).__name__}: {exc}", "fail")
+                if isinstance(exc, ModuleNotFoundError):
+                    self._show_alert(
+                        f"R4 API unavailable ({type(exc).__name__}: {exc}). Run .\\start_astra_r5.cmd or: pip install -r requirements.txt",
+                        "fail",
+                    )
+                else:
+                    self._show_alert(f"R4 API unavailable: {type(exc).__name__}: {exc}", "fail")
                 return None
         headers = dict(kwargs.pop("headers", {}) or {})
         if self._token:

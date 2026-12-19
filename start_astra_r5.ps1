@@ -23,11 +23,23 @@ $Python = Join-Path $Root ".venv\Scripts\python.exe"
 
 if (-not (Test-Path -LiteralPath $Python)) {
     Write-Host "Creating .venv and installing requirements (first run)..." -ForegroundColor Cyan
+    $PyVer = & python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>$null
+    if ($PyVer -and $PyVer -notin @("3.10", "3.11")) {
+        Write-Host "WARNING: Detected Python $PyVer. requirements.txt is pinned for Python 3.10-3.11 (pydantic-core==2.23.4)." -ForegroundColor Yellow
+    }
     python -m venv .venv
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & $Python -m pip install --upgrade pip
     & $Python -m pip install -r requirements.txt
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} else {
+    # Pre-flight check: auto-install newly added R3/R4 packages on existing .venv
+    & $Python -c "import fastapi, starlette, pydantic, bcrypt, jwt, httpx, sniffio, reportlab, jinja2" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Missing R3/R4 dependencies detected in .venv; installing from requirements.txt..." -ForegroundColor Cyan
+        & $Python -m pip install -r requirements.txt
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
 }
 
 if ($Tests) {

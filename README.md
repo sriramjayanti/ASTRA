@@ -47,6 +47,36 @@ Sign in through **R4 Access & Log** first (credentials/secrets are in the gitign
 `.env`; `.env.example` documents every name). The R4 screen then unlocks R3 capture
 reporting/SigMF export and the R1 KiwiSDR live capture.
 
+### First-Time R4 Setup (Runner Chooses Credentials)
+
+No passwords or JWT secrets are hardcoded in the repository (zero-secrets policy).
+Each user/evaluator creates their own local `.env` before using **R4 Access & Log**:
+
+```powershell
+# 1. Copy the template to a local, gitignored .env file
+Copy-Item .env.example .env
+
+# 2. Generate a random JWT secret
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Edit `.env` and replace the 3 placeholders with your own values:
+- `ASTRA_JWT_SECRET` — the generated random string
+- `ASTRA_ANALYST_PASSWORD` — any password you choose (**4–128 characters**)
+- `ASTRA_ADMIN_PASSWORD` — any password you choose (**4–128 characters**)
+
+Then launch with the one-command script (which auto-installs any missing R3/R4
+packages even if `.venv` already exists; **Python 3.10–3.11 recommended**):
+
+```powershell
+.\start_astra_r5.cmd
+```
+
+> **Note:** R1 (live triage), R2 (blind benchmark), R3 (offline reporting), and R5
+> (languages/voice/360px/onboarding) do **not** require `.env` or login. Only R4's
+> protected login/API endpoints require `.env` — if `.env` is missing, R4
+> intentionally fails closed rather than falling back to a default password.
+
 - **R3 Reports** - preloads the real verified R2 capture (`cap_0001`) after sign-in; exports
   white HTML + PDF reports (spectrum, constellation, chosen parameters, candidate
   rejection reasons, payload + SYNC/HEADER/PAYLOAD/CRC structure), SigMF v1.2 pairs
