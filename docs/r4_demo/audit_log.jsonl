@@ -1,0 +1,5 @@
+{"timestamp": "2026-12-19T16:21:54.470492+00:00", "user": "analyst", "role": "analyst", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:21:54.904030+00:00", "user": "admin", "role": "admin", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:22:10.569792+00:00", "user": "analyst", "role": "analyst", "action": "ANALYZE_CAPTURE", "resource": "signal_01_qpsk_telemetry.sigmf-data", "status_code": 200, "detail": "mod=8PSK"}
+{"timestamp": "2026-12-19T16:22:10.646792+00:00", "user": "admin", "role": "admin", "action": "USER_LIST", "resource": "/api/admin/users", "status_code": 200, "detail": ""}
+{"timestamp": "2026-12-19T16:22:10.657796+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=50"}

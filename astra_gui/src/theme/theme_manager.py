@@ -308,11 +308,26 @@ class ThemeManager:
         QTableWidget, QTableView {
             background-color: #FFFFFF;
             color: #1E293B;
+            alternate-background-color: #F8FAFC;
             border: 1px solid #E2E8F0;
             border-radius: 8px;
             gridline-color: #E2E8F0;
             selection-background-color: #F1F5F9;
             selection-color: #1E293B;
+        }
+        QTableWidget::item, QTableView::item {
+            background-color: #FFFFFF;
+            color: #1E293B;
+            padding: 4px 6px;
+        }
+        QTableWidget::item:selected, QTableView::item:selected {
+            background-color: #F1F5F9;
+            color: #1E293B;
+        }
+        QTableCornerButton::section {
+            background-color: #F7F8FA;
+            border: none;
+            border-bottom: 1px solid #E2E8F0;
         }
         QHeaderView::section {
             background-color: #F7F8FA;
@@ -322,5 +337,13 @@ class ThemeManager:
             padding: 6px 8px;
             font-size: 11px;
             font-weight: 700;
+        }
+        QHeaderView::section:vertical {
+            background-color: #F7F8FA;
+            color: #64748B;
+            border: none;
+            border-right: 1px solid #E2E8F0;
+            padding: 4px 6px;
+            font-size: 11px;
         }
         """

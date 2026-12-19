@@ -1,0 +1,26 @@
+{"timestamp": "2026-12-19T16:08:01.470127+00:00", "user": "analyst", "role": "analyst", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:08:01.944476+00:00", "user": "admin", "role": "admin", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:08:01.955479+00:00", "user": "admin", "role": "admin", "action": "USER_LIST", "resource": "/api/admin/users", "status_code": 200, "detail": ""}
+{"timestamp": "2026-12-19T16:08:01.963479+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=100"}
+{"timestamp": "2026-12-19T16:08:02.299478+00:00", "user": "analyst", "role": "unknown", "action": "LOGIN_FAILED", "resource": "/auth/login", "status_code": 401, "detail": "Invalid credentials"}
+{"timestamp": "2026-12-19T16:08:02.642109+00:00", "user": "analyst", "role": "unknown", "action": "LOGIN_FAILED", "resource": "/auth/login", "status_code": 401, "detail": "Invalid credentials"}
+{"timestamp": "2026-12-19T16:08:03.096586+00:00", "user": "analyst", "role": "unknown", "action": "LOGIN_FAILED", "resource": "/auth/login", "status_code": 401, "detail": "Invalid credentials"}
+{"timestamp": "2026-12-19T16:08:03.125584+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=100"}
+{"timestamp": "2026-12-19T16:08:03.166594+00:00", "user": "admin", "role": "admin", "action": "USER_LIST", "resource": "/api/admin/users", "status_code": 200, "detail": ""}
+{"timestamp": "2026-12-19T16:08:03.185584+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=100"}
+{"timestamp": "2026-12-19T16:12:18.406668+00:00", "user": "analyst", "role": "analyst", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:12:19.184129+00:00", "user": "admin", "role": "admin", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:12:19.366127+00:00", "user": "admin", "role": "admin", "action": "USER_LIST", "resource": "/api/admin/users", "status_code": 200, "detail": ""}
+{"timestamp": "2026-12-19T16:12:19.380120+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=100"}
+{"timestamp": "2026-12-19T16:24:48.894580+00:00", "user": "analyst", "role": "analyst", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:24:53.778679+00:00", "user": "admin", "role": "admin", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:24:53.888667+00:00", "user": "admin", "role": "admin", "action": "USER_LIST", "resource": "/api/admin/users", "status_code": 200, "detail": ""}
+{"timestamp": "2026-12-19T16:24:53.899671+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=100"}
+{"timestamp": "2026-12-19T16:26:00.615932+00:00", "user": "analyst", "role": "analyst", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:26:04.859959+00:00", "user": "admin", "role": "admin", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:26:04.953968+00:00", "user": "admin", "role": "admin", "action": "USER_LIST", "resource": "/api/admin/users", "status_code": 200, "detail": ""}
+{"timestamp": "2026-12-19T16:26:04.970961+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=100"}
+{"timestamp": "2026-12-19T16:26:52.471849+00:00", "user": "analyst", "role": "analyst", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:26:56.721530+00:00", "user": "admin", "role": "admin", "action": "LOGIN_SUCCESS", "resource": "/auth/login", "status_code": 200, "detail": "Issued JWT"}
+{"timestamp": "2026-12-19T16:26:56.844509+00:00", "user": "admin", "role": "admin", "action": "USER_LIST", "resource": "/api/admin/users", "status_code": 200, "detail": ""}
+{"timestamp": "2026-12-19T16:26:56.858559+00:00", "user": "admin", "role": "admin", "action": "AUDIT_VIEW", "resource": "/api/audit-logs", "status_code": 200, "detail": "limit=100"}

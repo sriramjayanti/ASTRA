@@ -32,6 +32,36 @@ This uses the existing `.venv`, validates dependencies and checkpoint SHA-256 ha
 
 **Start here:** [`docs/mentor_demo/MENTOR_DEMO_GUIDE.md`](docs/mentor_demo/MENTOR_DEMO_GUIDE.md) (5-minute click-by-click script) · [`docs/mentor_demo/RESULTS_SUMMARY.md`](docs/mentor_demo/RESULTS_SUMMARY.md) (full numbers/limitations) · [`docs/mentor_demo/README.md`](docs/mentor_demo/README.md) (evidence index) · [`docs/mentor_demo/R1_EVIDENCE.md`](docs/mentor_demo/R1_EVIDENCE.md) · [`docs/mentor_demo/R2_INTEGRITY_AUDIT.md`](docs/mentor_demo/R2_INTEGRITY_AUDIT.md).
 
+
+---
+
+## R3 & R4 — Analyst Reports, Batch, SigMF and Secure Access (new white workstation)
+
+The normal launch now opens the updated white **R1 Live Triage / R2 Benchmark / R3 Reports / R4 Access & Log** workstation:
+
+```powershell
+.\.venv\Scripts\python.exe -m astra_gui.main
+```
+
+Sign in through **R4 Access & Log** first (credentials/secrets are in the gitignored
+`.env`; `.env.example` documents every name). The R4 screen then unlocks R3 capture
+reporting/SigMF export and the R1 KiwiSDR live capture.
+
+- **R3 Reports** — preloads the real verified R2 capture (`cap_0001`) after sign-in; exports
+  white HTML + PDF reports (spectrum, constellation, chosen parameters, candidate
+  rejection reasons, payload + SYNC/HEADER/PAYLOAD/CRC structure), SigMF v1.2 pairs
+  with reopen verification, and runs a Batch-50 folder with CSV/JSON/HTML summaries.
+  Evidence: [`docs/r3_demo/R3_EVIDENCE.md`](docs/r3_demo/R3_EVIDENCE.md).
+- **R4 Access & Log** — real FastAPI (JWT + bcrypt) login as analyst/admin, real 403s,
+  422 validation/path-traversal blocks, 429 rate limiting, admin-only real audit trail,
+  and hashed users/secrets configuration. Evidence: [`docs/r4_demo/R4_EVIDENCE.md`](docs/r4_demo/R4_EVIDENCE.md).
+- **KiwiSDR live capture** — R1 → Start Live Capture uses the public KiwiSDR handshake
+  (`cfg_loaded`), honours the **Capture Time (seconds)** field, and is receive-only.
+  A real 5 s capture is saved in `docs/r3_demo/live_capture/`.
+- **R3 batch inputs** — 50 real contiguous OTA slices are in `docs/r3_demo/batch_50_real/`.
+  They are unframed, so the honest batch CRC result is 0/50; all 50 are processed and
+  summarised with 0 errors.
+
 ---
 
 ## ⚡ Judge Quick Start (3-Minute Evaluation)

@@ -1,0 +1,49 @@
+{
+  "global": {
+    "core:datatype": "cf32_le",
+    "core:sample_rate": 192000.0,
+    "core:version": "1.2.0",
+    "core:num_channels": 1,
+    "core:sha512": "6083639a552015d61229f218e0ecd496c450dc009c6a353855124f49b755ced9b863abc94c1d0f48d5312949cdd035564b03e8d45b6122b65026aa482e464941",
+    "core:author": "ASTRA Analyst",
+    "core:description": "ASTRA Phase-2 blind recovery capture (ota_A_20)",
+    "core:extensions": [
+      {
+        "name": "astra",
+        "version": "2.0.0",
+        "optional": true
+      }
+    ],
+    "astra:recovery": {
+      "source_name": "ota_A_20",
+      "status": "UNKNOWN",
+      "overall_confidence": 0.4049,
+      "modulation": "UNKNOWN",
+      "symbol_rate_hz": 6245.3097,
+      "cfo_hz": 0.0,
+      "crc_passed": false,
+      "payload_hex_preview": "",
+      "exported_at_utc": "2026-12-19T16:19:56.348032+00:00"
+    }
+  },
+  "captures": [
+    {
+      "core:sample_start": 0,
+      "core:datetime": "2026-12-19T16:19:56.348032+00:00",
+      "core:frequency": 0.0,
+      "astra:center_frequency_hz": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 48000,
+      "core:label": "UNKNOWN @ 6245.3 Bd | CRC=FAIL",
+      "core:comment": "ASTRA blind recovery: mod=UNKNOWN, baud=6245.31 Hz, cfo=+0.00 Hz, confidence=0.4049",
+      "astra:modulation": "UNKNOWN",
+      "astra:symbol_rate_hz": 6245.3097,
+      "astra:cfo_hz": 0.0,
+      "astra:crc_passed": false
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+50 real off-air capture slices (0.25 s each) from recordings/ota A (433.92 MHz ISM, 192 kSa/s), B (POCSAG 2-FSK, 128 kSa/s), and C (410.85 MHz UHF telemetry, 43.75 kSa/s). Each slice is a contiguous, unmodified segment with the original WAV sample rate/dtype; no synthetic signal has been inserted.

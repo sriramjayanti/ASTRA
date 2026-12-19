@@ -1,0 +1,143 @@
+{
+  "final": {
+    "modulation": "16QAM",
+    "symbol_rate_hz": 5182.788,
+    "overall_confidence": 0.3978,
+    "status": "UNKNOWN"
+  },
+  "summary": {
+    "overall_status": "UNKNOWN",
+    "overall_confidence": 0.3978,
+    "elapsed_ms": 15203.0,
+    "payload_text": "",
+    "payload_hex": "",
+    "human_summary": ""
+  },
+  "power_dbfs": -16.58,
+  "stages": {
+    "constellation": {
+      "family": "QAM",
+      "confidence": 0.4455,
+      "probabilities": {
+        "FSK": 0.12290000170469284,
+        "PSK": 0.421099990606308,
+        "QAM": 0.445499986410141,
+        "UNKNOWN": 0.010499999858438969
+      },
+      "quality_flags": {
+        "low_snr": {
+          "probability": 0.6771,
+          "detected": true
+        },
+        "clipped": {
+          "probability": 0.3818,
+          "detected": false
+        },
+        "multipath": {
+          "probability": 0.7802,
+          "detected": true
+        },
+        "cfo_affected": {
+          "probability": 0.7076,
+          "detected": true
+        }
+      }
+    },
+    "modulation": {
+      "predicted_class": "16QAM",
+      "confidence": 0.4222,
+      "status": "POSSIBLE",
+      "rf_family_fused": false,
+      "top_candidates": [
+        {
+          "class": "16QAM",
+          "probability": 0.4222
+        },
+        {
+          "class": "UNKNOWN",
+          "probability": 0.2713
+        },
+        {
+          "class": "4-ASK",
+          "probability": 0.1395
+        },
+        {
+          "class": "8-ASK",
+          "probability": 0.0914
+        },
+        {
+          "class": "64QAM",
+          "probability": 0.0756
+        }
+      ]
+    },
+    "symbol_rate": {
+      "estimated_baud": 5182.8,
+      "sps": 2.32,
+      "confidence": 1.0,
+      "top_candidates": [
+        {
+          "symbol_rate_hz": 5182.788046832317,
+          "score": 186.9313
+        },
+        {
+          "symbol_rate_hz": 4109.433533070395,
+          "score": 109.363
+        },
+        {
+          "symbol_rate_hz": 4669.779379530323,
+          "score": 87.5414
+        }
+      ]
+    },
+    "candidates": {
+      "count": 15,
+      "tested": 5,
+      "degraded_beam_expanded": true
+    },
+    "synchronization": {
+      "locked": false,
+      "status": "NOT_RUN",
+      "cfo_hz": 0.0,
+      "evm_percent": 0.0,
+      "symbol_count": 0,
+      "adaptive_rl_fallback_used": false
+    },
+    "demodulation": {
+      "success": false,
+      "modulation": "16QAM",
+      "bit_count": 0
+    },
+    "interleaver": {
+      "type": "NONE",
+      "confidence": 0.0
+    },
+    "fec": {
+      "code": "NONE",
+      "confidence": 0.0
+    },
+    "validation": {
+      "passed": false,
+      "confidence": 0.0,
+      "crc_valid": false
+    },
+    "constellation_analysis": {
+      "best_constellation": "16QAM",
+      "m_ary_order": 0,
+      "error": "'ConstellationAnalyzer' object is not callable"
+    },
+    "bitstream": {
+      "entropy": 0.0,
+      "frame_length_bits": 0
+    },
+    "bitstream_transformer": {
+      "regions": [],
+      "model_confidence": 0.0
+    },
+    "payload": {
+      "ascii_preview": "",
+      "hex_preview": "",
+      "byte_count": 0
+    }
+  }
+}

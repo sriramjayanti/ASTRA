@@ -1,0 +1,14 @@
+{
+  "captured_at_utc": "2026-12-19T16:20:59.364497+00:00",
+  "host": "kiwisdr.owdjim.gen.nz",
+  "port": 8073,
+  "transport": "websocket ws:// (plain)",
+  "frequency_khz": 14074.0,
+  "requested_duration_s": 5.0,
+  "sample_rate_hz": 12000.0,
+  "samples": 60000,
+  "observed_duration_s": 5.0,
+  "bursts": 1,
+  "name": "LIVE_kiwisdr_14074kHz",
+  "note": "Genuine live RF reception from a remote public KiwiSDR (receive-only); not a local RTL-SDR and not recorded replay."
+}
