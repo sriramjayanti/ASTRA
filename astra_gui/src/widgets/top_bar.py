@@ -22,6 +22,7 @@ class TopBarWidget(QWidget):
     demo_clicked = Signal()
     mode_toggled = Signal(str)      # "AUTO" or "EXPERT"
     open_capture_clicked = Signal()
+    live_capture_clicked = Signal()
     sample_selected = Signal(str)
 
     def __init__(self, parent: Optional[QWidget] = None):
@@ -56,6 +57,25 @@ class TopBarWidget(QWidget):
         self.btn_open = QPushButton("OPEN CAPTURE")
         self.btn_open.clicked.connect(self.open_capture_clicked.emit)
         layout.addWidget(self.btn_open)
+
+        self.btn_live_capture = QPushButton("LIVE CAPTURE")
+        self.btn_live_capture.setStyleSheet("""
+            QPushButton {
+                background-color: #0f3a32;
+                border: 1px solid #00e5a0;
+                color: #00e5a0;
+                border-radius: 4px;
+                padding: 5px 12px;
+                font-weight: bold;
+                font-size: 11px;
+            }
+            QPushButton:hover {
+                background-color: #00e5a0;
+                color: #0b1118;
+            }
+        """)
+        self.btn_live_capture.clicked.connect(self.live_capture_clicked.emit)
+        layout.addWidget(self.btn_live_capture)
 
         # Quick Load Sample Signals Dropdown
         self.sample_combo = QComboBox()

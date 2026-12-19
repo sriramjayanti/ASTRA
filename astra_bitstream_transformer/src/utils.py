@@ -45,12 +45,21 @@ def load_checkpoint(
     optimizer: Optional[torch.optim.Optimizer] = None,
     device: torch.device = torch.device("cpu")
 ) -> Dict[str, Any]:
-    """Load model weights and metadata from checkpoint."""
-    checkpoint = torch.load(checkpoint_path, map_location=device)
-    model.load_state_dict(checkpoint["model_state_dict"])
-    if optimizer is not None and "optimizer_state_dict" in checkpoint:
+    """Load model weights and metadata from checkpoint (supports both 'model_state_dict' and 'state_dict')."""
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
+        state_dict = checkpoint["model_state_dict"]
+    elif isinstance(checkpoint, dict) and "state_dict" in checkpoint:
+        state_dict = checkpoint["state_dict"]
+    else:
+        state_dict = checkpoint
+    # Strip DataParallel 'module.' prefix if present
+    if isinstance(state_dict, dict) and any(k.startswith("module.") for k in state_dict.keys()):
+        state_dict = {k[len("module."):] if k.startswith("module.") else k: v for k, v in state_dict.items()}
+    model.load_state_dict(state_dict)
+    if optimizer is not None and isinstance(checkpoint, dict) and "optimizer_state_dict" in checkpoint:
         optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
-    return checkpoint
+    return checkpoint if isinstance(checkpoint, dict) else {"state_dict": state_dict}
 
 
 def hex_to_bits(hex_str: str) -> np.ndarray:

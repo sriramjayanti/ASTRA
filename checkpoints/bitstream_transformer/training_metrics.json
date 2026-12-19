@@ -1,0 +1,66 @@
+{
+  "best_macro_f1": 0.7965,
+  "best_checkpoint_path": "C:\\Users\\srira\\Downloads\\ASTRA_SIH\\checkpoints\\bitstream_transformer\\best_model.pth",
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.5142,
+      "val_macro_f1": 0.7607,
+      "val_accuracy": 0.8876
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2049,
+      "val_macro_f1": 0.7506,
+      "val_accuracy": 0.8482
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1623,
+      "val_macro_f1": 0.7649,
+      "val_accuracy": 0.8788
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.1399,
+      "val_macro_f1": 0.7841,
+      "val_accuracy": 0.905
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.1224,
+      "val_macro_f1": 0.7827,
+      "val_accuracy": 0.9047
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.1142,
+      "val_macro_f1": 0.7914,
+      "val_accuracy": 0.9128
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.111,
+      "val_macro_f1": 0.7964,
+      "val_accuracy": 0.9222
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.1078,
+      "val_macro_f1": 0.787,
+      "val_accuracy": 0.9085
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.1056,
+      "val_macro_f1": 0.7955,
+      "val_accuracy": 0.9182
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.105,
+      "val_macro_f1": 0.7965,
+      "val_accuracy": 0.9203
+    }
+  ]
+}

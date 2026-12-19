@@ -18,8 +18,14 @@ from astra_explainability.src.inference import ExplainabilityEngine
 from astra_explainability.src.utils import create_synthetic_perfect_record
 
 
-def _build_frame_stream(flen: int, num_frames: int, payload_bytes_list: list[bytes], text_previews: list[str]) -> tuple[str, list[dict[str, Any]]]:
-    """Generates an authentic multi-frame binary bitstream and detailed frame table records."""
+def _build_frame_stream(
+    flen: int,
+    num_frames: int,
+    payload_bytes_list: list[bytes],
+    text_previews: list[str],
+    crc_valid: bool = False,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Generates a structured frame table and binary preview reflecting real CRC status."""
     sync_bits = "00011010110011111111110000011101"  # 32-bit sync word 0x1ACFFC1D
     frames_table = []
     bitstream_parts = []
@@ -33,12 +39,12 @@ def _build_frame_stream(flen: int, num_frames: int, payload_bytes_list: list[byt
         # 32-bit header: ver=1 (4b), type=0 (4b), seq=seq (16b), len=len(p_bytes) (8b)
         header_bits = f"00010000{seq:016b}{len(p_bytes):08b}"
         payload_bits = "".join(f"{b:08b}" for b in p_bytes)
-        crc_bits = "00010000001000010001000000100001"  # 32-bit CRC-CCITT representation
+        crc_bits = "00000000000000000000000000000000" if not crc_valid else "00010000001000010001000000100001"
 
         frame_content = sync_bits + header_bits + payload_bits + crc_bits
         if len(frame_content) < flen:
             pad_len = flen - len(frame_content)
-            frame_bits = frame_content + ("01010101" * (pad_len // 8 + 1))[:pad_len]
+            frame_bits = frame_content + ("0" * pad_len)
         else:
             frame_bits = frame_content[:flen]
 
@@ -50,7 +56,7 @@ def _build_frame_stream(flen: int, num_frames: int, payload_bytes_list: list[byt
             "frame_idx": seq,
             "start_bit": start_bit,
             "length_bits": flen,
-            "crc_valid": True,
+            "crc_valid": bool(crc_valid),
             "sequence": seq,
             "payload_preview": preview,
             "payload_hex": p_bytes.hex()
@@ -105,18 +111,16 @@ class ASTRAPipelineController(QObject):
         self.start_pipeline_job(custom_record=synth_record)
 
     def run_analysis(self):
-        """Runs analysis on currently loaded capture using dynamic AI and DSP extraction."""
+        """Runs analysis on currently loaded capture asynchronously (never blocks UI thread)."""
         if self.state.raw_iq is None:
             self.state.append_log("WARNING", "Controller", "Cannot analyze: No signal capture loaded.")
             return
-        record = self._build_record_for_loaded_capture()
-        self.start_pipeline_job(custom_record=record)
+        self.start_pipeline_job()
 
     def rerun_from_stage(self, start_stage_id: int):
-        """Re-runs processing starting from a designated stage with active overrides."""
+        """Re-runs processing asynchronously starting from a designated stage with active overrides."""
         self.state.append_log("INFO", "Controller", f"Re-running pipeline from Stage {start_stage_id} with expert overrides.")
-        record = self._build_record_for_loaded_capture()
-        self.start_pipeline_job(start_stage_id=start_stage_id, custom_record=record)
+        self.start_pipeline_job(start_stage_id=start_stage_id)
 
     def cancel_analysis(self):
         """Gracefully halts active pipeline worker."""
@@ -210,12 +214,15 @@ class ASTRAPipelineController(QObject):
         mod_s = stages.get("modulation", {})
         sr_s = stages.get("symbol_rate", {})
         const_s = stages.get("constellation", {})
+        const_an_s = stages.get("constellation_analysis", {})
+        scorer_s = stages.get("pipeline_scorer", {})
         sync_s = stages.get("synchronization", {})
         demod_s = stages.get("demodulation", {})
         int_s = stages.get("interleaver", {})
         fec_s = stages.get("fec", {})
         val_s = stages.get("validation", {})
         bs_s = stages.get("bitstream", {})
+        bt_s = stages.get("bitstream_transformer", {})
         pay_s = stages.get("payload", {})
 
         pred_mod = mod_s.get("predicted_class", "UNKNOWN")
@@ -232,37 +239,46 @@ class ASTRAPipelineController(QObject):
             sr_cands = [estimated_baud]
 
         hex_str = summary.get("payload_hex", "") or pay_s.get("hex_preview", "")
-        ascii_text = summary.get("payload_text", "") or pay_s.get("ascii_preview", "")
         raw_bytes = bytes.fromhex(hex_str) if hex_str else b""
-        chunk_size = 8
-        payloads = [raw_bytes[i:i+chunk_size] for i in range(0, len(raw_bytes), chunk_size)] if raw_bytes else [b"\x00" * 8]
-        texts = [p.decode("ascii", errors="replace") for p in payloads]
-        flen = int(bs_s.get("frame_length_bits", 0) or 512)
-        raw_bits, frame_list = _build_frame_stream(flen, len(payloads), payloads, texts)
-
         crc_passed = bool(val_s.get("crc_valid", False) or val_s.get("passed", False))
+        flen = int(bs_s.get("frame_length_bits", 0) or 512)
+        if raw_bytes:
+            chunk_size = 8
+            payloads = [raw_bytes[i:i+chunk_size] for i in range(0, len(raw_bytes), chunk_size)]
+            texts = [p.decode("ascii", errors="replace") for p in payloads]
+            raw_bits, frame_list = _build_frame_stream(flen, len(payloads), payloads, texts, crc_valid=crc_passed)
+        else:
+            raw_bits, frame_list = "", []
+
         p_score = float(summary.get("overall_confidence", 0.0))
 
         return {
             "signal_id": fname.upper(),
             "sample_rate": fs,
             "stage_1_signal": {"snr_db": round(max(0.0, float(res.get("power_dbfs", 0.0)) + 20.0), 2), "duration_s": dur, "center_freq_hz": 0.0},
-            "stage_2_dsp": {"symbol_rate_candidates": sr_cands or [9600.0], "estimated_sps": sps},
+            "stage_2_dsp": {"symbol_rate_candidates": sr_cands, "estimated_sps": sps},
             "stage_3_fusion": {
                 "predicted_class": pred_mod,
                 "probabilities": probs,
                 "rf_dsp": {"family": const_s.get("family", "UNKNOWN"), "confidence": float(const_s.get("confidence", 0.0))},
             },
-            "stage_4_constellation": {"num_clusters": 16 if "16" in pred_mod else (8 if "8" in pred_mod else 4), "best_match": pred_mod},
+            "stage_4_constellation": {
+                "num_clusters": int(const_an_s.get("m_ary_order", 0)),
+                "best_match": const_an_s.get("best_constellation", pred_mod),
+                "confidence": float(const_an_s.get("confidence", 0.0)),
+            },
             "stage_5_candidates": {"top_candidates": [{"candidate_id": "cand_1", "modulation": pred_mod, "symbol_rate": estimated_baud, "score": p_score}]},
             "stage_6_sync": {"cfo_hz": float(sync_s.get("cfo_hz", 0.0)), "residual_cfo_hz": 0.0, "timing_lock_metric": 0.9 if sync_s.get("locked") else 0.3, "status": "LOCKED" if sync_s.get("locked") else sync_s.get("status", "UNLOCKED")},
             "stage_7_demod": {"evm": float(sync_s.get("evm_percent", 0.0)) / 100.0, "best_phase_variant": "rot0", "modulation": demod_s.get("modulation", pred_mod)},
             "stage_8_interleaver": {"detected_interleaver": int_s.get("type", "None"), "confidence": float(int_s.get("confidence", 0.0))},
             "stage_9_fec": {"detected_fec": fec_s.get("code", "None"), "reencoding_agreement_pct": round(float(fec_s.get("confidence", 0.0)) * 100.0, 1), "convergence": bool(val_s.get("passed", False))},
             "stage_10_validation": {"crc_passed": crc_passed, "crc_pass_count": len(frame_list) if crc_passed else 0, "crc_total_checked": len(frame_list), "crc_type": "CRC-16" if crc_passed else "None", "frames": frame_list},
-            "stage_11_ranking": {"best_pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}", "candidates": [{"pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}", "score": p_score, "modulation": pred_mod, "symbol_rate": estimated_baud}]},
+            "stage_11_ranking": {
+                "best_pipeline_id": scorer_s.get("best_pipeline_id", f"pipe_{pred_mod.lower()}_{int(estimated_baud)}"),
+                "candidates": scorer_s.get("candidates") or [{"pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}", "score": p_score, "modulation": pred_mod, "symbol_rate": estimated_baud}],
+            },
             "stage_12_bitstream": {"frame_length_bits": flen, "autocorrelation_peak": float(bs_s.get("entropy", 0.0)), "raw_bitstream": raw_bits, "frames": frame_list},
-            "stage_13_transformer": {"regions": [{"region": "SYNC", "start": 0, "end": 31}, {"region": "HEADER", "start": 32, "end": 63}, {"region": "PAYLOAD", "start": 64, "end": max(65, flen - 33)}, {"region": "CRC", "start": max(66, flen - 32), "end": max(67, flen - 1)}]},
+            "stage_13_transformer": {"regions": bt_s.get("regions") or [{"region": "UNKNOWN", "start": 0, "end": max(1, flen - 1), "confidence": 0.0}], "model_confidence": float(bt_s.get("model_confidence", 0.0))},
             "stage_14_payload": {"extracted_payload_hex": hex_str, "decoded_text": ascii_text, "payload_length_bytes": len(raw_bytes), "frames": frame_list, "raw_bitstream": raw_bits},
         }
 

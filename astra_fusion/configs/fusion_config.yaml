@@ -1,6 +1,7 @@
 version: 1.0.0
 fusion:
   mode: weighted_probability
+  learned_checkpoint_path: checkpoints/astra_learned_fusion.pt
   top_k: 5
   branches:
     resnet1d:

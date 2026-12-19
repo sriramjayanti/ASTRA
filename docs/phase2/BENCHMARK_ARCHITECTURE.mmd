@@ -1,0 +1,8 @@
+flowchart LR
+    REG["Modulation Capability Registry<br/>list_eligible(min_level=6)"] --> GEN["Isolated Signal Generator<br/>fixed seed · 0..20 dB SNR"]
+    GEN -->|Anonymous IQ + fs ONLY| INF1["Blind Inference (Top-1)"]
+    GEN -->|Anonymous IQ + fs ONLY| INF3["Blind Inference (Top-K Beam)"]
+    GEN -.->|Isolated Ground Truth| EVAL["Independent Evaluator"]
+    INF1 -->|raw_predictions_top1.json| EVAL
+    INF3 -->|raw_predictions_topk.json| EVAL
+    EVAL --> OUT["SNR Curves · CRC Pass >= 80% · Top-K Gain"]

@@ -114,6 +114,7 @@ class ASTRAMainWindow(QMainWindow):
         self.top_bar.stop_clicked.connect(self.controller.cancel_analysis)
         self.top_bar.demo_clicked.connect(self.controller.run_demo)
         self.top_bar.open_capture_clicked.connect(self._on_open_capture)
+        self.top_bar.live_capture_clicked.connect(self._on_live_capture)
         self.top_bar.sample_selected.connect(self._load_capture_from_path)
         self.top_bar.mode_toggled.connect(self.state.set_mode)
 
@@ -158,6 +159,39 @@ class ASTRAMainWindow(QMainWindow):
         if fpath:
             self._last_capture_dir = str(Path(fpath).parent)
             self._load_capture_from_path(fpath)
+
+    def _on_live_capture(self):
+        """Opens the Live Capture dialog (KiwiSDR / HTTPS SigMF / OTA Replay)."""
+        from ..widgets.live_capture_dialog import LiveCaptureDialog
+
+        dlg = LiveCaptureDialog(self)
+        if dlg.exec() == LiveCaptureDialog.Accepted and dlg.result_payload:
+            payload = dlg.result_payload
+            name = payload["name"]
+            samples = payload["samples"]
+            fs = float(payload["sample_rate_hz"])
+            self.state.set_capture(name, samples, fs)
+            fb_note = " (OTA fallback)" if payload.get("fallback_used") else ""
+            self.state.append_log(
+                "INFO",
+                "Live Capture (R1)",
+                f"Captured {len(samples):,} samples @ {fs:,.0f} Hz from {name}{fb_note} ({payload.get('burst_count', 0)} burst(s)).",
+            )
+            triage = payload.get("triage")
+            if triage:
+                self.state.append_log(
+                    "INFO",
+                    "Rapid Triage (Path A)",
+                    (
+                        f"mod={triage['estimated_modulation']} ({triage['confidence']:.2f}), "
+                        f"baud={triage['estimated_symbol_rate_hz']} Hz, "
+                        f"cfo={triage['estimated_cfo_hz']} Hz, "
+                        f"snr={triage['estimated_snr_db']} dB, "
+                        f"latency={triage['triage_latency_ms']} ms"
+                    ),
+                )
+            if payload.get("auto_analyze", False):
+                self.controller.run_analysis()
 
     def _load_capture_from_path(self, fpath: str):
         """Loads and decodes raw IQ from any supported format."""
@@ -360,12 +394,20 @@ class ASTRAMainWindow(QMainWindow):
 
         self.evidence_panel.set_stage_evidence(
             f"Recovered: {mod_val} @ {rate_val} Baud",
-            summary.get("overall_status", "CONFIRMED"),
-            float(summary.get("overall_confidence", 0.96)),
+            summary.get("overall_status", "UNKNOWN"),
+            float(summary.get("overall_confidence", 0.0)),
             strong_ev,
             [c.get("description") if isinstance(c, dict) else str(c) for c in summary.get("contradictions", [])],
             [a.get("pipeline_id") if isinstance(a, dict) else str(a) for a in summary.get("candidate_comparison", [])]
         )
+
+    def closeEvent(self, event):
+        """Gracefully cancels any active background pipeline worker before exit."""
+        try:
+            self.controller.cancel_analysis()
+        except Exception:
+            pass
+        super().closeEvent(event)
 
     def _on_scientific_dock_fullscreen_toggled(self, is_fullscreen: bool):
         """Toggles bottom scientific dock to maximize or restore split layout."""

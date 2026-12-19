@@ -1,0 +1,127 @@
+{
+  "device": "cuda",
+  "top_k": 1,
+  "suites": {
+    "full_verification_suite": {
+      "dataset": "full_verification_suite",
+      "total_captures": 70,
+      "mod_top1_pct": 17.14,
+      "mod_topk_pct": 71.43,
+      "baud_top1_pct": 2.86,
+      "baud_topk_pct": 14.29,
+      "blind_sync_lock_pct": 100.0,
+      "validation_pass_pct": 0.0,
+      "avg_latency_ms": 9312.0,
+      "per_modulation": {
+        "OOK": {
+          "n": 5,
+          "top1": 0,
+          "topk": 0,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "4-ASK": {
+          "n": 5,
+          "top1": 0,
+          "topk": 5,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "8-ASK": {
+          "n": 5,
+          "top1": 1,
+          "topk": 5,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "BPSK": {
+          "n": 5,
+          "top1": 0,
+          "topk": 0,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "QPSK": {
+          "n": 5,
+          "top1": 0,
+          "topk": 5,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "8PSK": {
+          "n": 5,
+          "top1": 0,
+          "topk": 5,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "16PSK": {
+          "n": 5,
+          "top1": 0,
+          "topk": 0,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "MSK": {
+          "n": 10,
+          "top1": 9,
+          "topk": 10,
+          "baud_top1": 1,
+          "sync": 10
+        },
+        "16QAM": {
+          "n": 5,
+          "top1": 0,
+          "topk": 4,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "32QAM": {
+          "n": 5,
+          "top1": 1,
+          "topk": 5,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "64QAM": {
+          "n": 5,
+          "top1": 0,
+          "topk": 1,
+          "baud_top1": 0,
+          "sync": 5
+        },
+        "2-FSK": {
+          "n": 5,
+          "top1": 0,
+          "topk": 5,
+          "baud_top1": 1,
+          "sync": 5
+        },
+        "4-FSK": {
+          "n": 5,
+          "top1": 1,
+          "topk": 5,
+          "baud_top1": 0,
+          "sync": 5
+        }
+      }
+    },
+    "ASTRA_FINAL_TEST_SET": {
+      "dataset": "ASTRA_FINAL_TEST_SET",
+      "total_evaluated": 1050,
+      "signal_captures": 1000,
+      "noise_ood_captures": 50,
+      "noise_false_positive_rate_pct": 74.0,
+      "mod_top1_pct": 33.7,
+      "mod_topk_pct": 81.2,
+      "baud_top1_pct": 18.8,
+      "baud_topk_pct": 43.3,
+      "blind_sync_lock_pct": 100.0,
+      "interleaver_coded_match_pct": 12.88,
+      "fec_coded_match_pct": 0.0,
+      "validation_pass_pct": 0.0,
+      "exact_payload_recovery_pct": 0.1,
+      "avg_latency_ms": 27879.8
+    }
+  }
+}
