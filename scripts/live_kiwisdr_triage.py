@@ -12,7 +12,7 @@ import asyncio
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -93,26 +93,37 @@ def isolate_narrowband_carrier(
     return iq_dec, f_peak, snr_est_db, fs_eff
 
 
-async def run_live_broadcaster_check(host: str = "hasenberg01.kiwisdr.ch") -> None:
+async def run_live_broadcaster_check(hosts: Optional[List[str]] = None) -> None:
+    hosts = hosts or ["hasenberg01.kiwisdr.ch", "hasenberg02.kiwisdr.ch", "altstetten01.kiwisdr.ch", "hasenberg03.kiwisdr.ch"]
     device = "cuda" if torch.cuda.is_available() else "cpu"
     eng = ASTRAFusionEngine(config_path=str(ROOT / "astra_fusion/configs/fusion_config.yaml"), device=device)
     xgb_r = XGBoostSymbolRateRanker()
     xgb_r.load(str(ROOT / "checkpoints/symbol_rate_ranker.joblib"))
 
     bands: List[Tuple[str, float, float, int]] = [
-        ("40m FT8 (7074 kHz)", 7074.0, 250.0, 24),   # Fs_eff = 500 Hz -> 6.25 Bd FT8 has sps=80 (or 500Hz BW)
-        ("80m FT8 (3573 kHz)", 3573.0, 250.0, 24),
-        ("40m PSK31/CW (7070 kHz)", 7070.0, 200.0, 24),
-        ("NAVTEX 518 kHz", 518.0, 400.0, 12),        # Fs_eff = 1000 Hz -> 100 Bd NAVTEX has sps=10!
+        ("VLF Beacon (161.98 kHz)", 161.9767, 300.0, 16),
+        ("40m Dig (7068.19 kHz)", 7068.1896, 300.0, 16),
+        ("80m Dig-1 (3575.29 kHz)", 3575.2908, 250.0, 24),
+        ("80m Dig-2 (3575.87 kHz)", 3575.8708, 250.0, 24),
+        ("80m Dig-3 (3574.71 kHz)", 3574.7108, 250.0, 24),
     ]
 
-    print(f"\n[ASTRA LIVE KIWISDR] Receiver: wss://{host}")
+    print(f"\n[ASTRA LIVE KIWISDR] Candidate Hosts: {hosts}")
     print("=" * 84)
     for idx, (label, freq_khz, bw_hz, decim) in enumerate(bands):
         t0 = time.time()
-        iq_raw = await capture_kiwi_iq(host, freq_khz, seconds=5.5, max_samples=65536)
+        iq_raw = np.array([], dtype=np.complex64)
+        used_host = hosts[0]
+        for h in hosts:
+            try:
+                iq_raw = await capture_kiwi_iq(h, freq_khz, seconds=5.5, max_samples=65536)
+                if len(iq_raw) >= 4096:
+                    used_host = h
+                    break
+            except Exception:
+                continue
         if len(iq_raw) < 4096:
-            print(f"{label:<24} | Capture failed ({len(iq_raw)} samples)")
+            print(f"{label:<24} | All hosts busy/unreachable ({len(iq_raw)} samples)")
             continue
 
         iq_nb, f_peak, snr_db, fs_eff = isolate_narrowband_carrier(iq_raw, fs=FS_KIWI, bw_hz=bw_hz, decim=decim)
