@@ -76,3 +76,8 @@ team_zips/
 outputs/*
 !outputs/mentor_demo/
 !outputs/mentor_demo/**
+
+docs/audit_log.jsonl
+pytest-of-srira/
+r3ui_*/
+tmptmp*/
