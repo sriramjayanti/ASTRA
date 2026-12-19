@@ -16,15 +16,13 @@ from .main_window import ASTRAMainWindow
 
 def _ensure_application(argv: Optional[Sequence[str]] = None) -> QApplication:
     """Creates (or reuses) the QApplication with ASTRA's display settings."""
-    # Enable High DPI
-    QApplication.setHighDpiScaleFactorRoundingPolicy(
-        Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
-    )
-
-    # Allow pyqtgraph GLViewWidget to manage its optimal OpenGL surface format
-
+    # Allow pyqtgraph GLViewWidget to manage its optimal OpenGL surface format.
     app = QApplication.instance()
     if app is None:
+        # This must be called before the QApplication exists.
+        QApplication.setHighDpiScaleFactorRoundingPolicy(
+            Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
+        )
         app = QApplication(list(argv) if argv is not None else sys.argv)
     app.setApplicationName("ASTRA Signal Workstation")
     app.setOrganizationName("ASTRA Team")

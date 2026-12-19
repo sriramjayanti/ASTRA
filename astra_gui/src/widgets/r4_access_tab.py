@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -76,37 +77,52 @@ class R4AccessAuditTab(QWidget):
         self.session_active = False
         self._token: Optional[str] = None
         self._api_client: Any = None
+        self._api_app: Any = None
+        self._api_loading: bool = False
         self._api_error: str = ""
+        self._api_lock = threading.Lock()
         self._limiter = SlidingWindowRateLimiter(max_calls=5, window_seconds=10.0)
         self._users: List[Dict[str, object]] = []
         self._audit_rows: List[Dict[str, str]] = []
 
-        try:
-            from fastapi.testclient import TestClient
-
-            from phase2.api import create_app
-
-            capture_root = Path(os.environ.get("ASTRA_CAPTURE_ROOT", "test_signals"))
-            if not capture_root.is_absolute():
-                capture_root = ROOT / capture_root
-            export_root = ROOT / "docs" / "exports"
-            audit_path = ROOT / os.environ.get("ASTRA_AUDIT_LOG_PATH", "docs/audit_log.jsonl")
-            self._api_client = TestClient(
-                create_app(
-                    capture_root=capture_root,
-                    export_root=export_root,
-                    audit_log_path=audit_path,
-                    rate_limit_per_min=int(os.environ.get("ASTRA_RATE_LIMIT_PER_MIN", "30")),
-                    login_rate_limit_per_min=int(os.environ.get("ASTRA_LOGIN_RATE_LIMIT_PER_MIN", "5")),
-                )
-            )
-            self._audit_log_path = audit_path
-        except Exception as exc:  # configuration/import failure must surface, not crash
-            self._api_error = str(exc)
-            self._audit_log_path = ROOT / "docs" / "audit_log.jsonl"
-
+        capture_root = Path(os.environ.get("ASTRA_CAPTURE_ROOT", "test_signals"))
+        if not capture_root.is_absolute():
+            capture_root = ROOT / capture_root
+        export_root = ROOT / "docs" / "exports"
+        audit_path = ROOT / os.environ.get("ASTRA_AUDIT_LOG_PATH", "docs/audit_log.jsonl")
+        self._audit_log_path = audit_path
+        self._api_config = {
+            "capture_root": capture_root,
+            "export_root": export_root,
+            "audit_log_path": audit_path,
+            "rate_limit_per_min": int(os.environ.get("ASTRA_RATE_LIMIT_PER_MIN", "30")),
+            "login_rate_limit_per_min": int(os.environ.get("ASTRA_LOGIN_RATE_LIMIT_PER_MIN", "5")),
+        }
         self._build_ui()  # layout preserved; data is API-backed
         self._refresh_views()
+        # Building the FastAPI app imports ML/reporting code.  Do it off the GUI
+        # thread so the white workstation appears immediately; login waits only
+        # for this small app build if the user clicks unusually fast.
+        self._start_api_warmup()
+
+    def _start_api_warmup(self) -> None:
+        if self._api_app is not None or self._api_loading:
+            return
+        self._api_loading = True
+
+        def _warm() -> None:
+            try:
+                from phase2.api import create_app
+
+                app = create_app(**self._api_config)
+                with self._api_lock:
+                    self._api_app = app
+            except Exception as exc:  # configuration/import failure must surface, not crash
+                self._api_error = f"{type(exc).__name__}: {exc}"
+            finally:
+                self._api_loading = False
+
+        threading.Thread(target=_warm, name="astra-r4-api-warmup", daemon=True).start()
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
@@ -307,8 +323,24 @@ class R4AccessAuditTab(QWidget):
     def _api_request(self, method: str, path: str, **kwargs: Any) -> Any:
         """Performs a real R4 API request; failures are surfaced, never raised into Qt."""
         if self._api_client is None:
-            self._show_alert(f"R4 API unavailable: {self._api_error or 'FastAPI/TestClient not installed'}", "fail")
-            return None
+            # Wait for the background app build if the user clicks before it is
+            # ready (normally already finished by the time R4 is opened).
+            deadline = time.monotonic() + 8.0
+            while self._api_app is None and self._api_loading and time.monotonic() < deadline:
+                time.sleep(0.05)
+            if self._api_app is None:
+                if self._api_error:
+                    self._show_alert(f"R4 API unavailable: {self._api_error}", "fail")
+                else:
+                    self._show_alert("R4 API is still starting; please retry in a moment.", "warn")
+                return None
+            try:
+                from fastapi.testclient import TestClient
+
+                self._api_client = TestClient(self._api_app)
+            except Exception as exc:
+                self._show_alert(f"R4 API unavailable: {type(exc).__name__}: {exc}", "fail")
+                return None
         headers = dict(kwargs.pop("headers", {}) or {})
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"

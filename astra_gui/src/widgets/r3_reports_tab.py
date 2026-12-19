@@ -51,6 +51,15 @@ class Batch50Worker(QThread):
     def stop(self) -> None:
         self._stopped = True
 
+    def _emit_row(self, row: Dict[str, Any]) -> None:
+        self.row_ready.emit({
+            "filename": str(row.get("filename", "")),
+            "modulation": str(row.get("modulation", "UNKNOWN")),
+            "symbol_rate": f"{float(row.get('symbol_rate_hz', 0.0) or 0.0):,.0f} baud",
+            "snr": f"{float(row.get('snr_db', 0.0) or 0.0):.1f} dB",
+            "crc": "Pass" if row.get("crc_passed") else ("Error" if row.get("error") else "Fail"),
+        })
+
     def run(self) -> None:
         try:
             from phase2.reporting import run_batch_folder
@@ -68,15 +77,8 @@ class Batch50Worker(QThread):
                 fast_triage=True,
                 export_reports=False,
                 export_sigmf_files=True,
+                progress_callback=self._emit_row,
             )
-            for row in self.summary.get("rows", []):
-                self.row_ready.emit({
-                    "filename": str(row.get("filename", "")),
-                    "modulation": str(row.get("modulation", "UNKNOWN")),
-                    "symbol_rate": f"{float(row.get('symbol_rate_hz', 0.0) or 0.0):,.0f} baud",
-                    "snr": f"{float(row.get('snr_db', 0.0) or 0.0):.1f} dB",
-                    "crc": "Pass" if row.get("crc_passed") else ("Error" if row.get("error") else "Fail"),
-                })
             self.finished_batch.emit(int(self.summary.get("count", 0)))
         except Exception as exc:
             self.failed.emit(str(exc))
@@ -681,6 +683,7 @@ class R3AnalystReportsTab(QWidget):
             if c > 0:
                 it.setTextAlignment(Qt.AlignCenter)
             self.batch_table.setItem(r, c, it)
+        self.batch_status_lbl.setText(f"Batch running: {r + 1} / 50 captures processed...")
 
     def _on_batch_done(self, count: int) -> None:
         self.btn_batch.setEnabled(True)

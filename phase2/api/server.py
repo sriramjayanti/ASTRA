@@ -20,8 +20,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from astra_cli.analyze import load_iq_file, run_full_pipeline
-from phase2.reporting import export_analyst_report, export_sigmf, run_batch_folder
 from phase2.security import (
     AuditLogger,
     SlidingWindowRateLimiter,
@@ -189,6 +187,9 @@ def create_app(
         dependencies=[Depends(api_limiter.dependency("analyze"))],
     )
     def analyze_capture(req: AnalyzeRequest, user: Dict[str, Any] = Depends(require_role("analyst", "admin"))):
+        # Heavy ML imports are deferred until the endpoint is actually called.
+        from astra_cli.analyze import load_iq_file, run_full_pipeline
+
         target = _safe_resolve_under(cap_dir, req.capture_file)
         iq, fs = load_iq_file(target)
         res = run_full_pipeline(
@@ -217,6 +218,9 @@ def create_app(
         dependencies=[Depends(api_limiter.dependency("export"))],
     )
     def export_report(req: ExportReportRequest, user: Dict[str, Any] = Depends(require_role("analyst", "admin"))):
+        from astra_cli.analyze import load_iq_file, run_full_pipeline
+        from phase2.reporting import export_analyst_report, export_sigmf
+
         target = _safe_resolve_under(cap_dir, req.capture_file)
         iq, fs = load_iq_file(target)
         res = run_full_pipeline(iq_data=iq, sample_rate=float(fs), source_name=target.name, top_k=5, device="auto", fast_triage=True)
@@ -231,6 +235,8 @@ def create_app(
         dependencies=[Depends(api_limiter.dependency("batch"))],
     )
     def batch_process(req: BatchRunRequest, user: Dict[str, Any] = Depends(require_role("admin"))):
+        from phase2.reporting import run_batch_folder
+
         in_dir = _safe_resolve_under(cap_dir, req.input_dir)
         if not in_dir.is_dir():
             raise HTTPException(status_code=400, detail="input_dir must be a directory")
@@ -288,4 +294,8 @@ def create_app(
     return application
 
 
-app = create_app()
+def __getattr__(name: str):
+    """Lazily build the default ASGI app so importing R4 is fast in the GUI."""
+    if name == "app":
+        return create_app()
+    raise AttributeError(name)

@@ -8,7 +8,7 @@ import csv
 import json
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from jinja2 import Template
 
@@ -81,6 +81,7 @@ def run_batch_folder(
     fast_triage: bool = True,
     export_reports: bool = False,
     export_sigmf_files: bool = True,
+    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> Dict[str, Any]:
     """Processes a folder of captures (e.g., 50 files) and emits CSV/JSON/HTML summary tables."""
     in_path = Path(input_dir)
@@ -148,6 +149,11 @@ def run_batch_folder(
                 "sigmf_meta": sigmf_paths.get("sigmf_meta", ""),
                 "error": "",
             })
+            if progress_callback is not None:
+                try:
+                    progress_callback(rows[-1])
+                except Exception:
+                    pass
         except Exception as exc:
             rows.append({
                 "index": idx,
@@ -163,6 +169,11 @@ def run_batch_folder(
                 "sigmf_meta": "",
                 "error": str(exc),
             })
+            if progress_callback is not None:
+                try:
+                    progress_callback(rows[-1])
+                except Exception:
+                    pass
 
     total_elapsed = round(time.perf_counter() - t_start, 2)
     crc_pass_count = sum(1 for r in rows if r["crc_passed"])
