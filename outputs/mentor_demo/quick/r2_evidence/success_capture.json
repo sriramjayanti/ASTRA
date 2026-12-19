@@ -1,241 +1,241 @@
 {
-  "capture_id": "cap_0010",
-  "blind_input_npy": "outputs/mentor_demo/benchmark_dataset/captures/cap_0010.npy",
+  "capture_id": "cap_0004",
+  "blind_input_npy": "outputs/mentor_demo/benchmark_dataset/captures/cap_0004.npy",
   "blind:": true,
   "predictions": {
     "resnet1d": {
-      "predicted_class": "BPSK",
-      "confidence": 0.787552,
+      "predicted_class": "8PSK",
+      "confidence": 0.566459,
       "top_k": [
         {
           "rank": 1,
-          "class": "BPSK",
-          "probability": 0.787552
+          "class": "8PSK",
+          "probability": 0.566459
         },
         {
           "rank": 2,
           "class": "QPSK",
-          "probability": 0.020155
+          "probability": 0.254921
         },
         {
           "rank": 3,
-          "class": "OOK",
-          "probability": 0.018722
+          "class": "32QAM",
+          "probability": 0.020055
         },
         {
           "rank": 4,
           "class": "UNKNOWN",
-          "probability": 0.016275
+          "probability": 0.018491
         },
         {
           "rank": 5,
           "class": "256QAM",
-          "probability": 0.016262
+          "probability": 0.014801
         }
       ],
       "probabilities": {
-        "2-FSK": 0.015218,
-        "4-FSK": 0.015437,
-        "BPSK": 0.787552,
-        "QPSK": 0.020155,
-        "8PSK": 0.010816,
-        "16PSK": 0.013989,
-        "DQPSK": 0.014906,
-        "MSK": 0.013672,
-        "16QAM": 0.0087,
-        "32QAM": 0.015236,
-        "64QAM": 0.014087,
-        "256QAM": 0.016262,
-        "4-ASK": 0.007893,
-        "8-ASK": 0.01108,
-        "OOK": 0.018722,
-        "UNKNOWN": 0.016275
+        "2-FSK": 0.0128,
+        "4-FSK": 0.010471,
+        "BPSK": 0.006808,
+        "QPSK": 0.254921,
+        "8PSK": 0.566459,
+        "16PSK": 0.011901,
+        "DQPSK": 0.010951,
+        "MSK": 0.005983,
+        "16QAM": 0.010493,
+        "32QAM": 0.020055,
+        "64QAM": 0.013774,
+        "256QAM": 0.014801,
+        "4-ASK": 0.014041,
+        "8-ASK": 0.014634,
+        "OOK": 0.013417,
+        "UNKNOWN": 0.018491
       }
     },
     "spectrogram_cnn": {
-      "predicted_class": "BPSK",
-      "confidence": 0.798585,
+      "predicted_class": "8PSK",
+      "confidence": 0.415894,
       "top_k": [
         {
           "rank": 1,
-          "class": "BPSK",
-          "probability": 0.798585
+          "class": "8PSK",
+          "probability": 0.415894
         },
         {
           "rank": 2,
           "class": "QPSK",
-          "probability": 0.026417
+          "probability": 0.400708
         },
         {
           "rank": 3,
-          "class": "8PSK",
-          "probability": 0.021902
+          "class": "16QAM",
+          "probability": 0.030806
         },
         {
           "rank": 4,
-          "class": "4-ASK",
-          "probability": 0.018959
+          "class": "BPSK",
+          "probability": 0.01973
         },
         {
           "rank": 5,
-          "class": "OOK",
-          "probability": 0.015959
+          "class": "DQPSK",
+          "probability": 0.014911
         }
       ],
       "probabilities": {
-        "2-FSK": 0.007027,
-        "4-FSK": 0.012168,
-        "BPSK": 0.798585,
-        "QPSK": 0.026417,
-        "8PSK": 0.021902,
-        "16PSK": 0.011158,
-        "DQPSK": 0.012186,
-        "MSK": 0.012953,
-        "16QAM": 0.01037,
-        "32QAM": 0.0105,
-        "64QAM": 0.010761,
-        "256QAM": 0.011172,
-        "4-ASK": 0.018959,
-        "8-ASK": 0.010653,
-        "OOK": 0.015959,
-        "UNKNOWN": 0.00923
+        "2-FSK": 0.010588,
+        "4-FSK": 0.010478,
+        "BPSK": 0.01973,
+        "QPSK": 0.400708,
+        "8PSK": 0.415894,
+        "16PSK": 0.012336,
+        "DQPSK": 0.014911,
+        "MSK": 0.006967,
+        "16QAM": 0.030806,
+        "32QAM": 0.013622,
+        "64QAM": 0.011983,
+        "256QAM": 0.012377,
+        "4-ASK": 0.006323,
+        "8-ASK": 0.012991,
+        "OOK": 0.008362,
+        "UNKNOWN": 0.011925
       }
     },
     "fusion": {
-      "predicted_class": "BPSK",
-      "confidence": 0.6923,
+      "predicted_class": "8PSK",
+      "confidence": 0.541365,
       "top_k": [
         {
           "rank": 1,
-          "class": "BPSK",
-          "probability": 0.6923
+          "class": "8PSK",
+          "probability": 0.541365
         },
         {
           "rank": 2,
-          "class": "OOK",
-          "probability": 0.04655
+          "class": "QPSK",
+          "probability": 0.318677
         },
         {
           "rank": 3,
-          "class": "256QAM",
-          "probability": 0.037982
+          "class": "UNKNOWN",
+          "probability": 0.013161
         },
         {
           "rank": 4,
-          "class": "32QAM",
-          "probability": 0.035623
+          "class": "DQPSK",
+          "probability": 0.012897
         },
         {
           "rank": 5,
-          "class": "64QAM",
-          "probability": 0.033902
+          "class": "16PSK",
+          "probability": 0.012622
         }
       ],
       "probabilities": {
-        "2-FSK": 0.00054,
-        "4-FSK": 0.000625,
-        "BPSK": 0.6923,
-        "QPSK": 0.01956,
-        "8PSK": 0.012863,
-        "16PSK": 0.011367,
-        "DQPSK": 0.012206,
-        "MSK": 0.000587,
-        "16QAM": 0.024349,
-        "32QAM": 0.035623,
-        "64QAM": 0.033902,
-        "256QAM": 0.037982,
-        "4-ASK": 0.030815,
-        "8-ASK": 0.028657,
-        "OOK": 0.04655,
-        "UNKNOWN": 0.012072
+        "2-FSK": 0.008607,
+        "4-FSK": 0.007654,
+        "BPSK": 0.011702,
+        "QPSK": 0.318677,
+        "8PSK": 0.541365,
+        "16PSK": 0.012622,
+        "DQPSK": 0.012897,
+        "MSK": 0.004547,
+        "16QAM": 0.010233,
+        "32QAM": 0.011085,
+        "64QAM": 0.00879,
+        "256QAM": 0.009032,
+        "4-ASK": 0.009119,
+        "8-ASK": 0.011285,
+        "OOK": 0.009224,
+        "UNKNOWN": 0.013161
       }
     },
     "window_policy": "3 x 2048-sample windows averaged; deployed per-window fusion (0.65/0.35, T=1.5, statistical prior gating)",
     "per_window": [
       {
         "window_start": 0,
-        "fusion_predicted_class": "BPSK",
-        "fusion_confidence": 0.68809
+        "fusion_predicted_class": "8PSK",
+        "fusion_confidence": 0.44626
       },
       {
         "window_start": 1024,
-        "fusion_predicted_class": "BPSK",
-        "fusion_confidence": 0.71111
+        "fusion_predicted_class": "8PSK",
+        "fusion_confidence": 0.53873
       },
       {
         "window_start": 2048,
-        "fusion_predicted_class": "BPSK",
-        "fusion_confidence": 0.6777
+        "fusion_predicted_class": "8PSK",
+        "fusion_confidence": 0.6391
       }
     ]
   },
   "baud_estimation": {
-    "best_symbol_rate_hz": 32000.0,
-    "confidence": 120.2417,
+    "best_symbol_rate_hz": 15314.88,
+    "confidence": 51.5713,
     "status": "ESTIMATED",
     "top_candidates": [
       {
         "rank": 1,
-        "rate_hz": 32000.0,
-        "score": 120.2417,
-        "samples_per_symbol": 6.0
+        "rate_hz": 15314.88,
+        "score": 51.5713,
+        "samples_per_symbol": 12.537
       },
       {
         "rank": 2,
-        "rate_hz": 25261.93,
-        "score": 58.855,
-        "samples_per_symbol": 7.6
+        "rate_hz": 16001.01,
+        "score": 50.8089,
+        "samples_per_symbol": 11.999
       },
       {
         "rank": 3,
-        "rate_hz": 26379.49,
-        "score": 43.3356,
-        "samples_per_symbol": 7.278
+        "rate_hz": 17034.1,
+        "score": 30.8066,
+        "samples_per_symbol": 11.272
       },
       {
         "rank": 4,
-        "rate_hz": 28574.68,
-        "score": 31.5645,
-        "samples_per_symbol": 6.719
+        "rate_hz": 17867.22,
+        "score": 18.2125,
+        "samples_per_symbol": 10.746
       },
       {
         "rank": 5,
-        "rate_hz": 30671.04,
-        "score": 26.1638,
-        "samples_per_symbol": 6.26
+        "rate_hz": 12295.74,
+        "score": 10.5218,
+        "samples_per_symbol": 15.615
       },
       {
         "rank": 6,
-        "rate_hz": 23992.23,
-        "score": 25.7618,
-        "samples_per_symbol": 8.003
+        "rate_hz": 19171.59,
+        "score": 10.1073,
+        "samples_per_symbol": 10.015
       },
       {
         "rank": 7,
-        "rate_hz": 19169.4,
-        "score": 13.5983,
-        "samples_per_symbol": 10.016
+        "rate_hz": 19756.48,
+        "score": 7.3224,
+        "samples_per_symbol": 9.718
       },
       {
         "rank": 8,
-        "rate_hz": 19784.62,
-        "score": 9.1002,
-        "samples_per_symbol": 9.705
+        "rate_hz": 21644.76,
+        "score": 4.7381,
+        "samples_per_symbol": 8.871
       },
       {
         "rank": 9,
-        "rate_hz": 4825.12,
-        "score": 4.2466,
-        "samples_per_symbol": 39.792
+        "rate_hz": 27647.29,
+        "score": 4.4163,
+        "samples_per_symbol": 6.945
       },
       {
         "rank": 10,
-        "rate_hz": 39425.27,
-        "score": 4.1088,
-        "samples_per_symbol": 4.87
+        "rate_hz": 14327.6,
+        "score": 2.1464,
+        "samples_per_symbol": 13.401
       }
     ],
-    "latency_ms": 172.43,
+    "latency_ms": 108.24,
     "error": null,
     "model_version": "astra_symbol_rate_xgb_v1.0",
     "ranker_fitted": true
@@ -243,323 +243,381 @@
   "candidate_generation": {
     "modulation_candidates": [
       {
-        "modulation": "BPSK",
-        "probability": 0.6923,
+        "modulation": "8PSK",
+        "probability": 0.541365,
         "mod_rank": 1
       },
       {
-        "modulation": "OOK",
-        "probability": 0.04655,
+        "modulation": "QPSK",
+        "probability": 0.318677,
         "mod_rank": 2
       },
       {
-        "modulation": "4-ASK",
-        "probability": 0.030815,
+        "modulation": "BPSK",
+        "probability": 0.011702,
         "mod_rank": 3
       },
       {
         "modulation": "16QAM",
-        "probability": 0.024349,
+        "probability": 0.010233,
         "mod_rank": 4
       }
     ],
     "baud_candidates": [
       {
-        "rate_hz": 32000.0,
-        "score": 120.2417,
+        "rate_hz": 15314.88,
+        "score": 51.5713,
         "source": "symbol_rate_xgb",
         "rank": 1,
         "baud_rank": 1
       },
       {
-        "rate_hz": 25261.93,
-        "score": 58.855,
+        "rate_hz": 16001.01,
+        "score": 50.8089,
         "source": "symbol_rate_xgb",
         "rank": 2,
         "baud_rank": 2
       },
       {
-        "rate_hz": 26379.49,
-        "score": 43.3356,
+        "rate_hz": 17034.1,
+        "score": 30.8066,
         "source": "symbol_rate_xgb",
         "rank": 3,
         "baud_rank": 3
       },
       {
-        "rate_hz": 24000.0,
-        "score": 196849971828823.78,
-        "source": "transition_rate_inst_freq",
-        "peak_rank": 1,
+        "rate_hz": 17867.22,
+        "score": 18.2125,
+        "source": "symbol_rate_xgb",
+        "rank": 4,
         "baud_rank": 4
       },
       {
-        "rate_hz": 28574.68,
-        "score": 31.5645,
+        "rate_hz": 12295.74,
+        "score": 10.5218,
         "source": "symbol_rate_xgb",
-        "rank": 4,
+        "rank": 5,
         "baud_rank": 5
       },
       {
-        "rate_hz": 30671.04,
-        "score": 26.1638,
-        "source": "symbol_rate_xgb",
-        "rank": 5,
+        "rate_hz": 7875.0,
+        "score": 202.3154,
+        "source": "transition_rate_envelope",
+        "peak_rank": 1,
         "baud_rank": 6
+      },
+      {
+        "rate_hz": 19171.59,
+        "score": 10.1073,
+        "source": "symbol_rate_xgb",
+        "rank": 6,
+        "baud_rank": 7
+      },
+      {
+        "rate_hz": 19756.48,
+        "score": 7.3224,
+        "source": "symbol_rate_xgb",
+        "rank": 7,
+        "baud_rank": 8
+      },
+      {
+        "rate_hz": 21644.76,
+        "score": 4.7381,
+        "source": "symbol_rate_xgb",
+        "rank": 8,
+        "baud_rank": 9
+      },
+      {
+        "rate_hz": 27647.29,
+        "score": 4.4163,
+        "source": "symbol_rate_xgb",
+        "rank": 9,
+        "baud_rank": 10
+      },
+      {
+        "rate_hz": 14327.6,
+        "score": 2.1464,
+        "source": "symbol_rate_xgb",
+        "rank": 10,
+        "baud_rank": 11
+      },
+      {
+        "rate_hz": 32003.91,
+        "score": 191.3313,
+        "source": "transition_rate_envelope",
+        "peak_rank": 2,
+        "baud_rank": 12
+      },
+      {
+        "rate_hz": 12972.66,
+        "score": 8990238125643.451,
+        "source": "transition_rate_inst_freq",
+        "peak_rank": 3,
+        "baud_rank": 13
+      },
+      {
+        "rate_hz": 14402.34,
+        "score": 190.0793,
+        "source": "transition_rate_envelope",
+        "peak_rank": 3,
+        "baud_rank": 14
+      },
+      {
+        "rate_hz": 8003.91,
+        "score": 0.0,
+        "source": "transition_rate_inst_freq_half",
+        "peak_rank": 99,
+        "baud_rank": 15
+      },
+      {
+        "rate_hz": 3937.5,
+        "score": 0.0,
+        "source": "transition_rate_envelope_half",
+        "peak_rank": 99,
+        "baud_rank": 16
+      },
+      {
+        "rate_hz": 15750.0,
+        "score": 0.0,
+        "source": "transition_rate_envelope_double",
+        "peak_rank": 99,
+        "baud_rank": 17
+      },
+      {
+        "rate_hz": 7657.44,
+        "score": 25.78565,
+        "source": "symbol_rate_xgb_harmonic_x0.5",
+        "rank": 1,
+        "derived_from_rate_hz": 15314.88,
+        "derived_factor": 0.5,
+        "baud_rank": 18
+      },
+      {
+        "rate_hz": 30629.76,
+        "score": 25.78565,
+        "source": "symbol_rate_xgb_harmonic_x2",
+        "rank": 1,
+        "derived_from_rate_hz": 15314.88,
+        "derived_factor": 2.0,
+        "baud_rank": 19
+      },
+      {
+        "rate_hz": 5104.96,
+        "score": 25.78565,
+        "source": "symbol_rate_xgb_harmonic_x0.3333",
+        "rank": 1,
+        "derived_from_rate_hz": 15314.88,
+        "derived_factor": 0.3333333333333333,
+        "baud_rank": 20
+      },
+      {
+        "rate_hz": 45944.64,
+        "score": 25.78565,
+        "source": "symbol_rate_xgb_harmonic_x3",
+        "rank": 1,
+        "derived_from_rate_hz": 15314.88,
+        "derived_factor": 3.0,
+        "baud_rank": 21
+      },
+      {
+        "rate_hz": 11486.16,
+        "score": 25.78565,
+        "source": "symbol_rate_xgb_harmonic_x0.75",
+        "rank": 1,
+        "derived_from_rate_hz": 15314.88,
+        "derived_factor": 0.75,
+        "baud_rank": 22
+      },
+      {
+        "rate_hz": 20419.84,
+        "score": 25.78565,
+        "source": "symbol_rate_xgb_harmonic_x1.333",
+        "rank": 1,
+        "derived_from_rate_hz": 15314.88,
+        "derived_factor": 1.3333333333333333,
+        "baud_rank": 23
+      },
+      {
+        "rate_hz": 10209.92,
+        "score": 25.78565,
+        "source": "symbol_rate_xgb_harmonic_x0.6667",
+        "rank": 1,
+        "derived_from_rate_hz": 15314.88,
+        "derived_factor": 0.6666666666666666,
+        "baud_rank": 24
       }
     ],
     "transition_baud_candidates": [
       {
-        "rate_hz": 24000.0,
-        "score": 196849971828823.78,
+        "rate_hz": 16007.81,
+        "score": 10128317954543.562,
         "source": "transition_rate_inst_freq",
         "peak_rank": 1
       },
       {
-        "rate_hz": 24000.0,
-        "score": 573.6107,
+        "rate_hz": 7875.0,
+        "score": 202.3154,
         "source": "transition_rate_envelope",
         "peak_rank": 1
       },
       {
-        "rate_hz": 48000.0,
-        "score": 183555273746306.4,
+        "rate_hz": 7886.72,
+        "score": 10011811765145.299,
         "source": "transition_rate_inst_freq",
         "peak_rank": 2
       },
       {
-        "rate_hz": 48000.0,
-        "score": 526.8949,
+        "rate_hz": 32003.91,
+        "score": 191.3313,
         "source": "transition_rate_envelope",
         "peak_rank": 2
       },
       {
-        "rate_hz": 15421.88,
-        "score": 179378998878914.3,
+        "rate_hz": 12972.66,
+        "score": 8990238125643.451,
         "source": "transition_rate_inst_freq",
         "peak_rank": 3
       },
       {
-        "rate_hz": 15421.88,
-        "score": 525.6041,
+        "rate_hz": 14402.34,
+        "score": 190.0793,
         "source": "transition_rate_envelope",
         "peak_rank": 3
       },
       {
-        "rate_hz": 12000.0,
+        "rate_hz": 8003.91,
         "score": 0.0,
         "source": "transition_rate_inst_freq_half",
         "peak_rank": 99
       },
       {
-        "rate_hz": 12000.0,
+        "rate_hz": 3937.5,
         "score": 0.0,
         "source": "transition_rate_envelope_half",
         "peak_rank": 99
       },
       {
-        "rate_hz": 48000.0,
+        "rate_hz": 32015.62,
         "score": 0.0,
         "source": "transition_rate_inst_freq_double",
         "peak_rank": 99
       },
       {
-        "rate_hz": 48000.0,
+        "rate_hz": 15750.0,
         "score": 0.0,
         "source": "transition_rate_envelope_double",
         "peak_rank": 99
       }
     ],
-    "beam_size_K": 12,
-    "candidates_evaluated": 5
+    "beam_size_K": 48,
+    "candidates_evaluated": 2
   },
   "candidate_evidence": [
     {
       "rank": 1,
-      "modulation": "BPSK",
-      "symbol_rate_hz": 32000.0,
-      "sps": 6.0,
+      "modulation": "8PSK",
+      "symbol_rate_hz": 15314.88,
+      "sps": 12.537,
       "mod_rank": 1,
       "baud_rank": 1,
       "baud_source": "symbol_rate_xgb",
       "sync_success": true,
-      "sync_score": 0.7836,
-      "sync_found": false,
-      "symbol_count": 682,
+      "sync_score": 0.7859,
+      "sync_found": true,
+      "symbol_count": 326,
       "demod_status": "DEMOD_WEAK",
       "demod_success": true,
-      "evm_percent": 38.11,
+      "evm_percent": 35.78,
       "crc_passed": false,
-      "payload_hex": "",
-      "payload_ascii": "",
-      "crc_received": "",
-      "crc_computed": "",
-      "sync_offset_bits": -1,
+      "payload_hex": "503a6b8a4a22fbbf64b453acffc1d085e072b0a4a22fbb76815d90c359ff83a10bc2656149445f76ed064a8ef3ff",
+      "payload_ascii": "P:k.J\"..d.S......r.../.v.]..Y.....eaID_v..J...",
+      "crc_received": "0x0742",
+      "crc_computed": "0x36E8",
+      "sync_offset_bits": 13,
       "inverted_polarity": false,
-      "variant_index": null,
-      "n_variants": 3,
+      "variant_index": 6,
+      "n_variants": 9,
       "selected": false,
       "is_winner": false,
-      "latency_ms": 57.63,
-      "reason": "No sync word match within Hamming tolerance"
+      "latency_ms": 535.61,
+      "reason": "Sync found at bit 13 but CRC mismatch (rx=0x0742, calc=0x36E8)",
+      "search_attempts": 25,
+      "search_used": true
     },
     {
       "rank": 2,
-      "modulation": "BPSK",
-      "symbol_rate_hz": 25261.93,
-      "sps": 7.6,
+      "modulation": "8PSK",
+      "symbol_rate_hz": 16001.01,
+      "sps": 11.999,
       "mod_rank": 1,
       "baud_rank": 2,
       "baud_source": "symbol_rate_xgb",
       "sync_success": true,
-      "sync_score": 0.735,
-      "sync_found": false,
-      "symbol_count": 537,
-      "demod_status": "DEMOD_WEAK",
-      "demod_success": true,
-      "evm_percent": 40.92,
-      "crc_passed": false,
-      "payload_hex": "",
-      "payload_ascii": "",
-      "crc_received": "",
-      "crc_computed": "",
-      "sync_offset_bits": -1,
-      "inverted_polarity": false,
-      "variant_index": null,
-      "n_variants": 3,
-      "selected": false,
-      "is_winner": false,
-      "latency_ms": 29.25,
-      "reason": "No sync word match within Hamming tolerance"
-    },
-    {
-      "rank": 3,
-      "modulation": "BPSK",
-      "symbol_rate_hz": 26379.49,
-      "sps": 7.278,
-      "mod_rank": 1,
-      "baud_rank": 3,
-      "baud_source": "symbol_rate_xgb",
-      "sync_success": true,
-      "sync_score": 0.7512,
-      "sync_found": false,
-      "symbol_count": 561,
-      "demod_status": "DEMOD_WEAK",
-      "demod_success": true,
-      "evm_percent": 38.47,
-      "crc_passed": false,
-      "payload_hex": "",
-      "payload_ascii": "",
-      "crc_received": "",
-      "crc_computed": "",
-      "sync_offset_bits": -1,
-      "inverted_polarity": false,
-      "variant_index": null,
-      "n_variants": 3,
-      "selected": false,
-      "is_winner": false,
-      "latency_ms": 21.55,
-      "reason": "No sync word match within Hamming tolerance"
-    },
-    {
-      "rank": 4,
-      "modulation": "OOK",
-      "symbol_rate_hz": 32000.0,
-      "sps": 6.0,
-      "mod_rank": 2,
-      "baud_rank": 1,
-      "baud_source": "symbol_rate_xgb",
-      "sync_success": true,
-      "sync_score": 0.7783,
-      "sync_found": false,
-      "symbol_count": 682,
-      "demod_status": "DEMOD_WEAK",
-      "demod_success": true,
-      "evm_percent": 100.0,
-      "crc_passed": false,
-      "payload_hex": "",
-      "payload_ascii": "",
-      "crc_received": "",
-      "crc_computed": "",
-      "sync_offset_bits": -1,
-      "inverted_polarity": false,
-      "variant_index": null,
-      "n_variants": 2,
-      "selected": false,
-      "is_winner": false,
-      "latency_ms": 31.28,
-      "reason": "No sync word match within Hamming tolerance"
-    },
-    {
-      "rank": 5,
-      "modulation": "BPSK",
-      "symbol_rate_hz": 24000.0,
-      "sps": 8.0,
-      "mod_rank": 1,
-      "baud_rank": 4,
-      "baud_source": "transition_rate_inst_freq",
-      "sync_success": true,
-      "sync_score": 0.9339,
+      "sync_score": 0.8404,
       "sync_found": true,
-      "symbol_count": 511,
+      "symbol_count": 341,
       "demod_status": "DEMOD_PASSED",
       "demod_success": true,
-      "evm_percent": 15.65,
+      "evm_percent": 28.93,
       "crc_passed": true,
-      "payload_hex": "77363a74756e3076",
-      "payload_ascii": "w6:tun0v",
-      "crc_received": "0xE6A1",
-      "crc_computed": "0xE6A1",
-      "sync_offset_bits": 12,
+      "payload_hex": "5a466d7149445f76",
+      "payload_ascii": "ZFmqID_v",
+      "crc_received": "0xED86",
+      "crc_computed": "0xED86",
+      "sync_offset_bits": 284,
       "inverted_polarity": false,
-      "variant_index": 0,
-      "n_variants": 3,
+      "variant_index": 6,
+      "n_variants": 9,
       "selected": true,
       "is_winner": true,
-      "latency_ms": 37.94,
-      "reason": "CRC-16-CCITT PASS at bit 12 (inverted=False)"
+      "latency_ms": 113.63,
+      "reason": "CRC-16-CCITT PASS at bit 284 (inverted=False)",
+      "search_attempts": 5,
+      "search_used": true,
+      "search_timing_phase_samples": 0.75
     }
   ],
   "top1": {
     "evaluated": true,
     "crc_pass": false,
-    "payload_hex": "",
-    "sync_found": false,
-    "sync_found_any": false,
-    "latency_ms": 57.63,
+    "payload_hex": "503a6b8a4a22fbbf64b453acffc1d085e072b0a4a22fbb76815d90c359ff83a10bc2656149445f76ed064a8ef3ff",
+    "sync_found": true,
+    "sync_found_any": true,
+    "latency_ms": 535.61,
     "candidates_evaluated": 1,
     "winner_rank": 1,
-    "winner_modulation": "BPSK",
-    "winner_symbol_rate_hz": 32000.0,
-    "reason": "No sync word match within Hamming tolerance"
+    "winner_modulation": "8PSK",
+    "winner_symbol_rate_hz": 15314.88,
+    "reason": "Sync found at bit 13 but CRC mismatch (rx=0x0742, calc=0x36E8)"
   },
   "topk": {
     "evaluated": true,
     "crc_pass": true,
-    "payload_hex": "77363a74756e3076",
+    "payload_hex": "5a466d7149445f76",
     "sync_found": true,
     "sync_found_any": true,
-    "latency_ms": 177.65,
-    "candidates_evaluated": 5,
-    "winner_rank": 5,
-    "winner_modulation": "BPSK",
-    "winner_symbol_rate_hz": 24000.0,
-    "reason": "CRC-16-CCITT PASS at bit 12 (inverted=False)"
+    "latency_ms": 649.24,
+    "candidates_evaluated": 2,
+    "winner_rank": 2,
+    "winner_modulation": "8PSK",
+    "winner_symbol_rate_hz": 16001.01,
+    "reason": "CRC-16-CCITT PASS at bit 284 (inverted=False)"
   },
   "timings": {
-    "classification_ms": 96.23,
-    "baud_ms": 172.43,
-    "recovery_topk_ms": 177.65,
-    "recovery_top1_ms": 57.63,
-    "total_ms": 451.99
+    "classification_ms": 58.49,
+    "baud_ms": 108.24,
+    "recovery_topk_ms": 649.24,
+    "recovery_top1_ms": 535.61,
+    "total_ms": 820.07
   },
   "reference": {
-    "modulation": "BPSK",
+    "modulation": "8PSK",
     "snr_db": 20.0,
-    "sps": 8,
-    "symbol_rate_hz": 24000.0,
-    "cfo_hz": -2412.69,
-    "payload_hex": "77363a74756e3076",
-    "crc16": "0xE6A1",
+    "sps": 12,
+    "symbol_rate_hz": 16000.0,
+    "cfo_hz": 1922.11,
+    "payload_hex": "5a466d7149445f76",
+    "crc16": "0xED86",
     "is_ood": false
   },
   "reference_visibility": "Reference is post-hoc only and is NOT used by blind inference/recovery; UI may hide until REVEAL.",
@@ -570,10 +628,10 @@
     "top1_payload_exact": false,
     "topk_crc_pass": true,
     "topk_payload_exact": true,
-    "topk_winner_mod": "BPSK",
-    "topk_winner_baud_hz": 24000.0,
-    "topk_winner_rank": 5,
-    "topk_candidates_evaluated": 5,
+    "topk_winner_mod": "8PSK",
+    "topk_winner_baud_hz": 16001.01,
+    "topk_winner_rank": 2,
+    "topk_candidates_evaluated": 2,
     "rescued_by_beam": true
   }
 }

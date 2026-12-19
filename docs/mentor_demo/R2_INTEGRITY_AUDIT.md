@@ -99,18 +99,23 @@ is empty on a clean run.
   pushing `SymbolRateEstimator` ranks 4–5 out of the Top-6 bauds, and pair ordering
   under-covered bauds for the top modulation. Quick traces showed 16QAM true
   8000 Hz was SR rank 4 and never reached; 8PSK true 19200 Hz was SR rank 4.
-  **Fix:** pool = SR top-3, transition candidate, SR 4–5, transition; pairs ordered
-  by `priority = baud_rank + 2*(mod_rank-1)` so Top-1 mod covers bauds 1–6,
-  2nd mod 1–4, 3rd mod 1–2 (K=12).
+  **Fix (current run):** pool = SR/transition base candidates + generic harmonic/
+  sub-harmonic/fractional derivatives (×0.5, ×2, ×1/3, ×3, ×0.75, ×4/3, ×2/3, ×1.5,
+  ×0.25, ×4, ×0.8, ×1.25), deduped within 0.5%; up to 24 baud candidates; pairs ordered
+  by `priority = baud_rank + 2*(mod_rank-1)` with K=48 (Top-1 mod covers bauds 1–24,
+  Top-2 1–22, Top-3 1–20, Top-4 1–18).
 
 ### 3.4 Other confirmed bugs / limitations
 
-- Sync/baud tolerance is ~±0.5% (1% baud error fails); recovery depends on blind
-  baud estimation accuracy.
-- FSK/OOK receiver chain is fragile: 4-FSK symbol-spaced phase discriminator wraps
-  phase for the training modulation indices (`h ∈ {0.35, 0.5, 0.7}` for outer
-  tones), 2-FSK/MSK symbol strobe slips under noise/multipath, OOK timing slips.
-  These modulations stay in the denominator; failures are reported, not hidden.
+- Sync/baud tolerance is ~±0.5% (1% baud error fails); recovery still depends on blind
+  baud estimation accuracy. Harmonic-expanded beam candidates and CRC-validated timing/
+  CFO search improved recovery; remaining failures stay in the denominator.
+- **Resolved during the recovery fix:** FSK/MSK now use per-symbol instantaneous-
+  frequency tones (avoiding the 4-FSK symbol-spaced phase alias); ASK/OOK use a
+  2nd-order Costas detector; 8PSK uses an 8th-power CFO detector and alternate CFO
+  hypotheses; OOK has adaptive threshold variants; linear families use a bounded
+  CRC-validated open-loop timing search. Current result: 9/9 modulations pass R2.3 at
+  SNR≥12 dB (148/162 = 91.36%); 8 CRC failures + 6 frame-not-found remain visible.
 - `checkpoints/pipeline_scorer_xgb` is a directory; checkpoint hashing handles
   directories deterministically (hash of contained files) instead of failing.
 

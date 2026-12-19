@@ -1,7 +1,7 @@
 {
   "schema": "astra.r2.dataset_manifest.v1",
   "name": "R2 independent framed blind benchmark (ASTRA Mentor Demo)",
-  "generated_at_utc": "2026-12-19T12:35:39.003269+00:00",
+  "generated_at_utc": "2026-12-19T15:00:34.260232+00:00",
   "mode": "quick",
   "is_official_evidence": false,
   "config": {
@@ -14,9 +14,9 @@
     ],
     "per_cell": 1,
     "n_ood": 6,
-    "top_k_beam": 12,
+    "top_k_beam": 48,
     "top_mods": 4,
-    "top_bauds": 6,
+    "top_bauds": 24,
     "n_samples": 4096,
     "payload_len": 8,
     "sample_rate_hz": 192000.0,
@@ -28,8 +28,8 @@
     },
     "candidate_policy": {
       "top_mods": 4,
-      "top_bauds": 6,
-      "beam_K": 12,
+      "top_bauds": 24,
+      "beam_K": 48,
       "ordering": "modulation candidates = fusion probabilities restricted to the deployment's trained/eligible signal classes; baud candidates = SR top-3 + transition candidate + SR ranks 4-5 + transition; pairs ordered by priority = baud_rank + 2*(mod_rank-1) (ties: mod_rank, baud_rank), so Top-1 mod covers bauds 1-6, 2nd mod bauds 1-4, 3rd mod bauds 1-2 for K=12; candidate #1 = (top allowed fusion class, SR top-1)"
     },
     "classification_window_policy": "3 windows of 2048 samples (start, center, end) averaged; deployed per-window fusion (0.65/0.35, T=1.5) with deployed statistical prior gating"

@@ -101,18 +101,26 @@ confusion matrix, counts/denominator at SNR ≥10 dB, OOD UNKNOWN rate.
    - Baud candidates: `SymbolRateEstimator(top_k=10)` XGBoost-ranked blind rates
      (fields `rate_hz`, `score`, `samples_per_symbol`) + generic transition-rate
      candidates from instantaneous-frequency and envelope transitions. Pool order:
-     SR top-3, transition candidate, SR ranks 4–5, transitions. Deduped within
-     0.5%; up to 6 baud candidates.
-   - Beam pairs ordered by `priority = baud_rank + 2*(mod_rank-1)`; K=12:
-     Top-1 mod × bauds 1–6, 2nd mod × bauds 1–4, 3rd mod × bauds 1–2.
+     SR top-3, transition candidate, SR ranks 4–5, transition, remaining SR/transition.
+     Then generic harmonic/sub-harmonic/fractional derivatives of every base candidate
+     (×0.5, ×2, ×1/3, ×3, ×0.75, ×4/3, ×2/3, ×1.5, ×0.25, ×4, ×0.8, ×1.25), deduped
+     within 0.5%; up to 24 baud candidates.
+   - Beam pairs ordered by `priority = baud_rank + 2*(mod_rank-1)`; K=48:
+     Top-1 mod covers bauds 1–24, 2nd mod 1–22, 3rd mod 1–20, 4th mod 1–18.
      Candidate #1 = (top allowed Fusion class, SR Top-1).
 2. **Per-candidate evaluation** (`evaluate_candidate`):
-   `SynchronizationEngine.synchronize` → `DemodulationEngine.demodulate` (+ all
-   phase-ambiguity/tone-swap variants) → `scan_crc16_frames` (sync Hamming ≤2,
-   LEN, payload, CRC-16-CCITT computed from recovered bits).
+   Primary `SynchronizationEngine.synchronize` → `DemodulationEngine.demodulate` (+ all
+   phase-ambiguity/tone-swap/adaptive variants) → `scan_crc16_frames` (sync Hamming ≤2,
+   LEN, payload, CRC-16-CCITT computed from recovered bits). If the primary result is
+   not CRC-valid, the receiver may try bounded open-loop timing hypotheses (8 phases)
+   and, for 8PSK, alternate blind CFO estimates (4th-power and spectral), plus a
+   blind-SNR gate (spectral estimate <10 dB skips the exhaustive search). All hypotheses
+   must pass CRC-16; no GT/payload is used. Details are in the artifact `candidate_policy`
+   and source. Top-1 and Top-K use the same receiver/search policy.
 3. **Selection:** first candidate in rank order with a CRC-16 pass (evidence only;
    early stop). Payload exactness is scored post-hoc against reference.
-4. **Modes:** Mode A evaluates candidate #1 only. Mode B evaluates the top-K beam.
+4. **Modes:** Mode A evaluates candidate #1 only. Mode B evaluates the top-K beam
+   (K=48).
    Both use the same captures, checkpoints, preprocessing, fusion config and
    candidate generation; Mode B includes candidate #1, so Mode A outcomes are the
    first-candidate outcomes of the same run. Latencies are measured with

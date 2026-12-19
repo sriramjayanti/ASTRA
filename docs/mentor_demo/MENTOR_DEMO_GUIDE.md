@@ -21,7 +21,7 @@ No backend service is required, and no training/benchmark is started automatical
 - Pre-flight only: `.\start_mentor_demo.ps1 -ValidateOnly`
 
 > **Pre-demo state:** R1 artifact = `r1_20261219T124917Z`; R2 official artifact =
-> `r2-official-20261219-071510-0b63b6`; `requirements.json` = 7 VERIFIED, 1 FAILED.
+> `r2-official-20261219-151329-379f45`; `requirements.json` = 8 VERIFIED, 0 FAILED.
 > All evidence is preloaded — no terminal work is needed during the review.
 
 ---
@@ -32,13 +32,14 @@ No backend service is required, and no training/benchmark is started automatical
 
 1. Launch with `.\start_mentor_demo.ps1`. The **REQUIREMENT OVERVIEW** tab opens
    automatically.
-2. Point out the summary tiles: **8 checks · 7 VERIFIED · 0 PARTIAL · 1 FAILED · 0 NOT
+2. Point out the summary tiles: **8 checks · 8 VERIFIED · 0 PARTIAL · 0 FAILED · 0 NOT
    TESTED · 0 RUNNING**.
 3. Point out the line *"Authoritative status source: `outputs/mentor_demo/requirements.json`"*
    and the green/amber/red convention (colour always paired with text/icon).
-4. Say: *"The one red check is R2.3 — end-to-end CRC recovery per modulation ≥80% at
-   SNR≥12 dB. We achieved 2 of 9 modulations and report it as FAILED, not hidden.
-   R2.4's beam comparison and R2.2's 93.06% accuracy are verified."*
+4. Say: *"All eight checks are verified. R2.3 is now 9/9 modulations at ≥80% CRC at
+   SNR≥12 dB (overall 91.36%); the tightest are 8PSK and MSK at 83.33%. Fourteen captures
+   still fail, and they stay in the denominator. The beam and receiver fixes were
+   measured—not assumed."*
 5. Click **INSPECT / VIEW EVIDENCE** on **R1.4** or **R2.2** to show a real evidence
    dialog; close it. (Details come from the artifacts, not decorative buttons.)
 
@@ -119,8 +120,8 @@ KiwiSDR, explicitly disclosed; 3 recorded OTA replays are kept separate.
 ### 1:50 — R2 — Blind Recovery Benchmark
 
 1. Click the **R2 — BLIND RECOVERY BENCHMARK** tab. The official artifact is loaded by
-   default (green banner: `OFFICIAL EVIDENCE — r2-official-20261219-071510-0b63b6`).
-2. Checklist across the top: **R2.1 VERIFIED · R2.2 VERIFIED · R2.3 FAILED · R2.4
+   default (green banner: `OFFICIAL EVIDENCE — r2-official-20261219-151329-379f45`).
+2. Checklist across the top: **R2.1 VERIFIED · R2.2 VERIFIED · R2.3 VERIFIED · R2.4
    VERIFIED**.
 3. **Dataset configuration:** 342 total / 324 signal / 18 OOD; 9 modulations; SNR 0–20
    dB; fixed seed 20261219; 324 unique payloads; 0 duplicates; train/eval overlap 0;
@@ -136,20 +137,21 @@ KiwiSDR, explicitly disclosed; 3 recorded OTA replays are kept separate.
    predictions. Open **OPEN ACCURACY PNG** if a larger view is useful.
    *Evidence for R2.2.*
 5. **Per-modulation recovery (scroll down):** show the table at SNR≥12 dB: BPSK
-   100.00%, QPSK 94.44% pass; 8PSK 61.11%, 2-FSK 44.44%, 4-FSK 0.00%, MSK 44.44%,
-   16QAM 38.89%, OOK 22.22%, 4-ASK 50.00% fail; overall 82/162 = 50.62%; **2/9
-   modulations meet 80% → R2.3 FAILED**. Point out the 80% line and bars, and the
-   CRC-vs-SNR chart. State: *"Failed sync/frame-not-found captures stay in the
-   denominator; 0 false-positive CRC passes; 0/18 OOD captures passed CRC."* Open
-   **OPEN PER-MOD CRC PNG** for a larger chart if needed.
-   *Evidence for R2.3 — this is the honest failed target.*
-6. **Top-1 vs Top-K (scroll further):** show the K=12 comparison: Top-1 **12.96%**
-   (21/162) → Top-K **50.62%** (82/162), **+37.66 pp**, relative **+290.59%**; payload
-   exact 12.96% → 50.62%; all-SNR 8.02% → 38.27% (+30.25 pp); 324 vs 2,911 candidates
-   evaluated; average recovery latency 33.9 ms → 263.1 ms per capture; false positives
-   0 vs 0; 61 captures rescued. Show the overall and per-modulation comparison bars
-   (all 9 modulations non-negative; 4-FSK 0→0). Note the graphs are generated from the
-   same blind captures; no ground truth selects candidates.
+   100.00%, QPSK 94.44%, 8PSK 83.33%, 2-FSK 94.44%, 4-FSK 88.89%, MSK 83.33%,
+   16QAM 94.44%, OOK 94.44%, 4-ASK 88.89%; overall 148/162 = 91.36%; **9/9 modulations
+   meet 80% → R2.3 VERIFIED**. 8PSK and MSK are the tightest (83.33%). Point out the 80%
+   line and bars, and the CRC-vs-SNR chart. State: *"The remaining 14 failures—8 CRC
+   failures and 6 frame-not-found—stay in the denominator; 0 false-positive CRC passes;
+   0/18 OOD captures passed CRC."* Open **OPEN PER-MOD CRC PNG** if needed.
+   *Evidence for R2.3.*
+6. **Top-1 vs Top-K (scroll further):** show the K=48 comparison: Top-1 **17.90%**
+   (29/162) → Top-K **91.36%** (148/162), **+73.46 pp**, relative **+410.39%**; payload
+   exact 17.90% → 91.36%; all-SNR 11.11% → 65.43% (+54.32 pp); 324 vs 7,029 candidates
+   evaluated (avg 21.69/capture); average recovery latency 111.9 ms → 1,505.6 ms per
+   capture; false positives 0 vs 0; 119 captures rescued. Show the overall and
+   per-modulation comparison bars (all 9 modulations improve, 4-FSK 0.00→88.89).
+   Note the graphs are generated from the same blind captures; no ground truth selects
+   candidates. Top-1 and Top-K use the same receiver and search rules.
    *Evidence for R2.4.*
 7. **Single-capture recovery demo (scroll down):**
    - Default case is **CASE S · cap_0001 — curated verified-success case**. Click
@@ -165,10 +167,10 @@ KiwiSDR, explicitly disclosed; 3 recorded OTA replays are kept separate.
      is the R2.3 table."*
    - Click **LOAD DIFFICULT CASE** (CASE D, cap_0003), click **RUN BLIND ANALYSIS**,
      wait, then **REVEAL REFERENCE RESULT**. Show: reference 4-ASK @ 0.0 dB, baud
-     16.00 kBd; fusion still predicts 4-ASK (78.6%), 12 candidates evaluated, **no
+     16.00 kBd; fusion still predicts 4-ASK (78.6%), **48 candidates evaluated**, **no
      CRC-verified candidate**, Top-K winner `—`, status **PARTIAL — CRC/payload/
      classification mixed**; recovered payload is not substituted. This explains the
-     current limitation honestly.
+     remaining limitation honestly.
    *Evidence for the single-capture demo, candidate engine and blind/reveal separation.*
 8. **Benchmark provenance (bottom):** show run ID, git commit, dirty flag, dataset/config
    hashes, checkpoint hashes, CUDA device, timestamp, benchmark artifacts on disk, and
@@ -178,15 +180,17 @@ KiwiSDR, explicitly disclosed; 3 recorded OTA replays are kept separate.
    writes to `outputs/mentor_demo/ui/exports/` or a chosen path.)
    *Evidence for provenance/reproducibility.*
 9. **Quick diagnostic (optional, only if asked):** **RUN QUICK DIAGNOSTIC** runs a small
-   subset in a background QThread (~45 s) and is clearly marked **QUICK DIAGNOSTIC —
-   NOT OFFICIAL EVIDENCE**; it never overwrites the official files. Click **LOAD
+   subset in a background QThread (~1.5–3 min with the new K=48/search; it is still a
+   diagnostic) and is clearly marked **QUICK DIAGNOSTIC — NOT OFFICIAL EVIDENCE**; it
+   never overwrites the official files. Click **LOAD
    VERIFIED RESULTS** to return to the official artifact. (Do not show the quick result
    as official; the default view is official.)
 
 **R2 verdict to state:** R2.1 verified (324+18 captures, 9 mods, 0–20 dB, seed, fixed
 hashes, independent payloads); R2.2 verified (Fusion 93.06% ≥90% at SNR≥10 dB, curve
-shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 verified
-(Top-1 12.96% → Top-12 50.62%, +37.66 pp, relative +290.59%, zero FP, 61 rescues).
+shown); **R2.3 verified** (9/9 mods ≥80% at SNR≥12 dB; overall 91.36%; 8PSK/MSK 83.33%
+are the tightest); R2.4 verified (Top-1 17.90% → Top-48 91.36%, +73.46 pp, relative
++410.39%, zero FP, 119 rescues). Residual failures remain and are shown.
 
 ---
 
@@ -197,8 +201,8 @@ shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 v
    actual measured result, status, timestamp, evidence, and working **INSPECT EVIDENCE**
    buttons. Point out the official requirement text (not just titles), e.g. R2.3's
    "End-to-end frame recovery rate (CRC pass) is reported per modulation and is at least
-   80% at SNR >= 12 dB." is **FAILED** with the full per-modulation numbers visible on
-   INSPECT.
+   80% at SNR >= 12 dB." is **VERIFIED** with the per-modulation numbers and the
+   remaining failure counts visible on INSPECT.
 3. Click **INSPECT EVIDENCE** on **R2.3** (or any row) — it opens the real requirement
    details/evidence paths. Close it.
 4. Scroll to the **Artifact tree & paths** and **Provenance / blind-integrity** section:
@@ -206,8 +210,9 @@ shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 v
      positives, 0 OOD CRC passes, 0 duplicates/overlap, fixed seed reproduction.
    - Artifact browser: preview JSON/CSV/PNG in-app or open externally; folder button.
    *Evidence for R1/R2 evidence navigation and blind integrity.*
-5. **Close the loop:** state the honest overall result: **7 VERIFIED, 1 FAILED
-   (R2.3)**; all targets and pending work are visible, no fabricated success.
+5. **Close the loop:** state the honest overall result: **8 VERIFIED, 0 FAILED**; R2.3
+   clears the per-modulation bar for all 9 modulations, but 14 of 162 SNR≥12 captures
+   still fail and remain visible in the denominator and per-capture CSV.
 
 ---
 
@@ -221,21 +226,23 @@ shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 v
 > REPLAY and are never described as live RF. There is no local RTL-SDR attached; the
 > app reports that honestly."
 
-**"Why is R2.3 failed if you have 93% classification accuracy?"**
-> "Classification is not recovery. End-to-end recovery also needs accurate blind baud,
-> sync, timing, phase, demodulation and frame/CRC. Our symbol-rate ranking and FSK/OOK/
-> MSK receiver chain are the bottleneck. We kept every eligible capture in the
-> denominator: only BPSK and QPSK clear 80%; overall is 50.62% at SNR≥12 dB. The beam
-> raises recovery from 12.96% to 50.62% but cannot fix the receiver chain for 4-FSK,
-> OOK, 16QAM, etc. That is the next engineering work."
+**"How did you get R2.3 above 80% if classification is only 93%?"**
+> "Classification and recovery are different. We fixed the receiver chain: 8PSK now uses
+> an 8th-power CFO detector, ASK/OOK uses a 2nd-order Costas detector, FSK/MSK uses
+> per-symbol instantaneous-frequency tones (no 4-FSK phase-difference alias), OOK has
+> adaptive threshold variants, and the higher-order linear families get a CRC-validated
+> open-loop timing search. The beam now includes 24 harmonic-expanded baud hypotheses at
+> K=48. That took per-modulation CRC from 2/9 passing to 9/9 passing (overall 91.36% at
+> SNR≥12 dB). It is measured on all 162 eligible captures; 8PSK and MSK are tightest at
+> 83.33%, and 14 captures still fail."
 
 **"Did Top-K help, or is it fabricated?"**
-> "It's a controlled comparison on the same 324 captures, checkpoints, preprocessing
-> and CRC rules. Top-1 evaluates only candidate #1; Top-12 evaluates ranked candidates
-> and selects by CRC/payload evidence only. At SNR≥12 dB it goes 21/162 to 82/162,
-> +37.66 pp, relative +290.59%; no false positives; 61 captures rescued by the beam.
-> The same capture cap_0001 demonstrates a rank-3 rescue; cap_0003 shows where the beam
-> still fails."
+> "It's a controlled comparison on the same 324 captures, checkpoints, preprocessing,
+> receiver search and CRC rules. Top-1 evaluates only candidate #1; Top-48 evaluates
+> ranked candidates and selects by CRC/payload evidence only. At SNR≥12 dB it goes
+> 29/162 to 148/162, +73.46 pp, relative +410.39%; no false positives; 119 captures
+> rescued by the beam. The same capture cap_0001 demonstrates a rank-3 rescue;
+> cap_0003 shows where the beam still fails."
 
 **"Are the benchmarks old/training results?"**
 > "No. The official run uses a fresh fixed-seed dataset generated for this run
@@ -256,14 +263,17 @@ shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 v
 > estimators, then evaluates each through ASTRA's synchronization → demodulation →
 > frame search → CRC-16 validation; the table records sync, demod, CRC, payload,
 > selected/rejection reason and per-candidate latency. A candidate is only shown as
-> winning when its recovered bits yield a CRC-16 pass. The difficult case lists 12
+> winning when its recovered bits yield a CRC-16 pass. The difficult case lists 48
 > evaluated candidates and no winner."
 
 **"What remains?"**
-> "R2.3: raise per-modulation recovery ≥80% at SNR≥12 dB, especially FSK/OOK/MSK and
-> dense QAM; tune fusion at 0–5 dB; optional local RTL-SDR path. The wider registry's
-> untrained classes (DQPSK, 16PSK, 32QAM, 64QAM, 256QAM, 8-ASK) can be added after
-> training. All current limitations are listed in `RESULTS_SUMMARY.md`."
+> "R2.3 now passes 9/9, but 14 of 162 SNR≥12 captures still fail (8 CRC failures,
+> 6 frame-not-found); 8PSK and MSK are closest to the 80% line at 83.33%. Remaining work
+> is to push those margins, tune fusion at 0–5 dB, and optionally add a local RTL-SDR
+> path. The wider registry's untrained classes (DQPSK, 16PSK, 32QAM, 64QAM, 256QAM,
+> 8-ASK) can be added after training. The K=48 beam/search costs 1.5 s/capture at
+> SNR≥12 and the run takes about 11 minutes. All current limitations are in
+> `RESULTS_SUMMARY.md`."
 
 ---
 
@@ -273,10 +283,11 @@ shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 v
   reuse the cached engine (model initialization once, per the requirement).
 - R2 single-capture blind analysis: ~12–18 s; reveal: ~2 s. Both run in a QThread and
   the UI remains responsive.
-- R2 official benchmark at review time: already completed (`r2-official-20261219-071510-0b63b6`,
-  200.6 s); do **not** rerun the full benchmark during the review unless asked. The UI
-  **RUN BENCHMARK** button runs the same official runner in a background worker
-  (~3–4 min) and preserves the artifact.
+- R2 official benchmark at review time: already completed
+  (`r2-official-20261219-151329-379f45`, 658.8 s / about 11 min); do **not** rerun the
+  full benchmark during the review unless asked. The UI **RUN BENCHMARK** button runs
+  the same official runner in a background worker (~11 min with the new receiver search
+  and K=48) and preserves the artifact.
 - **Quick diagnostic** is the only thing to run if a smoke check is requested; it is
   clearly marked **NOT OFFICIAL** and does not overwrite official evidence.
 - Real-display screenshots used in rehearsal are in `outputs/mentor_demo/ui/`:

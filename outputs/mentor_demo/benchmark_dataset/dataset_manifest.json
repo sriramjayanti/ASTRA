@@ -1,7 +1,7 @@
 {
   "schema": "astra.r2.dataset_manifest.v1",
   "name": "R2 independent framed blind benchmark (ASTRA Mentor Demo)",
-  "generated_at_utc": "2026-12-19T07:12:06.959824+00:00",
+  "generated_at_utc": "2026-12-19T15:02:44.920815+00:00",
   "mode": "official",
   "is_official_evidence": true,
   "config": {
@@ -17,9 +17,9 @@
     ],
     "per_cell": 6,
     "n_ood": 18,
-    "top_k_beam": 12,
+    "top_k_beam": 48,
     "top_mods": 4,
-    "top_bauds": 6,
+    "top_bauds": 24,
     "n_samples": 4096,
     "payload_len": 8,
     "sample_rate_hz": 192000.0,
@@ -31,9 +31,10 @@
     },
     "candidate_policy": {
       "top_mods": 4,
-      "top_bauds": 6,
-      "beam_K": 12,
-      "ordering": "modulation candidates = fusion probabilities restricted to the deployment's trained/eligible signal classes; baud candidates = SR top-3 + transition candidate + SR ranks 4-5 + transition; pairs ordered by priority = baud_rank + 2*(mod_rank-1) (ties: mod_rank, baud_rank), so Top-1 mod covers bauds 1-6, 2nd mod bauds 1-4, 3rd mod bauds 1-2 for K=12; candidate #1 = (top allowed fusion class, SR top-1)"
+      "top_bauds": 24,
+      "beam_K": 48,
+      "ordering": "modulation candidates = fusion probabilities restricted to the deployment's trained/eligible signal classes; base baud candidates = SR top-3 + transition candidate + SR ranks 4-5 + transition + remaining SR/transition; then generic harmonic/sub-harmonic/fractional derivatives of every base candidate (x0.5, x2, x1/3, x3, x0.75, x4/3, x2/3, x1.5, x0.25, x4, x0.8, x1.25), deduped within 0.5%; pairs ordered by priority = baud_rank + 2*(mod_rank-1); candidate #1 = (top allowed fusion class, SR top-1)",
+      "receiver_search": "Primary sync/demod first; if no CRC pass, blind-SNR-gated open-loop timing hypotheses (8 phases) for top-2 modulation candidates with per-family baud-rank budgets (16QAM<=8, 8PSK<=12, 4-ASK<=14, OOK<=18, FSK/MSK all; BPSK/QPSK primary only); for 8PSK also alternate blind CFO estimates (4th-power and spectral) with the same timing search. Every hypothesis must pass CRC-16; no GT/payload is used."
     },
     "classification_window_policy": "3 windows of 2048 samples (start, center, end) averaged; deployed per-window fusion (0.65/0.35, T=1.5) with deployed statistical prior gating"
   },

@@ -22,13 +22,13 @@ ASTRA transforms raw, unlabelled, channel-impaired I/Q and WAV captures into ful
 
 This uses the existing `.venv`, validates dependencies and checkpoint SHA-256 hashes, and opens the existing PySide6 app directly in **PHASE 2 — MENTOR DEMONSTRATION** (Requirement Overview · R1 Live Signal Triage · R2 Blind Recovery Benchmark · Technical Evidence). Normal launch (`python -m astra_gui.main`) still opens the workstation; its top bar has a **PHASE 2 — MENTOR DEMO** button. No backend is required; no training/benchmark starts at launch.
 
-**Current verification: 7 VERIFIED · 1 FAILED** (authoritative table: [`outputs/mentor_demo/requirements.json`](outputs/mentor_demo/requirements.json)):
+**Current verification: 8 VERIFIED · 0 FAILED** (authoritative table: [`outputs/mentor_demo/requirements.json`](outputs/mentor_demo/requirements.json)):
 
 - **R1.1–R1.4 VERIFIED** — 3 real recorded OTA replays + 3 distinct live RF transmissions (remote public KiwiSDR; no local RTL-SDR), 22 bursts auto-detected/queued/triaged, max queue-inclusive latency **2.43 s** vs 10 s target.
 - **R2.1 VERIFIED** — 324 impaired captures + 18 OOD, 9 modulations, SNR 0–20 dB, seed `20261219`, independent payloads, separate ground truth.
 - **R2.2 VERIFIED** — Fusion **93.06%** (201/216) at SNR ≥ 10 dB; accuracy-vs-SNR + confusion matrix.
-- **R2.3 FAILED** — per-modulation CRC ≥ 80% at SNR ≥ 12 dB: **2/9 modulations pass** (BPSK 100%, QPSK 94.44%); overall 50.62% (82/162), reported honestly.
-- **R2.4 VERIFIED** — Top-1 vs Top-12 beam: **12.96% → 50.62%** (**+37.66 pp**, relative +290.59%), 61 captures rescued, 0 false positives.
+- **R2.3 VERIFIED** — per-modulation CRC ≥ 80% at SNR ≥ 12 dB: **9/9 modulations pass**; overall **91.36%** (148/162); 8PSK and MSK are the tightest at 83.33%; 0 false positives.
+- **R2.4 VERIFIED** — Top-1 vs Top-48 beam: **17.90% → 91.36%** (**+73.46 pp**, relative +410.39%), 119 captures rescued, 0 false positives.
 
 **Start here:** [`docs/mentor_demo/MENTOR_DEMO_GUIDE.md`](docs/mentor_demo/MENTOR_DEMO_GUIDE.md) (5-minute click-by-click script) · [`docs/mentor_demo/RESULTS_SUMMARY.md`](docs/mentor_demo/RESULTS_SUMMARY.md) (full numbers/limitations) · [`docs/mentor_demo/README.md`](docs/mentor_demo/README.md) (evidence index) · [`docs/mentor_demo/R1_EVIDENCE.md`](docs/mentor_demo/R1_EVIDENCE.md) · [`docs/mentor_demo/R2_INTEGRITY_AUDIT.md`](docs/mentor_demo/R2_INTEGRITY_AUDIT.md).
 
