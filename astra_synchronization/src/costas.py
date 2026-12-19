@@ -88,7 +88,9 @@ def costas_recover(
     corrected_symbols = []
     phase_errors = []
 
-    is_bpsk = "BPSK" in mod
+    # ASK/OOK constellations are real-axis (like BPSK) after DC removal and
+    # need a 2nd-order Costas phase detector, not the QPSK 4th-order detector.
+    is_bpsk = ("BPSK" in mod) or ("ASK" in mod) or ("OOK" in mod)
     is_8psk = "8PSK" in mod
 
     for k in range(n_symbols):

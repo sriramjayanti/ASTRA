@@ -441,6 +441,32 @@ img{{max-width:100%;border:1px solid #E2E8F0;border-radius:8px}}</style></head>
             }],
         }
         out = Path(fpath)
+        if d.get("samples") is not None and len(d["samples"]) > 0:
+            try:
+                from phase2.reporting.sigmf_export import export_sigmf
+
+                res_pkg = {
+                    "final": {"modulation": d.get("modulation"), "symbol_rate_hz": d.get("symbol_rate")},
+                    "stages": {
+                        "synchronization": {"cfo_hz": d.get("cfo_hz", 0.0)},
+                        "validation": {"passed": bool(d.get("crc_valid", False))},
+                    },
+                }
+                exported = export_sigmf(
+                    iq_data=d["samples"],
+                    sample_rate=float(d.get("sample_rate", 192000.0)),
+                    pipeline_result=res_pkg,
+                    out_dir=out.parent,
+                    stem=out.stem,
+                )
+                out = Path(exported["meta_path"])
+                self.export_banner.setText(f"Saved SigMF v1.2 pair: {out.name} + .sigmf-data")
+                self.export_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")
+                self.export_banner.setVisible(True)
+                self.audit_event.emit("Exported SigMF v1.2 pair", out.name)
+                return
+            except Exception:
+                pass
         out.write_text(json.dumps(meta, indent=2), encoding="utf-8")
         self.export_banner.setText(f"Saved SigMF metadata: {out.name}")
         self.export_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")

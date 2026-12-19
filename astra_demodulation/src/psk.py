@@ -6,7 +6,7 @@ PSK Family Demodulator for BPSK, QPSK, and 8PSK with global power normalization.
 from typing import Dict, Any, Optional
 import numpy as np
 
-from .models import DemodulationResult
+from .models import DemodulationResult, DemodulationVariant
 from .mappings import get_constellation
 from .hard_decision import slice_hard_decisions
 from .llr import compute_soft_llrs
@@ -61,6 +61,43 @@ def demodulate_psk(
         llr_mode=llr_mode,
         config=cfg
     )
+
+    # OOK after receiver DC removal is a symmetric two-level signal, while the
+    # nominal unipolar constellation expects [0, sqrt(2)].  Add adaptive
+    # two-level (blind k-means) decision variants over a phase grid so a
+    # residual carrier phase or DC bias does not destroy an otherwise valid
+    # frame.  These are CRC-validated hypotheses, not ground-truth choices.
+    if "OOK" in modulation.upper():
+        def _kmeans2(v: np.ndarray) -> np.ndarray:
+            x = np.asarray(v, dtype=np.float64).ravel()
+            centers = np.quantile(x, [0.25, 0.75])
+            for _ in range(25):
+                idx = np.argmin(np.abs(x[:, None] - centers[None, :]), axis=1)
+                new = np.array([
+                    float(np.mean(x[idx == j])) if np.any(idx == j) else float(centers[j])
+                    for j in range(2)
+                ])
+                if np.allclose(new, centers, atol=1e-7):
+                    break
+                centers = new
+            return np.sort(centers)
+
+        for ang in np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False):
+            z = scaled_symbols * np.exp(-1j * float(ang))
+            real = np.real(z).astype(np.float64)
+            centers = _kmeans2(real)
+            bits = (real > float(np.mean(centers))).astype(np.uint8)
+            for pol, hb in (("norm", bits), ("inv", (1 - bits).astype(np.uint8))):
+                variants.append(DemodulationVariant(
+                    variant_id=f"{candidate_id}_ook_adapt_{int(round(np.degrees(ang))):03d}_{pol}",
+                    ambiguity_type="ook_adaptive_phase",
+                    rotation_deg=float(np.degrees(ang)),
+                    symbol_count=len(z),
+                    bit_count=len(hb),
+                    hard_bits=hb,
+                    soft_llrs=None,
+                    quality=quality,
+                ))
 
     result = DemodulationResult(
         candidate_id=candidate_id,

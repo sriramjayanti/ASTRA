@@ -73,7 +73,8 @@ def fsk_timing_and_symbol_extraction(
     iq: np.ndarray,
     sample_rate_hz: float,
     symbol_rate_hz: float,
-    sps: float
+    sps: float,
+    fixed_phase_samples: Optional[float] = None
 ) -> Tuple[np.ndarray, np.ndarray, float]:
     """
     Extract aligned symbol-center samples and instantaneous frequency deviations for FSK.
@@ -103,15 +104,21 @@ def fsk_timing_and_symbol_extraction(
     min_trans_energy = float("inf")
     sample_indices = np.arange(len(iq), dtype=np.float64)
 
-    for phase_offset in phase_grid:
-        sub_pos = phase_offset + np.arange(num_symbols, dtype=np.float64) * sps
+    if fixed_phase_samples is not None:
+        best_phase = float(fixed_phase_samples) % max(float(sps), 1e-9)
+        sub_pos = best_phase + np.arange(num_symbols, dtype=np.float64) * sps
         valid_mask = (sub_pos >= 0) & (sub_pos < len(iq))
-        if np.count_nonzero(valid_mask) > 8:
-            trans_vals = np.interp(sub_pos[valid_mask], sample_indices, transitions)
-            trans_score = float(np.mean(trans_vals))
-            if trans_score < min_trans_energy:
-                min_trans_energy = trans_score
-                best_phase = float(phase_offset)
+        min_trans_energy = float(np.mean(np.interp(sub_pos[valid_mask], sample_indices, transitions))) if np.any(valid_mask) else 0.0
+    else:
+        for phase_offset in phase_grid:
+            sub_pos = phase_offset + np.arange(num_symbols, dtype=np.float64) * sps
+            valid_mask = (sub_pos >= 0) & (sub_pos < len(iq))
+            if np.count_nonzero(valid_mask) > 8:
+                trans_vals = np.interp(sub_pos[valid_mask], sample_indices, transitions)
+                trans_score = float(np.mean(trans_vals))
+                if trans_score < min_trans_energy:
+                    min_trans_energy = trans_score
+                    best_phase = float(phase_offset)
 
     opt_positions = best_phase + np.arange(num_symbols, dtype=np.float64) * sps
     valid_mask = (opt_positions >= 0) & (opt_positions < len(iq))
@@ -146,11 +153,15 @@ def synchronize_fsk_pipeline(
     centered_iq, cfo_est, balance = fsk_tone_center_correction(iq, sample_rate_hz, symbol_rate_hz)
 
     # 2. Timing Recovery & Symbol Alignment
+    fixed_phase = None
+    if isinstance(config, dict):
+        fixed_phase = (config.get("timing") or {}).get("fixed_phase_samples")
     symbol_samples, symbol_freqs, timing_lock = fsk_timing_and_symbol_extraction(
         iq=centered_iq,
         sample_rate_hz=sample_rate_hz,
         symbol_rate_hz=symbol_rate_hz,
-        sps=sps
+        sps=sps,
+        fixed_phase_samples=fixed_phase
     )
 
     meta = {
@@ -158,6 +169,7 @@ def synchronize_fsk_pipeline(
         "estimated_cfo_hz": float(cfo_est),
         "tone_balance": float(balance),
         "timing_lock_score": float(timing_lock),
-        "symbol_count": len(symbol_samples)
+        "symbol_count": len(symbol_samples),
+        "symbol_frequencies_hz": symbol_freqs
     }
     return centered_iq, symbol_samples, cfo_est, timing_lock, balance, meta

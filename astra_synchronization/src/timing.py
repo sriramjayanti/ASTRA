@@ -8,6 +8,7 @@ import numpy as np
 from .gardner import gardner_recover
 from .mueller_muller import mueller_muller_recover
 from .models import TimingState
+from .gardner import cubic_interpolate
 
 
 def recover_timing(
@@ -27,7 +28,27 @@ def recover_timing(
     """
     cfg = config or {}
     kp = float(cfg.get("gardner_loop_gain", 0.015))
-    
+
+    # Open-loop timing hypothesis mode (used with CRC validation by callers).
+    fixed_phase = cfg.get("fixed_phase_samples")
+    if fixed_phase is not None:
+        phase = float(fixed_phase) % max(float(sps), 1e-9)
+        positions = phase + np.arange(int((len(iq) - phase) // float(sps)), dtype=np.float64) * float(sps)
+        positions = positions[(positions >= 0.0) & (positions < len(iq) - 2)]
+        if len(positions) < 16:
+            return np.asarray([], dtype=np.complex64), phase, 0.0, {
+                "primary_method": "fixed_phase", "fixed_phase_samples": phase, "symbol_count": 0
+            }
+        symbols = np.asarray([cubic_interpolate(iq, float(p)) for p in positions], dtype=np.complex64)
+        meta = {
+            "primary_method": "fixed_phase",
+            "fixed_phase_samples": float(phase),
+            "timing_lock_score": 0.85,
+            "timing_offset_samples": float(phase),
+            "symbol_count": int(len(symbols)),
+        }
+        return symbols, float(phase), 0.85, meta
+
     # 1. Primary Timing Recovery (Non-Data-Aided Gardner)
     symbols, timing_offset, lock_score, state = gardner_recover(
         iq=iq,

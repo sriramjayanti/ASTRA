@@ -10,6 +10,24 @@ from .models import DemodulationResult, DemodulationVariant, DemodulationQuality
 from .noise import estimate_noise_variance
 
 
+def _kmeans_1d(values: np.ndarray, k: int, iters: int = 30) -> np.ndarray:
+    """Deterministic 1-D k-means used to learn FSK tone levels blindly."""
+    x = np.asarray(values, dtype=np.float64).ravel()
+    if x.size == 0:
+        return np.zeros(k, dtype=np.float64)
+    centers = np.quantile(x, np.linspace(0.5 / k, 1.0 - 0.5 / k, k))
+    for _ in range(iters):
+        idx = np.argmin(np.abs(x[:, None] - centers[None, :]), axis=1)
+        new = np.array([
+            float(np.mean(x[idx == j])) if np.any(idx == j) else float(centers[j])
+            for j in range(k)
+        ], dtype=np.float64)
+        if np.allclose(new, centers, atol=1e-7):
+            break
+        centers = new
+    return np.sort(centers)
+
+
 def demodulate_fsk(
     symbols: np.ndarray,
     candidate_id: str,
@@ -17,7 +35,8 @@ def demodulate_fsk(
     sample_rate_hz: float = 192000.0,
     symbol_rate_hz: float = 9600.0,
     sync_noise_var: Optional[float] = None,
-    config: Optional[Dict[str, Any]] = None
+    config: Optional[Dict[str, Any]] = None,
+    symbol_frequencies_hz: Optional[np.ndarray] = None
 ) -> DemodulationResult:
     """
     Demodulate 2-FSK and 4-FSK waveforms into hard bits, soft LLRs, and tone-swap variants.
@@ -37,9 +56,21 @@ def demodulate_fsk(
             failure_reason="Insufficient FSK symbols"
         )
 
-    # 1. Extract instantaneous phase angle / frequency deviations
-    phase_diffs = np.angle(symbols[1:] * np.conj(symbols[:-1]))
-    phase_diffs = np.concatenate([[phase_diffs[0]], phase_diffs])
+    # 1. Extract instantaneous phase angle / frequency deviations.
+    # When the FSK synchronizer supplies per-symbol instantaneous-frequency
+    # estimates, use those directly. Adjacent-symbol phase differences alias
+    # for 4-FSK (a full tone separation can exceed pi per symbol).
+    use_tone_freqs = (
+        symbol_frequencies_hz is not None
+        and np.asarray(symbol_frequencies_hz).size == n_symbols
+    )
+    tone_centers = None
+    if use_tone_freqs:
+        freqs = np.asarray(symbol_frequencies_hz, dtype=np.float64).ravel()
+        phase_diffs = freqs
+    else:
+        phase_diffs = np.angle(symbols[1:] * np.conj(symbols[:-1]))
+        phase_diffs = np.concatenate([[phase_diffs[0]], phase_diffs])
 
     # Normalize tone deviations
     std_dev = np.std(phase_diffs) + 1e-6
@@ -48,35 +79,40 @@ def demodulate_fsk(
     noise_var = sync_noise_var if (sync_noise_var and sync_noise_var > 1e-6) else 0.05
 
     if not is_4fsk:
-        # 2-FSK: positive -> bit 0, negative -> bit 1
-        hard_symbols = np.where(norm_dev >= 0, 0, 1).astype(np.int32)
-        hard_bits = hard_symbols.astype(np.uint8)
-        
+        if use_tone_freqs:
+            # Learn the two tone levels blindly; higher frequency is bit 0,
+            # lower frequency is bit 1 (matches transmitter convention).
+            tone_centers = _kmeans_1d(freqs, 2)
+            tone_idx = np.argmin(np.abs(freqs[:, None] - tone_centers[None, :]), axis=1)
+            hard_symbols = (1 - tone_idx).astype(np.int32)
+            hard_bits = hard_symbols.astype(np.uint8)
+        else:
+            # 2-FSK: positive -> bit 0, negative -> bit 1
+            hard_symbols = np.where(norm_dev >= 0, 0, 1).astype(np.int32)
+            hard_bits = hard_symbols.astype(np.uint8)
+
         # LLR = 2 * norm_dev / noise_var (positive -> 0, negative -> 1)
         llrs = np.clip((2.0 * norm_dev / noise_var), -30.0, 30.0).astype(np.float32)
     else:
-        # 4-FSK: 4 levels [-1.5, -0.5, +0.5, +1.5]
-        # Gray mapping:
-        # <= -1.0       -> Tone 0 -> 00
-        # -1.0 to 0.0   -> Tone 1 -> 01
-        # 0.0 to 1.0    -> Tone 2 -> 11
-        # >= 1.0        -> Tone 3 -> 10
-        tone_indices = np.zeros(n_symbols, dtype=np.int32)
-        tone_indices[norm_dev < -1.0] = 0
-        tone_indices[(norm_dev >= -1.0) & (norm_dev < 0.0)] = 1
-        tone_indices[(norm_dev >= 0.0) & (norm_dev < 1.0)] = 2
-        tone_indices[norm_dev >= 1.0] = 3
+        if use_tone_freqs:
+            tone_centers = _kmeans_1d(freqs, 4)
+            tone_indices = np.argmin(np.abs(freqs[:, None] - tone_centers[None, :]), axis=1).astype(np.int32)
+        else:
+            # Fallback for callers that only pass complex symbol samples.
+            tone_indices = np.zeros(n_symbols, dtype=np.int32)
+            tone_indices[norm_dev < -1.0] = 0
+            tone_indices[(norm_dev >= -1.0) & (norm_dev < 0.0)] = 1
+            tone_indices[(norm_dev >= 0.0) & (norm_dev < 1.0)] = 2
+            tone_indices[norm_dev >= 1.0] = 3
 
         gray_4fsk_map = np.array([[0, 0], [0, 1], [1, 1], [1, 0]], dtype=np.uint8)
         hard_bits = gray_4fsk_map[tone_indices].flatten()
         hard_symbols = tone_indices
 
-        # Soft LLRs for bit 0 and bit 1
-        # Bit 0 is 0 for Tones 0, 1 (< 0) and 1 for Tones 2, 3 (>= 0)
+        # Soft LLRs based on normalized deviation; hard bits use learned centers.
         llr_b0 = -norm_dev * 2.0 / noise_var
-        # Bit 1 is 0 for Tones 0, 3 (|norm_dev| >= 1.0) and 1 for Tones 1, 2 (|norm_dev| < 1.0)
         llr_b1 = (np.abs(norm_dev) - 1.0) * 2.0 / noise_var
-        
+
         llrs = np.empty(n_symbols * 2, dtype=np.float32)
         llrs[0::2] = np.clip(llr_b0, -30.0, 30.0)
         llrs[1::2] = np.clip(llr_b1, -30.0, 30.0)
@@ -108,6 +144,19 @@ def demodulate_fsk(
         quality=quality
     )
     variants.append(nominal_var)
+
+    if is_4fsk and use_tone_freqs:
+        reverse_bits = gray_4fsk_map[3 - tone_indices].flatten().astype(np.uint8)
+        variants.append(DemodulationVariant(
+            variant_id=f"{candidate_id}_tone_reverse",
+            ambiguity_type="tone_order_reverse",
+            rotation_deg=180.0,
+            symbol_count=n_symbols,
+            bit_count=len(reverse_bits),
+            hard_bits=reverse_bits,
+            soft_llrs=-llrs.astype(np.float32),
+            quality=quality
+        ))
 
     if cfg.get("ambiguity", {}).get("fsk", {}).get("allow_tone_label_swap", True):
         # Inverted tone polarity variant

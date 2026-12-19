@@ -65,6 +65,7 @@ class DemodulationEngine:
             fs = float(sync_result.get("input_sample_rate_hz", sync_result.get("sample_rate_hz", 192000.0)))
             rs = float(sync_result.get("symbol_rate_hz", sync_result.get("baud", 9600.0)))
             syms = symbols if symbols is not None else sync_result.get("symbol_samples")
+            symbol_freqs = sync_result.get("symbol_frequencies_hz")
             noise_var = sync_result.get("noise_variance", 0.05)
             lock_metrics = sync_result.get("lock_metrics", {})
             sync_score = float(lock_metrics.get("overall_sync_score", sync_result.get("sync_score", 0.0)))
@@ -81,6 +82,7 @@ class DemodulationEngine:
             fs = float(getattr(sync_result, "input_sample_rate_hz", getattr(sync_result, "sample_rate_hz", 192000.0)))
             rs = float(getattr(sync_result, "symbol_rate_hz", getattr(sync_result, "baud", 9600.0)))
             syms = symbols if symbols is not None else getattr(sync_result, "symbol_samples", None)
+            symbol_freqs = getattr(sync_result, "symbol_frequencies_hz", None)
             noise_var = getattr(sync_result, "noise_variance", 0.05)
             lock_metrics = getattr(sync_result, "lock_metrics", {}) or {}
             sync_score = float(lock_metrics.get("overall_sync_score", getattr(sync_result, "sync_score", 0.0)))
@@ -133,7 +135,8 @@ class DemodulationEngine:
             sample_rate_hz=fs,
             symbol_rate_hz=rs,
             sync_noise_var=noise_var,
-            config=self.demod_cfg
+            config=self.demod_cfg,
+            symbol_frequencies_hz=symbol_freqs
         )
 
         # Standardize canonical metadata

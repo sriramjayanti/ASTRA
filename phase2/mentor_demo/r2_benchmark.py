@@ -742,7 +742,9 @@ def build_blind_candidate_beam(class_probabilities: Dict[str, float], sr_result:
 
 def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, symbol_rate_hz: float,
                        sync_engine: Any, demod_engine: Any, registry: Any,
-                       full_evidence: bool = False) -> Dict[str, Any]:
+                       full_evidence: bool = False,
+                       timing_phase_samples: Optional[float] = None,
+                       cfo_override_hz: Optional[float] = None) -> Dict[str, Any]:
     """Evaluates ONE blind (modulation, baud) candidate with real ASTRA sync/demod/CRC.
 
     Receives only IQ, sample rate and blind candidate parameters. No GT/payload.
@@ -768,10 +770,12 @@ def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, s
     out["modulation"] = mod_canon
     try:
         ts = time.perf_counter()
-        s_res = sync_engine.synchronize(
-            iq,
-            {"modulation": mod_canon, "symbol_rate_hz": float(symbol_rate_hz), "sample_rate_hz": float(sample_rate_hz)},
-        )
+        sync_hyp = {"modulation": mod_canon, "symbol_rate_hz": float(symbol_rate_hz), "sample_rate_hz": float(sample_rate_hz)}
+        if timing_phase_samples is not None:
+            sync_hyp["timing_phase_samples"] = float(timing_phase_samples)
+        if cfo_override_hz is not None:
+            sync_hyp["cfo_override_hz"] = float(cfo_override_hz)
+        s_res = sync_engine.synchronize(iq, sync_hyp)
         out["sync_latency_ms"] = round((time.perf_counter() - ts) * 1000.0, 2)
     except Exception as exc:
         out["reason"] = f"Sync error: {exc}"
@@ -795,6 +799,7 @@ def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, s
         d_res = demod_engine.demodulate({
             "modulation": mod_canon, "symbol_samples": syms,
             "sample_rate_hz": float(sample_rate_hz), "symbol_rate_hz": float(symbol_rate_hz),
+            "symbol_frequencies_hz": getattr(s_res, "symbol_frequencies_hz", None),
         })
         out["demod_latency_ms"] = round((time.perf_counter() - td) * 1000.0, 2)
     except Exception as exc:
@@ -809,7 +814,7 @@ def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, s
     out["n_variants"] = len(variants)
     best_partial: Optional[Tuple[int, Any]] = None
     best_pass: Optional[Tuple[int, Any]] = None
-    for vi, var in enumerate(variants[:16]):
+    for vi, var in enumerate(variants[:48]):
         hb = getattr(var, "hard_bits", None)
         if hb is None or len(hb) < 56:
             continue

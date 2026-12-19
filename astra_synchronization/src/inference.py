@@ -5,6 +5,7 @@ Provides robust adapter accepting both ReceiverHypothesis objects and direct key
 """
 
 import os
+import copy
 import yaml
 import logging
 from typing import Dict, Any, List, Optional, Union
@@ -81,6 +82,27 @@ class SynchronizationEngine:
             sym_rate = float(kwargs.get("symbol_rate_hz", kwargs.get("nominal_baud", kwargs.get("symbol_rate", 9600.0))))
             fs = float(sample_rate_hz or kwargs.get("sample_rate_hz", kwargs.get("sample_rate", kwargs.get("fs", 192000.0))))
 
+        # Optional caller hypotheses (open-loop timing / CFO search).  Default
+        # behaviour remains the Gardner-loop + estimator path.
+        timing_phase = None
+        cfo_override = None
+        if isinstance(hypothesis, dict):
+            timing_phase = hypothesis.get("timing_phase_samples", kwargs.get("timing_phase_samples"))
+            cfo_override = hypothesis.get("cfo_override_hz", kwargs.get("cfo_override_hz"))
+        elif hypothesis is not None:
+            timing_phase = getattr(hypothesis, "timing_phase_samples", kwargs.get("timing_phase_samples"))
+            cfo_override = getattr(hypothesis, "cfo_override_hz", kwargs.get("cfo_override_hz"))
+        else:
+            timing_phase = kwargs.get("timing_phase_samples")
+            cfo_override = kwargs.get("cfo_override_hz")
+        call_sync_cfg = self.sync_cfg
+        if timing_phase is not None or cfo_override is not None:
+            call_sync_cfg = copy.deepcopy(self.sync_cfg or {})
+            if timing_phase is not None:
+                call_sync_cfg.setdefault("timing", {})["fixed_phase_samples"] = float(timing_phase)
+            if cfo_override is not None:
+                call_sync_cfg.setdefault("cfo", {})["override_hz"] = float(cfo_override)
+
         mod_upper = mod.upper().replace("-", "")
         if "FSK" in mod_upper or "MSK" in mod_upper:
             fam = "FSK"
@@ -123,7 +145,7 @@ class SynchronizationEngine:
             modulation_family=fam,
             symbol_rate_hz=sym_rate,
             sample_rate_hz=fs,
-            config=self.sync_cfg
+            config=call_sync_cfg
         )
 
         logger.info(

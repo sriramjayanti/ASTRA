@@ -440,6 +440,21 @@ class R4AccessAuditTab(QWidget):
             "resource": resource,
             "outcome": outcome,
         })
+        try:
+            from phase2.security.audit_log import AuditLogger
+
+            if not hasattr(self, "_audit_logger"):
+                self._audit_logger = AuditLogger()
+            status_code = 403 if "403" in outcome else (429 if "429" in outcome else (401 if "401" in outcome else 200))
+            self._audit_logger.record(
+                user=self.current_user,
+                role=self.current_role,
+                action=action,
+                resource=resource,
+                status_code=status_code,
+            )
+        except Exception:
+            pass
         if self.current_role in ("admin", "auditor"):
             self._refresh_views()
 

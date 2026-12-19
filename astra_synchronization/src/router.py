@@ -101,14 +101,19 @@ class SynchronizationRouter:
 
         # 2. Coarse CFO Estimation & Correction
         max_f_frac = float(config.get("cfo", {}).get("max_search_fraction_fs", 0.20))
-        cfo_hz, cfo_meta = estimate_cfo(
-            iq=conditioned_iq,
-            sample_rate_hz=sample_rate_hz,
-            symbol_rate_hz=symbol_rate_hz,
-            modulation=modulation,
-            modulation_family=modulation_family,
-            max_search_fraction_fs=max_f_frac
-        )
+        cfo_override = (config.get("cfo") or {}).get("override_hz")
+        if cfo_override is not None:
+            cfo_hz = float(cfo_override)
+            cfo_meta = {"method": "caller_hypothesis", "estimated_cfo_hz": cfo_hz, "confidence": 1.0}
+        else:
+            cfo_hz, cfo_meta = estimate_cfo(
+                iq=conditioned_iq,
+                sample_rate_hz=sample_rate_hz,
+                symbol_rate_hz=symbol_rate_hz,
+                modulation=modulation,
+                modulation_family=modulation_family,
+                max_search_fraction_fs=max_f_frac
+            )
         cfo_corrected_iq = correct_cfo(conditioned_iq, cfo_hz=cfo_hz, sample_rate_hz=sample_rate_hz)
         res.estimated_cfo_hz = cfo_hz
         res.add_history_entry("coarse_cfo", "COMPLETED", cfo_meta)
@@ -272,6 +277,8 @@ class SynchronizationRouter:
         res.symbol_count = len(symbol_samples)
         res.synchronized_iq = corr_iq
         res.symbol_samples = symbol_samples
+        sym_freqs = meta.pop("symbol_frequencies_hz", None)
+        res.symbol_frequencies_hz = sym_freqs
         res.add_history_entry("fsk_sync", "COMPLETED", meta)
 
         const_after = calculate_constellation_compactness(symbol_samples)

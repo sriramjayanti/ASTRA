@@ -26,7 +26,8 @@ class DemodulationRouter:
         sample_rate_hz: float = 192000.0,
         symbol_rate_hz: float = 9600.0,
         sync_noise_var: Optional[float] = None,
-        config: Optional[Dict[str, Any]] = None
+        config: Optional[Dict[str, Any]] = None,
+        symbol_frequencies_hz: Optional[np.ndarray] = None
     ) -> DemodulationResult:
         """
         Execute family-specific demodulation pipeline.
@@ -58,7 +59,8 @@ class DemodulationRouter:
                 sample_rate_hz=sample_rate_hz,
                 symbol_rate_hz=symbol_rate_hz,
                 sync_noise_var=sync_noise_var,
-                config=cfg
+                config=cfg,
+                symbol_frequencies_hz=symbol_frequencies_hz
             )
         else:
             return DemodulationResult(

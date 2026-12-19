@@ -86,6 +86,9 @@ class SynchronizationResult:
     # Synchronized Outputs (NumPy arrays omitted from standard JSON, available directly)
     synchronized_iq: Optional[np.ndarray] = None
     symbol_samples: Optional[np.ndarray] = None
+    # Per-symbol instantaneous-frequency estimates (FSK/MSK), aligned with
+    # symbol_samples; None for linear modulations.
+    symbol_frequencies_hz: Optional[np.ndarray] = None
 
     processing_history: List[Dict[str, Any]] = field(default_factory=list)
     failure_reason: Optional[str] = None

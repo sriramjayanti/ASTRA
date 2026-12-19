@@ -281,16 +281,24 @@ def estimate_cfo(
         )
         method = "qam_4th_power_bandedge"
     elif "8PSK" in mod_upper:
-        # For 8PSK, 8th power can alias easily; 4th power or spectral edge is safer
+        # 8th power removes the 8-PSK modulation and leaves a tone at 8*CFO.
+        # (A 4th-power detector leaves two BPSK-like tones for 8PSK.)
         cfo_est, conf = estimate_coarse_cfo_mth_power(
-            iq, sample_rate_hz, m_order=4, max_search_fraction_fs=max_search_fraction_fs
+            iq, sample_rate_hz, m_order=8, max_search_fraction_fs=max_search_fraction_fs
         )
-        method = "psk_4th_power"
+        method = "psk_8th_power"
     elif "BPSK" in mod_upper:
         cfo_est, conf = estimate_coarse_cfo_mth_power(
             iq, sample_rate_hz, m_order=2, max_search_fraction_fs=max_search_fraction_fs
         )
         method = "bpsk_square"
+    elif ("ASK" in mod_upper) or ("OOK" in mod_upper) or fam_upper == "ASK":
+        # ASK/OOK are real-valued after DC removal (BPSK-like); squaring
+        # removes the sign and gives a usable tone at 2*CFO.
+        cfo_est, conf = estimate_coarse_cfo_mth_power(
+            iq, sample_rate_hz, m_order=2, max_search_fraction_fs=max_search_fraction_fs
+        )
+        method = "ask_square"
     else:
         # Default QPSK / DQPSK / PSK
         cfo_est, conf = estimate_coarse_cfo_mth_power(
