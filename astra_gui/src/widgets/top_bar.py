@@ -4,7 +4,7 @@ Contains title branding, capture telemetry, AUTO/EXPERT toggle, execution trigge
 """
 
 from PySide6.QtWidgets import (
-    QWidget, QHBoxLayout, QLabel, QPushButton, QComboBox, QFrame
+    QWidget, QHBoxLayout, QLabel, QPushButton, QComboBox, QFrame, QMenu
 )
 from PySide6.QtCore import Signal
 from typing import Optional
@@ -23,6 +23,7 @@ class TopBarWidget(QWidget):
     mode_toggled = Signal(str)      # "AUTO" or "EXPERT"
     open_capture_clicked = Signal()
     live_capture_clicked = Signal()
+    live_ota_clicked = Signal()
     sample_selected = Signal(str)
 
     def __init__(self, parent: Optional[QWidget] = None):
@@ -53,9 +54,32 @@ class TopBarWidget(QWidget):
         # Separator
         layout.addWidget(self._create_separator())
 
-        # 2. File Loading / Open
+        # 2. File Loading / Open Capture Dropdown (Dataset vs Live OTA KiwiSDR)
         self.btn_open = QPushButton("OPEN CAPTURE")
-        self.btn_open.clicked.connect(self.open_capture_clicked.emit)
+        open_menu = QMenu(self.btn_open)
+        open_menu.setStyleSheet("""
+            QMenu {
+                background-color: #10141d;
+                color: #f0f4fc;
+                border: 1px solid #263043;
+                padding: 4px;
+            }
+            QMenu::item {
+                padding: 6px 16px;
+                border-radius: 3px;
+            }
+            QMenu::item:selected {
+                background-color: #263043;
+                color: #00d2ff;
+            }
+        """)
+        act_dataset = open_menu.addAction("Dataset / Capture File...")
+        act_dataset.triggered.connect(self.open_capture_clicked.emit)
+        act_live_cap = open_menu.addAction("Live Capture (KiwiSDR / SigMF / OTA)...")
+        act_live_cap.triggered.connect(self.live_capture_clicked.emit)
+        act_live_ota = open_menu.addAction("Live OTA (KiwiSDR Broadcaster Stream)...")
+        act_live_ota.triggered.connect(self.live_ota_clicked.emit)
+        self.btn_open.setMenu(open_menu)
         layout.addWidget(self.btn_open)
 
         self.btn_live_capture = QPushButton("LIVE CAPTURE")
