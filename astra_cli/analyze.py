@@ -515,7 +515,10 @@ def run_full_pipeline(
             results["stages"]["bitstream"] = {"error": str(e)}
 
         bt_pred = None
-        ckpt_bt = Path(__file__).resolve().parent.parent / "checkpoints" / "bitstream_transformer" / "best_model.pth"
+        bt_dir = Path(__file__).resolve().parent.parent / "checkpoints" / "bitstream_transformer"
+        ckpt_bt = bt_dir / "best_model.pt"
+        if not ckpt_bt.is_file():
+            ckpt_bt = bt_dir / "best_model.pth"
         if ckpt_bt.is_file():
             try:
                 from astra_bitstream_transformer.src.inference import BitstreamStructureModel

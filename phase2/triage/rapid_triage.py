@@ -115,8 +115,11 @@ class RapidTriageEngine:
             burst_id=burst.burst_id,
         )
 
-        # Normalize centered burst for AI/DSP
-        iq_c = iq - np.mean(iq)
+        # Normalize the DETECTED active burst (never prefix noise!) for AI/DSP
+        burst_slice = iq[profile.burst_start : profile.burst_end]
+        if len(burst_slice) < 256:
+            burst_slice = iq
+        iq_c = burst_slice - np.mean(burst_slice)
         rms = float(np.sqrt(np.mean(np.abs(iq_c) ** 2)) + 1e-12)
         iq_norm = (iq_c / rms).astype(np.complex64)
 

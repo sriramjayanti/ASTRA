@@ -394,12 +394,20 @@ class ASTRAMainWindow(QMainWindow):
 
         self.evidence_panel.set_stage_evidence(
             f"Recovered: {mod_val} @ {rate_val} Baud",
-            summary.get("overall_status", "CONFIRMED"),
-            float(summary.get("overall_confidence", 0.96)),
+            summary.get("overall_status", "UNKNOWN"),
+            float(summary.get("overall_confidence", 0.0)),
             strong_ev,
             [c.get("description") if isinstance(c, dict) else str(c) for c in summary.get("contradictions", [])],
             [a.get("pipeline_id") if isinstance(a, dict) else str(a) for a in summary.get("candidate_comparison", [])]
         )
+
+    def closeEvent(self, event):
+        """Gracefully cancels any active background pipeline worker before exit."""
+        try:
+            self.controller.cancel_analysis()
+        except Exception:
+            pass
+        super().closeEvent(event)
 
     def _on_scientific_dock_fullscreen_toggled(self, is_fullscreen: bool):
         """Toggles bottom scientific dock to maximize or restore split layout."""
