@@ -75,8 +75,6 @@ class TopBarWidget(QWidget):
         """)
         act_dataset = open_menu.addAction("Dataset / Capture File...")
         act_dataset.triggered.connect(self.open_capture_clicked.emit)
-        act_live_cap = open_menu.addAction("Live Capture (KiwiSDR / SigMF / OTA)...")
-        act_live_cap.triggered.connect(self.live_capture_clicked.emit)
         act_live_ota = open_menu.addAction("Live OTA (KiwiSDR Broadcaster Stream)...")
         act_live_ota.triggered.connect(self.live_ota_clicked.emit)
         self.btn_open.setMenu(open_menu)
