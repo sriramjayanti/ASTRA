@@ -1,6 +1,7 @@
 """R5: multilingual, voice/alert, 360px layout and onboarding tests."""
 import os
 
+import numpy as np
 from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea
 
 from astra_gui.src.core.r5_state import R5State
@@ -91,6 +92,34 @@ def test_360px_screens_have_zero_horizontal_scroll_and_card_tables():
     # At least one wide table has been replaced by stacked key-value cards.
     assert any(mt.label.isVisible() for mt in win._mobile_tables)
     win.close()
+
+
+def test_r1_burst_draws_r3_graphs_when_signed_out_without_exposing_payload():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    rng = np.random.default_rng(1)
+    samples = (rng.standard_normal(4096) + 1j * rng.standard_normal(4096)).astype(np.complex64)
+    burst = {
+        "burst_id": "B001", "source": "you_captured_correctly.wav", "samples": samples,
+        "sample_rate": 192000.0, "modulation": "QPSK", "symbol_rate": 9600.0,
+        "cfo_hz": 0.0, "snr_db": 15.0, "evm_percent": 5.0, "confidence": 0.8,
+        "payload_text": "SECRET", "payload_hex": "534543524554", "crc_passed": True,
+        "crc_status": "CRC_PASS", "frame_regions": [{"type": "PAYLOAD", "start": 0, "end": 48}],
+        "top_candidates": [], "pipeline_result": {"final": {"modulation": "QPSK"}},
+    }
+    win.r3_tab.load_burst_result(burst)
+    _app().processEvents()
+    # Graphs/parameters are visible even before R4 sign-in ...
+    assert win.r3_tab._active_data.get("samples") is not None
+    assert len(win.r3_tab.time_curve_i.getData()[0]) > 0
+    # ... but recovered payload/report data stays protected.
+    assert win.r3_tab._active_data.get("payload_hex") == ""
+    assert win.r3_tab._active_data.get("pipeline_result") is None
+    assert not win.r3_tab.btn_export_html.isEnabled()
+    win.close()
+    _clear_r5_settings()
 
 
 def test_voice_toggle_and_non_reading_alert_banner():

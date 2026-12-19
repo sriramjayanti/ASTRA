@@ -464,7 +464,10 @@ class ASTRAMainWindow(QMainWindow):
                     w.style().unpolish(w)
                     w.style().polish(w)
             for lbl in self.findChildren(QLabel):
-                lbl.setWordWrap(True)
+                if lbl is getattr(self, "brand_lbl", None):
+                    lbl.setWordWrap(False)
+                elif narrow:
+                    lbl.setWordWrap(True)
             for combo in self.findChildren(QComboBox):
                 if narrow:
                     combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)

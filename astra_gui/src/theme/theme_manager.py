@@ -308,6 +308,23 @@ class ThemeManager:
             padding: 5px 10px;
             min-height: 24px;
         }
+        QComboBox QAbstractItemView {
+            background-color: #FFFFFF;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+            selection-background-color: #F1F5F9;
+            selection-color: #1E293B;
+            outline: 0;
+        }
+        QComboBox QAbstractItemView::item {
+            min-height: 28px;
+            padding: 4px 8px;
+        }
+        QMenu {
+            background-color: #FFFFFF;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+        }
         QTableWidget, QTableView {
             background-color: #FFFFFF;
             color: #1E293B;

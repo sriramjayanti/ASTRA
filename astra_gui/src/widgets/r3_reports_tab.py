@@ -99,6 +99,7 @@ class R3AnalystReportsTab(QWidget):
         self._batch_worker: Optional[Batch50Worker] = None
         self._active_data: Dict[str, Any] = {}
         self._access_role = ""
+        self._unsigned_view = False
         self._build_ui()
         self._render_active_plots()
         self._update_reasoning_text()
@@ -112,13 +113,17 @@ class R3AnalystReportsTab(QWidget):
         self.btn_export_sigmf.setEnabled(allowed)
         self.btn_batch.setEnabled(allowed)
         if allowed:
+            self._unsigned_view = False
             if not self._active_data:
                 self._load_verified_default()
                 self._render_active_plots()
                 self._update_reasoning_text()
                 self._update_frame_segments()
         else:
-            self._active_data = {}
+            # Signed-out users may inspect the graphs/parameters of a burst they
+            # selected in R1, but payload/report/SigMF/batch remain protected.
+            if not self._unsigned_view:
+                self._active_data = {}
             self.active_lbl.setText(tr_text("Active Capture:") + " " + tr_text("Sign in as analyst/admin via R4 to view captures and payloads"))
             self._render_active_plots()
             self._update_reasoning_text()
@@ -509,10 +514,24 @@ class R3AnalystReportsTab(QWidget):
         self._update_reasoning_text()
 
     def load_burst_result(self, res: Dict[str, Any]) -> None:
+        data = dict(res)
         if self._access_role not in ("analyst", "admin"):
-            return
-        self._active_data = dict(res)
-        self.active_lbl.setText(f"{tr_text('Active Capture:')} {res.get('burst_id', 'Capture')}")
+            # Let the R1 flow still draw the graphs, but never expose a payload
+            # or a reportable pipeline object while signed out.  The signed-in
+            # role re-loads the full result when the user selects it again.
+            data["payload_text"] = ""
+            data["payload_hex"] = ""
+            data["frame_regions"] = []
+            data["frame_segments"] = {}
+            data["pipeline_result"] = None
+            data["crc_passed"] = False
+            data["crc_valid"] = False
+            data["crc_status"] = "CRC_UNAVAILABLE"
+            self._unsigned_view = True
+        else:
+            self._unsigned_view = False
+        self._active_data = data
+        self.active_lbl.setText(f"{tr_text('Active Capture:')} {data.get('burst_id', 'Capture')}")
         self._render_active_plots()
         self._update_reasoning_text()
         self._update_frame_segments()
