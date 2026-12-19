@@ -1,8 +1,14 @@
 """Automated tests for Phase-2 R4: RBAC (403), Input Validation, Rate Limiting (429), Secrets & Audit Log."""
 
+import os
 from pathlib import Path
 import numpy as np
 from fastapi.testclient import TestClient
+
+# Test-only configuration; production values live in the gitignored .env.
+os.environ.setdefault("ASTRA_JWT_SECRET", "test-only-jwt-secret-not-for-production-0123456789")
+os.environ.setdefault("ASTRA_ANALYST_PASSWORD", "Analyst!2026")
+os.environ.setdefault("ASTRA_ADMIN_PASSWORD", "Admin!2026")
 
 from phase2.api import create_app
 

@@ -34,23 +34,23 @@ _HTML_TEMPLATE = Template("""<!DOCTYPE html>
 <meta charset="utf-8"/>
 <title>ASTRA Analyst Report — {{ title }}</title>
 <style>
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0b101a; color: #e8eef8; margin: 28px; line-height: 1.45; }
-  h1 { color: #00d2ff; margin-bottom: 4px; }
-  h2 { color: #64dfdf; border-bottom: 1px solid #243047; padding-bottom: 4px; margin-top: 24px; }
-  .meta { color: #8fa4c4; font-size: 13px; margin-bottom: 18px; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #F7F8FA; color: #1E293B; margin: 28px; line-height: 1.45; }
+  h1 { color: #0B3D60; margin-bottom: 4px; }
+  h2 { color: #1E4E79; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; margin-top: 24px; }
+  .meta { color: #64748B; font-size: 13px; margin-bottom: 18px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .card { background: #131b2b; border: 1px solid #243047; border-radius: 8px; padding: 12px 14px; }
-  .k { font-size: 11px; color: #8fa4c4; text-transform: uppercase; letter-spacing: 0.8px; }
-  .v { font-size: 18px; font-weight: 700; color: #ffffff; margin-top: 4px; }
-  .pass { color: #00f59b; }
-  .fail { color: #ff4d79; }
+  .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px; }
+  .k { font-size: 11px; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; }
+  .v { font-size: 18px; font-weight: 700; color: #0F172A; margin-top: 4px; }
+  .pass { color: #2E6F40; }
+  .fail { color: #9A3B36; }
   .plots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-  .plots img { width: 100%; border-radius: 8px; border: 1px solid #243047; background: #0e1420; }
+  .plots img { width: 100%; border-radius: 8px; border: 1px solid #E2E8F0; background: #FFFFFF; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-  th, td { border: 1px solid #243047; padding: 8px 10px; text-align: left; }
-  th { background: #162033; color: #64dfdf; }
-  tr:nth-child(even) { background: #101724; }
-  code { background: #162033; padding: 2px 6px; border-radius: 4px; color: #ffd166; word-break: break-all; }
+  th, td { border: 1px solid #E2E8F0; padding: 8px 10px; text-align: left; }
+  th { background: #E8F1F8; color: #1E4E79; }
+  tr:nth-child(even) { background: #F8FAFC; }
+  code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; color: #0B3D60; word-break: break-all; }
 </style>
 </head>
 <body>
@@ -121,19 +121,19 @@ def _render_plots(iq_data: np.ndarray, sample_rate: float) -> tuple[bytes, bytes
 
     # 1. Spectrum PSD
     fig1, ax1 = plt.subplots(figsize=(5.4, 3.2), dpi=140)
-    fig1.patch.set_facecolor("#0e1420")
-    ax1.set_facecolor("#0e1420")
+    fig1.patch.set_facecolor("#FCFDFF")
+    ax1.set_facecolor("#FCFDFF")
     n_fft = min(2048, len(iq))
     win = np.hanning(n_fft)
     spec = np.fft.fftshift(np.fft.fft(iq[:n_fft] * win))
     psd = 20.0 * np.log10(np.abs(spec) + 1e-9)
     freqs = np.fft.fftshift(np.fft.fftfreq(n_fft, d=1.0 / max(sample_rate, 1.0))) / 1e3
-    ax1.plot(freqs, psd, color="#00d2ff", linewidth=1.0)
-    ax1.set_title("Power Spectral Density", color="#e8eef8", fontsize=10)
-    ax1.set_xlabel("Frequency (kHz)", color="#8fa4c4", fontsize=8)
-    ax1.set_ylabel("Magnitude (dB)", color="#8fa4c4", fontsize=8)
-    ax1.tick_params(colors="#8fa4c4", labelsize=8)
-    ax1.grid(alpha=0.2, color="#3a4c6e")
+    ax1.plot(freqs, psd, color="#1E4E79", linewidth=1.0)
+    ax1.set_title("Power Spectral Density", color="#1E293B", fontsize=10)
+    ax1.set_xlabel("Frequency (kHz)", color="#475569", fontsize=8)
+    ax1.set_ylabel("Magnitude (dB)", color="#475569", fontsize=8)
+    ax1.tick_params(colors="#475569", labelsize=8)
+    ax1.grid(alpha=0.25, color="#CBD5E1")
     buf1 = io.BytesIO()
     fig1.tight_layout()
     fig1.savefig(buf1, format="png")
@@ -141,19 +141,19 @@ def _render_plots(iq_data: np.ndarray, sample_rate: float) -> tuple[bytes, bytes
 
     # 2. Constellation scatter
     fig2, ax2 = plt.subplots(figsize=(5.4, 3.2), dpi=140)
-    fig2.patch.set_facecolor("#0e1420")
-    ax2.set_facecolor("#0e1420")
+    fig2.patch.set_facecolor("#FCFDFF")
+    ax2.set_facecolor("#FCFDFF")
     pts = iq[:2048]
     pwr = np.sqrt(np.mean(np.abs(pts) ** 2)) + 1e-9
     pts = pts / pwr
-    ax2.scatter(np.real(pts), np.imag(pts), s=6, alpha=0.55, color="#00f59b")
-    ax2.axhline(0, color="#3a4c6e", linewidth=0.7)
-    ax2.axvline(0, color="#3a4c6e", linewidth=0.7)
-    ax2.set_title("Normalized I/Q Constellation", color="#e8eef8", fontsize=10)
-    ax2.set_xlabel("In-Phase (I)", color="#8fa4c4", fontsize=8)
-    ax2.set_ylabel("Quadrature (Q)", color="#8fa4c4", fontsize=8)
-    ax2.tick_params(colors="#8fa4c4", labelsize=8)
-    ax2.grid(alpha=0.2, color="#3a4c6e")
+    ax2.scatter(np.real(pts), np.imag(pts), s=6, alpha=0.55, color="#2E6F40")
+    ax2.axhline(0, color="#CBD5E1", linewidth=0.7)
+    ax2.axvline(0, color="#CBD5E1", linewidth=0.7)
+    ax2.set_title("Normalized I/Q Constellation", color="#1E293B", fontsize=10)
+    ax2.set_xlabel("In-Phase (I)", color="#475569", fontsize=8)
+    ax2.set_ylabel("Quadrature (Q)", color="#475569", fontsize=8)
+    ax2.tick_params(colors="#475569", labelsize=8)
+    ax2.grid(alpha=0.25, color="#CBD5E1")
     buf2 = io.BytesIO()
     fig2.tight_layout()
     fig2.savefig(buf2, format="png")
@@ -199,16 +199,20 @@ def _extract_report_context(iq_data: np.ndarray, sample_rate: float, pipeline_re
         c_mod = str(c.get("modulation", "UNKNOWN"))
         c_sr = float(c.get("symbol_rate", 0.0) or 0.0)
         c_sc = float(c.get("score", 0.0) or 0.0)
-        if idx == 1 or pid == best_id:
+        if pid == best_id or (not best_id and idx == 1):
             reason = f"ACCEPTED — Highest ranked beam ({'CRC-16 verified' if crc_passed else 'best likelihood'})."
         else:
-            reasons = []
-            if c_mod != chosen_mod:
-                reasons.append(f"modulation mismatch vs {chosen_mod}")
-            if chosen_baud > 0 and abs(c_sr - chosen_baud) / chosen_baud > 0.05:
-                reasons.append(f"baud deviation ({c_sr:.1f} vs {chosen_baud:.1f} Hz)")
-            reasons.append(f"lower beam score ({c_sc:.4f} < {top_score:.4f})")
-            reason = "REJECTED — " + "; ".join(reasons)
+            explicit = c.get("rejection_reason") or c.get("reason")
+            if explicit:
+                reason = "REJECTED — " + str(explicit)
+            else:
+                reasons = []
+                if c_mod != chosen_mod:
+                    reasons.append(f"modulation mismatch vs {chosen_mod}")
+                if chosen_baud > 0 and abs(c_sr - chosen_baud) / chosen_baud > 0.05:
+                    reasons.append(f"baud deviation ({c_sr:.1f} vs {chosen_baud:.1f} Hz)")
+                reasons.append(f"lower beam score ({c_sc:.4f} < {top_score:.4f})")
+                reason = "REJECTED — " + "; ".join(reasons)
         cand_rows.append({
             "rank": idx,
             "pipeline_id": pid,
@@ -232,13 +236,16 @@ def _extract_report_context(iq_data: np.ndarray, sample_rate: float, pipeline_re
             "detail": f"Detected by BitstreamStructureModel",
         })
     if not structure_rows:
-        n_bits = int(pay_stage.get("byte_count", 0) or 0) * 8
-        structure_rows = [
-            {"type": "SYNC", "range": "0..32", "length": 32, "confidence": "0.95" if crc_passed else "0.50", "detail": "Frame sync word (0xEB90 / 0x1ACFFC1D)"},
-            {"type": "HEADER", "range": "32..64", "length": 32, "confidence": "0.92" if crc_passed else "0.50", "detail": "Version, sequence & length fields"},
-            {"type": "PAYLOAD", "range": f"64..{max(80, n_bits - 16)}", "length": max(16, n_bits - 80), "confidence": f"{overall_conf:.2f}", "detail": f"Recovered bytes ({pay_stage.get('byte_count', 0)} B)"},
-            {"type": "CRC-16", "range": f"{max(80, n_bits - 16)}..{max(96, n_bits)}", "length": 16, "confidence": "1.00" if crc_passed else "0.00", "detail": "CRC-16-CCITT PASSED" if crc_passed else "CRC-16-CCITT FAILED"},
-        ]
+        # Never invent SYNC/HEADER/CRC boundaries when the detector returned no
+        # regions.  A report without a detected frame is honest; a fabricated
+        # structure is not.
+        structure_rows = [{
+            "type": "NOT DETECTED",
+            "range": "—",
+            "length": 0,
+            "confidence": "0.00",
+            "detail": "No frame regions were detected by the bitstream structure model for this capture.",
+        }]
 
     return {
         "title": pipeline_result.get("source_name") or stem,

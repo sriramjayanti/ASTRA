@@ -181,6 +181,7 @@ class BurstTriageWorker(QThread):
             src = item["source"]
             snr_db = float(item["snr_db"])
 
+            res: Any = None
             try:
                 res = run_full_pipeline(
                     iq_data=samples,
@@ -204,6 +205,17 @@ class BurstTriageWorker(QThread):
                 mod, conf, baud, cfo, evm, cands = "UNKNOWN", 0.0, 0.0, 0.0, 0.0, []
 
             latency_s = time.monotonic() - t0
+            payload_text = ""
+            payload_hex = ""
+            crc_valid = False
+            frame_regions = []
+            if isinstance(res, dict):
+                st = res.get("stages", {}) or {}
+                pay = st.get("payload", {}) or {}
+                payload_text = str(pay.get("ascii_preview", "") or "")
+                payload_hex = str(pay.get("hex_preview", "") or "")
+                crc_valid = bool((st.get("validation", {}) or {}).get("crc_valid", False))
+                frame_regions = list((st.get("bitstream_transformer", {}) or {}).get("regions", []) or [])
             self.burst_triaged.emit({
                 "burst_id": bid,
                 "source": src,
@@ -218,6 +230,12 @@ class BurstTriageWorker(QThread):
                 "top_candidates": cands,
                 "latency_s": latency_s,
                 "status": "Done" if latency_s <= 10.0 else "Slow",
+                "payload_text": payload_text,
+                "payload_hex": payload_hex,
+                "crc_passed": crc_valid,
+                "crc_valid": crc_valid,
+                "frame_regions": frame_regions,
+                "pipeline_result": res,
             })
 
 

@@ -7,10 +7,16 @@ R4 Live Demo Script (MC-3):
 """
 
 from pathlib import Path
+import os
 import sys
 import tempfile
 import numpy as np
 from fastapi.testclient import TestClient
+
+# Demo-only fallback when .env is absent; real deployments use .env.
+os.environ.setdefault("ASTRA_JWT_SECRET", "demo-only-jwt-secret-not-for-production-0123456789")
+os.environ.setdefault("ASTRA_ANALYST_PASSWORD", "Analyst!2026")
+os.environ.setdefault("ASTRA_ADMIN_PASSWORD", "Admin!2026")
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:

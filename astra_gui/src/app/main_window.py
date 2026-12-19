@@ -110,7 +110,7 @@ class ASTRAMainWindow(QMainWindow):
             self._nav_buttons.append(btn)
         h_lay.addWidget(self._nav_container, 1)
 
-        self.role_pill = QPushButton("Role: Analyst")
+        self.role_pill = QPushButton("Role: Not signed in")
         self.role_pill.setStyleSheet(get_semantic_badge_style("neutral"))
         self.role_pill.clicked.connect(lambda: self.show_phase2_screen(3))
         h_lay.addWidget(self.role_pill)
@@ -233,6 +233,8 @@ class ASTRAMainWindow(QMainWindow):
         self.r1_tab.burst_selected_for_report.connect(self.r3_tab.load_burst_result)
         self.r3_tab.audit_event.connect(self.r4_tab.record_audit)
         self.r4_tab.role_changed.connect(self._on_role_changed)
+        # Start signed out: R4 login unlocks capture/report operations.
+        self._on_role_changed("", "")
 
     def show_phase2_screen(self, index: int) -> None:
         self.main_stack.setCurrentIndex(index)
@@ -247,6 +249,13 @@ class ASTRAMainWindow(QMainWindow):
 
     def _on_role_changed(self, user: str, role: str) -> None:
         from ..core.rbac import ROLE_LABELS, has_role_permission
+        if not role:
+            self.role_pill.setText("Role: Not signed in")
+            self.role_pill.setStyleSheet(get_semantic_badge_style("neutral"))
+            self.r1_tab.btn_live_cap.setEnabled(False)
+            self.r3_tab.btn_batch.setEnabled(False)
+            self.r3_tab.set_access("")
+            return
         label = ROLE_LABELS.get(role, role.title())
         self.role_pill.setText(f"{label} ({user})")
         self.role_pill.setStyleSheet(get_semantic_badge_style("pass" if role == "admin" else ("warn" if role == "student" else "neutral")))
@@ -254,6 +263,7 @@ class ASTRAMainWindow(QMainWindow):
         can_rep, level_rep = has_role_permission(role, "generate_reports")
         self.r1_tab.btn_live_cap.setEnabled(can_cap)
         self.r3_tab.btn_batch.setEnabled(can_rep and level_rep != "sample")
+        self.r3_tab.set_access(role)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

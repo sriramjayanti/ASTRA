@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -35,7 +36,7 @@ from .responsive_helpers import ResponsivePair, make_badge, make_card, make_scro
 
 
 class Batch50Worker(QThread):
-    """Processes up to 50 capture files in a background thread without freezing UI."""
+    """Processes up to 50 capture files in the background using the R3 batch backend."""
 
     row_ready = Signal(dict)
     finished_batch = Signal(int)
@@ -45,54 +46,40 @@ class Batch50Worker(QThread):
         super().__init__()
         self.files = files[:50]
         self._stopped = False
+        self.summary: Dict[str, Any] = {}
 
     def stop(self) -> None:
         self._stopped = True
 
     def run(self) -> None:
         try:
-            from astra_cli.analyze import load_iq_file, run_full_pipeline
+            from phase2.reporting import run_batch_folder
 
-            count = 0
-            for fpath in self.files:
-                if self._stopped:
-                    break
-                try:
-                    iq, fs = load_iq_file(fpath)
-                    res = run_full_pipeline(
-                        iq_data=iq[: min(len(iq), 32768)],
-                        sample_rate=float(fs),
-                        source_name=fpath.name,
-                        top_k=3,
-                        device="auto",
-                        fast_triage=True,
-                    )
-                    stages = res.get("stages", {})
-                    mod = str(stages.get("modulation", {}).get("predicted_class", "UNKNOWN"))
-                    baud = float(stages.get("symbol_rate", {}).get("estimated_baud", 0.0))
-                    val = stages.get("validation", {})
-                    crc_ok = bool(val.get("crc_valid", False) or val.get("passed", False))
-                    pwr = float(res.get("power_dbfs", -20.0))
-                    self.row_ready.emit({
-                        "filename": fpath.name,
-                        "modulation": mod,
-                        "symbol_rate": f"{baud:,.0f} baud" if baud > 0 else "—",
-                        "snr": f"{max(0.0, pwr + 20.0):.1f} dB",
-                        "crc": "Pass" if crc_ok else "Fail",
-                    })
-                except Exception as exc:
-                    self.row_ready.emit({
-                        "filename": fpath.name,
-                        "modulation": "ERROR",
-                        "symbol_rate": "—",
-                        "snr": "—",
-                        "crc": f"Err: {str(exc)[:24]}",
-                    })
-                count += 1
-            self.finished_batch.emit(count)
+            if not self.files:
+                self.failed.emit("No capture files selected")
+                return
+            folder = self.files[0].parent
+            root = Path(__file__).resolve().parents[3]
+            out_dir = root / "docs" / "exports" / f"batch_50_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+            self.summary = run_batch_folder(
+                folder,
+                out_dir,
+                limit=50,
+                fast_triage=True,
+                export_reports=False,
+                export_sigmf_files=True,
+            )
+            for row in self.summary.get("rows", []):
+                self.row_ready.emit({
+                    "filename": str(row.get("filename", "")),
+                    "modulation": str(row.get("modulation", "UNKNOWN")),
+                    "symbol_rate": f"{float(row.get('symbol_rate_hz', 0.0) or 0.0):,.0f} baud",
+                    "snr": f"{float(row.get('snr_db', 0.0) or 0.0):.1f} dB",
+                    "crc": "Pass" if row.get("crc_passed") else ("Error" if row.get("error") else "Fail"),
+                })
+            self.finished_batch.emit(int(self.summary.get("count", 0)))
         except Exception as exc:
             self.failed.emit(str(exc))
-
 
 class R3AnalystReportsTab(QWidget):
     """R3: Analyst Report, Explainability & Batch-50 screen."""
@@ -102,25 +89,209 @@ class R3AnalystReportsTab(QWidget):
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self._batch_worker: Optional[Batch50Worker] = None
-        self._active_data: Dict[str, Any] = {
-            "burst_id": "B001_sample",
-            "sample_rate": 192000.0,
-            "center_freq": 144800000.0,
-            "modulation": "QPSK",
-            "symbol_rate": 10000.0,
-            "cfo_hz": 142.0,
-            "snr_db": 15.4,
-            "evm_percent": 6.4,
-            "crc_passed": True,
-            "payload_text": "HELLO",
-            "top_candidates": [
-                {"class": "QPSK", "probability": 0.94, "reason": "CRC-16 passed & sync correlation 0.98"},
-                {"class": "8PSK", "probability": 0.41, "reason": "CRC-16 failed after Viterbi decoding"},
-                {"class": "BPSK", "probability": 0.22, "reason": "Harmonic / phase-order mismatch"},
-            ],
-        }
+        self._active_data: Dict[str, Any] = {}
+        self._access_role = ""
         self._build_ui()
         self._render_active_plots()
+        self._update_reasoning_text()
+        self._update_frame_segments()
+
+    def set_access(self, role: str) -> None:
+        """R4 gate: only an authenticated analyst/admin may view or export data."""
+        self._access_role = str(role or "")
+        allowed = self._access_role in ("analyst", "admin")
+        self.btn_export_html.setEnabled(allowed)
+        self.btn_export_sigmf.setEnabled(allowed)
+        self.btn_batch.setEnabled(allowed)
+        if allowed:
+            if not self._active_data:
+                self._load_verified_default()
+                self._render_active_plots()
+                self._update_reasoning_text()
+                self._update_frame_segments()
+        else:
+            self._active_data = {}
+            self.active_lbl.setText("Active Capture: sign in as analyst/admin via R4 to view captures and payloads")
+            self._render_active_plots()
+            self._update_reasoning_text()
+            self._update_frame_segments()
+
+    def _load_verified_default(self) -> None:
+        """Loads an actual, already-verified analysed capture (no synthetic preview).
+
+        If the R2 evidence file is unavailable the screen stays empty and the
+        user must analyse/select a capture; it never fabricates a signal.
+        """
+        try:
+            root = Path(__file__).resolve().parents[3]
+            ev_path = root / "outputs" / "mentor_demo" / "r2_evidence" / "success_capture.json"
+            if not ev_path.is_file():
+                return
+            ev = json.loads(ev_path.read_text(encoding="utf-8"))
+            iq = np.load(root / ev["blind_input_npy"]).astype(np.complex64)
+            candidates = list(ev.get("candidate_evidence") or [])
+            winner = next((c for c in candidates if c.get("selected") or c.get("is_winner")), None)
+            if winner is None:
+                return
+            mod = str(winner.get("modulation", "UNKNOWN"))
+            baud = float(winner.get("symbol_rate_hz", 0.0) or 0.0)
+            payload_hex = str(winner.get("payload_hex", "") or "")
+            try:
+                payload_text = bytes.fromhex(payload_hex).decode("utf-8", errors="replace")
+            except Exception:
+                payload_text = str(winner.get("payload_ascii", ""))
+            fs = 192000.0
+            # Blind CFO/EVM estimate from the real synchronization stage, and a
+            # spectral SNR estimate; no reference values are used in these fields.
+            cfo = 0.0
+            evm = float(winner.get("evm_percent", 0.0) or 0.0)
+            try:
+                from astra_synchronization.src.inference import SynchronizationEngine
+                sres = SynchronizationEngine().synchronize(
+                    iq, {"modulation": mod, "symbol_rate_hz": baud, "sample_rate_hz": fs})
+                cfo = float(getattr(sres, "estimated_cfo_hz", 0.0) or 0.0)
+                evm = float((getattr(sres, "lock_metrics", {}) or {}).get("evm_percent", evm) or evm)
+            except Exception:
+                pass
+            snr = 0.0
+            try:
+                from phase2.investigation.engine import SignalInvestigationEngine
+                snr = float(SignalInvestigationEngine().estimate_spectral_metrics(iq, fs).get("snr_db", 0.0))
+            except Exception:
+                pass
+            offset = int(winner.get("sync_offset_bits", -1) or -1)
+            if offset < 0:
+                offset = 0
+            payload_bits = len(payload_hex) * 4
+            regions = [
+                {"type": "SYNC", "start": offset, "end": offset + 32, "confidence": 0.99,
+                 "detail": "Recovered sync word 0x1ACFFC1D (Hamming score within tolerance)"},
+                {"type": "HEADER", "start": offset + 32, "end": offset + 40, "confidence": 0.95,
+                 "detail": "LEN field (payload length)"},
+                {"type": "PAYLOAD", "start": offset + 40, "end": offset + 40 + payload_bits, "confidence": 1.0,
+                 "detail": f"Recovered {len(payload_hex)//2} bytes from demodulated bits"},
+                {"type": "CRC-16", "start": offset + 40 + payload_bits, "end": offset + 56 + payload_bits,
+                 "confidence": 1.0 if winner.get("crc_passed") else 0.0,
+                 "detail": f"CRC-16-CCITT {winner.get('crc_received', '')} / {winner.get('crc_computed', '')}"},
+            ]
+            fusion_top = []
+            for i, m in enumerate((ev.get("predictions", {}).get("fusion", {}).get("top_k") or [])[:5]):
+                fusion_top.append({"class": m.get("class", "UNKNOWN"), "probability": float(m.get("probability", 0.0)),
+                                   "reason": "Fusion candidate; CRC-selected winner" if m.get("class") == mod else "Lower fusion probability / no CRC-valid frame selected"})
+            mod_probs = {m["modulation"]: m["probability"] for m in (ev.get("candidate_generation", {}).get("modulation_candidates") or [])}
+            ui_cands = []
+            for c in candidates:
+                ui_cands.append({
+                    "class": c.get("modulation", "UNKNOWN"),
+                    "modulation": c.get("modulation", "UNKNOWN"),
+                    "probability": float(mod_probs.get(c.get("modulation"), c.get("sync_score", 0.0) or 0.0)),
+                    "symbol_rate": float(c.get("symbol_rate_hz", 0.0) or 0.0),
+                    "reason": str(c.get("reason", "No CRC-valid frame")),
+                    "selected": bool(c.get("selected") or c.get("is_winner")),
+                })
+            winner_id = f"rank_{winner.get('rank', 0)}_{mod}_{baud:.2f}"
+            pipe_candidates = []
+            for c in candidates:
+                cid = f"rank_{c.get('rank', 0)}_{c.get('modulation', 'UNKNOWN')}_{float(c.get('symbol_rate_hz', 0.0) or 0.0):.2f}"
+                pipe_candidates.append({
+                    "pipeline_id": cid,
+                    "modulation": c.get("modulation", "UNKNOWN"),
+                    "symbol_rate": float(c.get("symbol_rate_hz", 0.0) or 0.0),
+                    "score": float(c.get("sync_score", 0.0) or 0.0),
+                    "reason": str(c.get("reason", "")),
+                })
+            final_status = "VERIFIED" if winner.get("crc_passed") else "PARTIAL"
+            pipeline_result = {
+                "source_name": "cap_0001 (verified R2 success capture)",
+                "final": {"modulation": mod, "symbol_rate_hz": baud,
+                          "overall_confidence": float(ev.get("predictions", {}).get("fusion", {}).get("confidence", 0.0) or 0.0),
+                          "status": final_status},
+                "stages": {
+                    "ingestion": {"snr_est_db": snr},
+                    "modulation": {"predicted": mod,
+                                   "confidence": float(ev.get("predictions", {}).get("fusion", {}).get("confidence", 0.0) or 0.0),
+                                   "top_k": fusion_top},
+                    "symbol_rate": {"estimated_hz": baud},
+                    "synchronization": {"cfo_hz": cfo, "evm_percent": evm},
+                    "validation": {"passed": bool(winner.get("crc_passed")), "crc_valid": bool(winner.get("crc_passed"))},
+                    "pipeline_scorer": {"best_pipeline_id": winner_id, "candidates": pipe_candidates},
+                    "bitstream_transformer": {"regions": regions},
+                    "payload": {"ascii_preview": payload_text, "hex_preview": payload_hex,
+                                "byte_count": len(payload_hex) // 2},
+                },
+            }
+            self._active_data = {
+                "burst_id": "cap_0001 (verified R2 success capture)",
+                "source": "R2 verified success capture",
+                "samples": iq,
+                "sample_rate": fs,
+                "center_freq": None,
+                "modulation": mod,
+                "symbol_rate": baud,
+                "cfo_hz": cfo,
+                "snr_db": snr,
+                "evm_percent": evm,
+                "crc_passed": bool(winner.get("crc_passed")),
+                "crc_valid": bool(winner.get("crc_passed")),
+                "payload_text": payload_text,
+                "payload_hex": payload_hex,
+                "top_candidates": ui_cands,
+                "frame_regions": regions,
+                "frame_segments": {
+                    "SYNC": "0x1ACFFC1D · 32 b",
+                    "HEADER / LEN": f"LEN={len(payload_hex)//2} · 8 b",
+                    "PAYLOAD": f'"{payload_text}" · {len(payload_hex)//2} B',
+                    "CRC-16": f"{winner.get('crc_received', '')} · {'OK' if winner.get('crc_passed') else 'FAIL'}",
+                },
+                "pipeline_result": pipeline_result,
+            }
+            self.active_lbl.setText("Active Capture: cap_0001 (verified R2 success capture)")
+        except Exception:
+            self._active_data = {}
+
+    def _build_pipeline_result_from_active(self) -> Dict[str, Any]:
+        if isinstance(self._active_data.get("pipeline_result"), dict):
+            return self._active_data["pipeline_result"]
+        d = self._active_data
+        mod = str(d.get("modulation", "UNKNOWN"))
+        baud = float(d.get("symbol_rate", 0.0) or 0.0)
+        cands = []
+        for i, c in enumerate(d.get("top_candidates") or [], start=1):
+            cands.append({
+                "pipeline_id": f"ui_cand_{i}_{c.get('class', c.get('modulation', 'UNKNOWN'))}",
+                "modulation": c.get("class", c.get("modulation", "UNKNOWN")),
+                "symbol_rate": float(c.get("symbol_rate", baud) or baud),
+                "score": float(c.get("probability", 0.0) or 0.0),
+                "reason": str(c.get("reason", "")),
+            })
+        payload_hex = str(d.get("payload_hex", "") or "")
+        regions = list(d.get("frame_regions") or [])
+        return {
+            "source_name": str(d.get("burst_id", "capture")),
+            "center_frequency_hz": float(d.get("center_freq") or 0.0),
+            "final": {"modulation": mod, "symbol_rate_hz": baud,
+                      "overall_confidence": float(d.get("confidence", 0.0) or 0.0),
+                      "status": "VERIFIED" if d.get("crc_passed") else "ESTIMATED"},
+            "stages": {
+                "ingestion": {"snr_est_db": float(d.get("snr_db", 0.0) or 0.0)},
+                "modulation": {"predicted": mod, "confidence": float(d.get("confidence", 0.0) or 0.0),
+                               "top_k": [{"class": c.get("class", c.get("modulation", "UNKNOWN")), "probability": float(c.get("probability", 0.0) or 0.0)} for c in (d.get("top_candidates") or [])]},
+                "symbol_rate": {"estimated_hz": baud},
+                "synchronization": {"cfo_hz": float(d.get("cfo_hz", 0.0) or 0.0), "evm_percent": float(d.get("evm_percent", 0.0) or 0.0)},
+                "validation": {"passed": bool(d.get("crc_passed")), "crc_valid": bool(d.get("crc_passed"))},
+                "pipeline_scorer": {"best_pipeline_id": cands[0]["pipeline_id"] if cands else "", "candidates": cands},
+                "bitstream_transformer": {"regions": regions},
+                "payload": {"ascii_preview": str(d.get("payload_text", "")), "hex_preview": payload_hex,
+                            "byte_count": len(payload_hex) // 2},
+            },
+        }
+
+    def _update_frame_segments(self) -> None:
+        vals = self._active_data.get("frame_segments") or {}
+        for key, label in getattr(self, "_seg_labels", {}).items():
+            label.setText(str(vals.get(key, "—")))
+        self.crc_badge.setText("CRC-16 Pass" if self._active_data.get("crc_passed") else "CRC-16 Not Verified")
+        self.crc_badge.setStyleSheet(make_badge("CRC-16 Pass" if self._active_data.get("crc_passed") else "CRC-16 Not Verified", "pass" if self._active_data.get("crc_passed") else "neutral").styleSheet())
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
@@ -234,10 +405,10 @@ class R3AnalystReportsTab(QWidget):
         seg_row.setSpacing(8)
         self._seg_labels: Dict[str, QLabel] = {}
         segs = [
-            ("SYNC (16b)", "1A CF", "#F1F5F9", "#334155", "#E2E8F0"),
-            ("HEADER (16b)", "04 12", "#FEF7E0", "#8A6116", "#F3E2AE"),
-            ("PAYLOAD (UTF-8)", '"HELLO"', "#E6F4EA", "#2E6F40", "#C5E2CE"),
-            ("CRC (16b)", "9F3A · OK", "#F1F5F9", "#334155", "#E2E8F0"),
+            ("SYNC", "—", "#F1F5F9", "#334155", "#E2E8F0"),
+            ("HEADER / LEN", "—", "#FEF7E0", "#8A6116", "#F3E2AE"),
+            ("PAYLOAD", "—", "#E6F4EA", "#2E6F40", "#C5E2CE"),
+            ("CRC-16", "—", "#F1F5F9", "#334155", "#E2E8F0"),
         ]
         for s_title, s_val, bg, fg, brd in segs:
             box = QFrame()
@@ -289,19 +460,29 @@ class R3AnalystReportsTab(QWidget):
         self._update_reasoning_text()
 
     def load_burst_result(self, res: Dict[str, Any]) -> None:
+        if self._access_role not in ("analyst", "admin"):
+            return
         self._active_data = dict(res)
         self.active_lbl.setText(f"Active Capture: {res.get('burst_id', 'Capture')}")
         self._render_active_plots()
         self._update_reasoning_text()
+        self._update_frame_segments()
 
     def _render_active_plots(self) -> None:
         samples = self._active_data.get("samples")
         fs = float(self._active_data.get("sample_rate", 192000.0))
         if samples is None or len(samples) < 64:
-            # Clean synthetic QPSK preview if no burst selected yet
-            n = 2048
-            syms = (np.random.choice([-1, 1], n) + 1j * np.random.choice([-1, 1], n)) / np.sqrt(2.0)
-            samples = (syms + 0.08 * (np.random.randn(n) + 1j * np.random.randn(n))).astype(np.complex64)
+            # No fabricated preview: clear the plots and wait for a real capture.
+            for curve in (getattr(self, "time_curve_i", None), getattr(self, "time_curve_env", None), getattr(self, "psd_curve", None)):
+                if curve is not None:
+                    curve.setData([], [])
+            if hasattr(self, "const_scatter"):
+                self.const_scatter.setData([], [])
+            self.active_lbl.setText("Active Capture: none — select a real capture/burst in R1")
+            self.time_badge.setText("No capture selected")
+            self.psd_badge.setText("No capture selected")
+            self.const_badge.setText("—")
+            return
 
         # 1. Time-Domain Waveform
         n_disp = min(1024, len(samples))
@@ -358,13 +539,19 @@ class R3AnalystReportsTab(QWidget):
         mod = self._active_data.get("modulation", "UNKNOWN")
         baud = float(self._active_data.get("symbol_rate", 0.0))
         cands = self._active_data.get("top_candidates", [])
+        if not cands:
+            self.reasoning_lbl.setText("No candidate evidence yet. Analyse a capture in R1 or load the verified capture.")
+            return
         lines = [f"<b>Accepted:</b> {mod} @ {baud:,.0f} baud"]
-        for c in cands[1:4]:
-            cls_n = c.get("class", "UNKNOWN")
-            prob = float(c.get("probability", 0.0))
+        for c in cands:
+            if c.get("selected") or c.get("is_winner"):
+                continue
+            cls_n = c.get("class", c.get("modulation", "UNKNOWN"))
+            prob = float(c.get("probability", c.get("sync_score", 0.0)) or 0.0)
+            cbaud = c.get("symbol_rate", c.get("symbol_rate_hz", ""))
             reason = c.get("reason", "Lower fusion score / CRC or sync mismatch")
-            lines.append(f"<b>Rejected:</b> {cls_n} (p={prob:.2f}) — {reason}")
-        self.reasoning_lbl.setText("<br>".join(lines))
+            lines.append(f"<b>Rejected:</b> {cls_n} @ {float(cbaud):,.1f} Bd (score={prob:.2f}) — {reason}" if cbaud != "" else f"<b>Rejected:</b> {cls_n} (score={prob:.2f}) — {reason}")
+        self.reasoning_lbl.setText("<br>".join(lines[:8]))
 
     def _grab_plot_b64(self, plot_widget: pg.PlotWidget) -> str:
         pix = plot_widget.grab()
@@ -374,106 +561,96 @@ class R3AnalystReportsTab(QWidget):
         return base64.b64encode(bytes(buf.data())).decode("ascii")
 
     def _export_report(self) -> None:
+        if self._access_role not in ("analyst", "admin"):
+            self._show_report_error("Sign in as analyst/admin via R4 before exporting reports or payloads.")
+            return
+        if self._active_data.get("samples") is None:
+            self._show_report_error("No real capture is active. Select a burst in R1 or load the verified capture first.")
+            return
         fpath, _ = QFileDialog.getSaveFileName(
             self,
             "Export Analyst Report",
-            f"ASTRA_Report_{self._active_data.get('burst_id', 'capture')}.html",
+            f"ASTRA_Report_{self._active_data.get('burst_id', 'capture').split()[0]}.html",
             "HTML Report (*.html);;PDF Report (*.pdf)",
         )
         if not fpath:
             return
-        psd_b64 = self._grab_plot_b64(self.psd_plot)
-        const_b64 = self._grab_plot_b64(self.const_plot)
-        d = self._active_data
-        html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>ASTRA Report</title>
-<style>body{{font-family:sans-serif;background:#F7F8FA;color:#1E293B;padding:24px;max-width:860px;margin:auto}}
-.card{{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;margin-bottom:14px}}
-img{{max-width:100%;border:1px solid #E2E8F0;border-radius:8px}}</style></head>
-<body><h1>ASTRA Analyst Report — {d.get('burst_id')}</h1>
-<div class="card"><h3>Chosen Parameters</h3>
-<p><b>Modulation:</b> {d.get('modulation')} | <b>Symbol Rate:</b> {d.get('symbol_rate')} baud |
-<b>CFO:</b> {d.get('cfo_hz')} Hz | <b>SNR:</b> {d.get('snr_db')} dB</p></div>
-<div class="card"><h3>Decision &amp; Rejection Reasoning</h3><p>{self.reasoning_lbl.text()}</p></div>
-<div class="card"><h3>Spectrum (Welch PSD)</h3><img src="data:image/png;base64,{psd_b64}"></div>
-<div class="card"><h3>Constellation (I/Q)</h3><img src="data:image/png;base64,{const_b64}"></div>
-</body></html>"""
         out = Path(fpath)
-        if out.suffix.lower() == ".pdf":
-            printer = QPrinter(QPrinter.HighResolution)
-            printer.setOutputFormat(QPrinter.PdfFormat)
-            printer.setOutputFileName(str(out))
-            doc = QTextDocument()
-            doc.setHtml(html)
-            doc.print_(printer)
-        else:
-            out.write_text(html, encoding="utf-8")
+        try:
+            from phase2.reporting import export_analyst_report
 
-        self.export_banner.setText(f"Exported report: {out.name}")
-        self.export_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")
+            pr = self._build_pipeline_result_from_active()
+            rep = export_analyst_report(
+                np.asarray(self._active_data["samples"], dtype=np.complex64),
+                float(self._active_data.get("sample_rate", 192000.0)),
+                pr,
+                out.parent,
+                out.stem,
+                formats=("html", "pdf"),
+            )
+            self.export_banner.setText(
+                f"Exported real analyst report: {Path(rep['html']).name} + {Path(rep['pdf']).name} "
+                "(spectrum, constellation, chosen parameters, rejection reasons, payload & frame structure)."
+            )
+            self.export_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")
+            self.export_banner.setVisible(True)
+            self.audit_event.emit("Exported analyst report", Path(rep["html"]).name)
+        except Exception as exc:
+            self._show_report_error(f"Report export failed: {type(exc).__name__}: {exc}")
+
+    def _show_report_error(self, message: str) -> None:
+        self.export_banner.setText(message)
+        self.export_banner.setStyleSheet("background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB; border-radius: 7px; padding: 8px;")
         self.export_banner.setVisible(True)
-        self.audit_event.emit("Exported analyst report", out.name)
 
     def _export_sigmf(self) -> None:
+        if self._access_role not in ("analyst", "admin"):
+            self._show_report_error("Sign in as analyst/admin via R4 before exporting SigMF captures.")
+            return
+        if self._active_data.get("samples") is None:
+            self._show_report_error("No real capture is active; nothing to export as SigMF.")
+            return
         fpath, _ = QFileDialog.getSaveFileName(
             self,
             "Export SigMF Metadata",
-            f"{self._active_data.get('burst_id', 'capture')}.sigmf-meta",
+            f"{self._active_data.get('burst_id', 'capture').split()[0]}.sigmf-meta",
             "SigMF Metadata (*.sigmf-meta)",
         )
         if not fpath:
             return
-        d = self._active_data
-        meta = {
-            "global": {
-                "core:datatype": "cf32_le",
-                "core:sample_rate": float(d.get("sample_rate", 192000.0)),
-                "core:version": "1.0.0",
-                "core:description": f"ASTRA Phase-2 Analyst Export — {d.get('burst_id')}",
-            },
-            "captures": [{"core:sample_start": 0, "core:frequency": float(d.get("center_freq", 0.0))}],
-            "annotations": [{
-                "core:sample_start": 0,
-                "core:sample_count": int(len(d["samples"])) if d.get("samples") is not None else 2048,
-                "astra:modulation": d.get("modulation"),
-                "astra:symbol_rate_baud": d.get("symbol_rate"),
-                "astra:cfo_hz": d.get("cfo_hz"),
-                "astra:snr_db": d.get("snr_db"),
-            }],
-        }
         out = Path(fpath)
-        if d.get("samples") is not None and len(d["samples"]) > 0:
-            try:
-                from phase2.reporting.sigmf_export import export_sigmf
+        try:
+            from phase2.reporting import export_sigmf
+            from phase2.reporting.sigmf_export import load_sigmf
 
-                res_pkg = {
-                    "final": {"modulation": d.get("modulation"), "symbol_rate_hz": d.get("symbol_rate")},
-                    "stages": {
-                        "synchronization": {"cfo_hz": d.get("cfo_hz", 0.0)},
-                        "validation": {"passed": bool(d.get("crc_valid", False))},
-                    },
-                }
-                exported = export_sigmf(
-                    iq_data=d["samples"],
-                    sample_rate=float(d.get("sample_rate", 192000.0)),
-                    pipeline_result=res_pkg,
-                    out_dir=out.parent,
-                    stem=out.stem,
-                )
-                out = Path(exported["meta_path"])
-                self.export_banner.setText(f"Saved SigMF v1.2 pair: {out.name} + .sigmf-data")
-                self.export_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")
-                self.export_banner.setVisible(True)
-                self.audit_event.emit("Exported SigMF v1.2 pair", out.name)
-                return
-            except Exception:
-                pass
-        out.write_text(json.dumps(meta, indent=2), encoding="utf-8")
-        self.export_banner.setText(f"Saved SigMF metadata: {out.name}")
-        self.export_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")
-        self.export_banner.setVisible(True)
-        self.audit_event.emit("Exported SigMF metadata", out.name)
+            pr = self._build_pipeline_result_from_active()
+            exported = export_sigmf(
+                iq_data=np.asarray(self._active_data["samples"], dtype=np.complex64),
+                sample_rate=float(self._active_data.get("sample_rate", 192000.0)),
+                pipeline_result=pr,
+                out_dir=out.parent,
+                stem=out.stem,
+                author="ASTRA Analyst",
+            )
+            meta_path = Path(exported["sigmf_meta"])
+            data_path = Path(exported["sigmf_data"])
+            # Round-trip reopen with the SigMF loader before declaring success.
+            loaded_iq, loaded_fs, meta = load_sigmf(meta_path)
+            self.export_banner.setText(
+                f"Saved SigMF v1.2 pair: {meta_path.name} + {data_path.name}; "
+                f"reopened {len(loaded_iq)} samples @ {loaded_fs:.0f} Hz "
+                f"({meta['global']['astra:recovery']['modulation']}, CRC={meta['global']['astra:recovery']['crc_passed']})."
+            )
+            self.export_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")
+            self.export_banner.setVisible(True)
+            self.audit_event.emit("Exported SigMF v1.2 pair", meta_path.name)
+        except Exception as exc:
+            self._show_report_error(f"SigMF export failed: {type(exc).__name__}: {exc}")
 
     def _on_run_batch50(self) -> None:
+        if self._access_role not in ("analyst", "admin"):
+            self.batch_status_lbl.setText("403 Forbidden: sign in as analyst/admin via R4 before running Batch-50.")
+            return
         folder = QFileDialog.getExistingDirectory(self, "Select Folder of Captures (Batch-50)")
         if not folder:
             return
@@ -489,7 +666,12 @@ img{{max-width:100%;border:1px solid #E2E8F0;border-radius:8px}}</style></head>
         self._batch_worker = Batch50Worker(files)
         self._batch_worker.row_ready.connect(self._on_batch_row)
         self._batch_worker.finished_batch.connect(self._on_batch_done)
+        self._batch_worker.failed.connect(self._on_batch_failed)
         self._batch_worker.start()
+
+    def _on_batch_failed(self, message: str) -> None:
+        self.btn_batch.setEnabled(True)
+        self.batch_status_lbl.setText(f"Batch failed: {message}")
 
     def _on_batch_row(self, row_data: Dict[str, str]) -> None:
         r = self.batch_table.rowCount()
@@ -502,7 +684,12 @@ img{{max-width:100%;border:1px solid #E2E8F0;border-radius:8px}}</style></head>
 
     def _on_batch_done(self, count: int) -> None:
         self.btn_batch.setEnabled(True)
-        self.batch_status_lbl.setText(f"Batch complete: {count} / {count} captures processed.")
+        summary = getattr(self._batch_worker, "summary", {}) or {}
+        self.batch_status_lbl.setText(
+            f"Batch complete: {count} / {count} captures processed; "
+            f"CRC pass {summary.get('crc_pass_count', 0)}/{count}. Summary: "
+            f"{summary.get('csv_path', '')} | {summary.get('json_path', '')} | {summary.get('html_path', '')}"
+        )
         self.audit_event.emit("Executed Batch-50 run", f"{count} captures")
 
     def shutdown_workers(self) -> None:

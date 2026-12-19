@@ -45,6 +45,7 @@ def export_sigmf(
     mod = str(final.get("modulation") or stages.get("modulation", {}).get("predicted", "UNKNOWN"))
     baud = float(final.get("symbol_rate_hz") or stages.get("symbol_rate", {}).get("estimated_hz", 0.0) or 0.0)
     cfo_hz = float(sync_info.get("cfo_hz", 0.0) or 0.0)
+    center_freq_hz = float(pipeline_result.get("center_frequency_hz", 0.0) or 0.0)
     crc_passed = bool(val_info.get("passed", False))
 
     annotations: List[Dict[str, Any]] = [
@@ -101,7 +102,9 @@ def export_sigmf(
             {
                 "core:sample_start": 0,
                 "core:datetime": datetime.now(timezone.utc).isoformat(),
-                "core:frequency": float(cfo_hz),
+                # SigMF core:frequency is the RF center; 0 means baseband/unknown.
+                "core:frequency": center_freq_hz,
+                "astra:center_frequency_hz": center_freq_hz,
             }
         ],
         "annotations": annotations,

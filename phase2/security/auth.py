@@ -42,9 +42,9 @@ def _get_jwt_secret() -> str:
     load_env_file()
     sec = os.environ.get("ASTRA_JWT_SECRET")
     if not sec:
-        # Ephemeral fallback per-process if .env was not provided; never hardcoded
-        sec = secrets.token_urlsafe(32)
-        os.environ["ASTRA_JWT_SECRET"] = sec
+        raise RuntimeError(
+            "ASTRA_JWT_SECRET is not configured. Copy .env.example to .env and set a strong secret."
+        )
     return sec
 
 
@@ -64,19 +64,29 @@ class UserRecord:
     username: str
     role: str
     password_hash: str
+    active: bool = True
 
     def to_public_dict(self) -> Dict[str, str]:
-        return {"username": self.username, "role": self.role}
+        return {"username": self.username, "role": self.role, "active": bool(self.active)}
 
 
 class UserStore:
-    """In-memory bcrypt-hashed user store seeded from .env."""
+    """In-memory bcrypt-hashed user store seeded from .env.
+
+    Passwords and the JWT secret are configuration, never code constants.
+    Copy .env.example to .env and set strong values before running R4.
+    """
 
     def __init__(self) -> None:
         load_env_file()
         self._users: Dict[str, UserRecord] = {}
-        analyst_pw = os.environ.get("ASTRA_ANALYST_PASSWORD") or "Analyst!2026"
-        admin_pw = os.environ.get("ASTRA_ADMIN_PASSWORD") or "Admin!2026"
+        analyst_pw = os.environ.get("ASTRA_ANALYST_PASSWORD")
+        admin_pw = os.environ.get("ASTRA_ADMIN_PASSWORD")
+        if not analyst_pw or not admin_pw:
+            raise RuntimeError(
+                "R4 credentials are not configured. Set ASTRA_ANALYST_PASSWORD and "
+                "ASTRA_ADMIN_PASSWORD in .env (see .env.example)."
+            )
         self.add_user("analyst", analyst_pw, "analyst")
         self.add_user("admin", admin_pw, "admin")
 
@@ -89,11 +99,20 @@ class UserStore:
 
     def authenticate(self, username: str, password: str) -> Optional[UserRecord]:
         rec = self._users.get(username)
-        if rec is None or not verify_password(password, rec.password_hash):
+        if rec is None or not rec.active or not verify_password(password, rec.password_hash):
             return None
         return rec
 
-    def list_users(self) -> list[Dict[str, str]]:
+    def get(self, username: str) -> Optional[UserRecord]:
+        return self._users.get(username)
+
+    def set_active(self, username: str, active: bool) -> Optional[UserRecord]:
+        rec = self._users.get(username)
+        if rec is not None:
+            rec.active = bool(active)
+        return rec
+
+    def list_users(self) -> list[Dict[str, Any]]:
         return [u.to_public_dict() for u in self._users.values()]
 
 

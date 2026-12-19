@@ -6,6 +6,7 @@ Reads IQ/WAV/SigMF captures, executes Stages 1-14 + Explainability, and outputs 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -316,6 +317,54 @@ def run_full_pipeline(
 
         dense_linear_mods = {"8PSK", "16PSK", "16QAM", "32QAM", "64QAM", "256QAM"}
 
+        def _append_path(var: Any, ic: Any, fc: Any, v_res: Any) -> None:
+            """Records one complete candidate lineage for Stage-11 ranking."""
+            bits = getattr(fc, "decoded_hard_bits", None)
+            if bits is None:
+                bits = getattr(var, "hard_bits", None)
+            bits_arr = np.asarray(bits, dtype=np.uint8) if bits is not None else np.array([], dtype=np.uint8)
+            cand_mod = str(getattr(cand, "modulation", pred_mod))
+            cand_baud = float(getattr(cand, "symbol_rate_hz", pred_baud) or 0.0)
+            path_id = (
+                f"{cand_mod}_{getattr(var, 'candidate_id', 'var')}_"
+                f"{getattr(ic, 'candidate_id', 'int')}_{getattr(fc, 'candidate_id', 'fec')}_{len(evaluated_paths) + 1}"
+            )
+            try:
+                path_cand = PipelinePathCandidate(
+                    signal_id=source_name,
+                    candidate_path_id=path_id,
+                    candidate_id=str(getattr(cand, "candidate_id", path_id)),
+                    demod_variant_id=str(getattr(var, "candidate_id", "variant")),
+                    interleaver_candidate_id=str(getattr(ic, "candidate_id", "interleaver")),
+                    fec_candidate_id=str(getattr(fc, "candidate_id", "fec")),
+                    modulation=cand_mod,
+                    symbol_rate_hz=cand_baud,
+                    stage5_metrics={"candidate_modulation": cand_mod, "candidate_baud_hz": cand_baud},
+                    stage6_sync_metrics=dict(getattr(s_res, "lock_metrics", {}) or {}),
+                    stage7_demod_metrics={"demod_status": str(getattr(var, "status", ""))},
+                    stage8_interleaver_metrics={"interleaver_type": str(getattr(ic, "interleaver_type", "NONE"))},
+                    stage9_fec_metrics={"fec_type": str(getattr(fc, "fec_type", getattr(fc, "code_name", "NONE")))},
+                    stage10_validation_metrics={
+                        "passed": bool(getattr(v_res, "passed", False)),
+                        "crc_valid": bool(getattr(v_res, "crc_passed", False)),
+                    },
+                    decoded_bits_hash=hashlib.sha256(bits_arr.tobytes()).hexdigest(),
+                )
+            except Exception:
+                path_cand = None
+            evaluated_paths.append({
+                "path_id": path_id,
+                "sync": s_res,
+                "demod": var,
+                "interleaver": ic,
+                "fec": fc,
+                "validation": v_res,
+                "bits": bits_arr,
+                "modulation": cand_mod,
+                "symbol_rate_hz": cand_baud,
+                "path_cand": path_cand,
+            })
+
         for cand in (candidates[:1] if fast_triage else candidates):
             if (time.monotonic() - t0) > max_downstream_seconds:
                 break
@@ -339,6 +388,7 @@ def run_full_pipeline(
                 break
 
             variants = [d_res] + (list(d_res.phase_variants) if getattr(d_res, "phase_variants", None) else [])
+            cand_passed = False
             for var in variants[:2]:
                 int_res = int_engine.test_candidates(var)
                 surv_ints = int_res.surviving_candidates or ([int_res.top_candidate] if int_res.top_candidate else [])
@@ -536,7 +586,7 @@ def run_full_pipeline(
                     "validation_result": best_validation,
                 },
             )
-            p_views = exp_res.payload_views or explorer.decode_payload(best_bits)
+            p_views = getattr(exp_res, "payload_views", None) or explorer.decode_payload(best_bits)
             payload_preview = getattr(p_views, "ascii_text", "") or ""
             payload_hex = getattr(p_views, "hex_str", "") or ""
             results["stages"]["payload"] = {
@@ -590,6 +640,12 @@ def run_full_pipeline(
         "payload_text": payload_preview,
         "payload_hex": payload_hex,
         "human_summary": human_summary,
+    }
+    results["final"] = {
+        "modulation": pred_mod,
+        "symbol_rate_hz": round(float(pred_baud or 0.0), 4),
+        "overall_confidence": overall_conf,
+        "status": status,
     }
     return results
 

@@ -89,39 +89,62 @@ class KiwiSDRStreamSource(SignalSource):
         chunks: list[IQChunk] = []
         buf = np.empty(0, dtype=np.complex64)
         idx = 0
+        configured = False
+        last_ka = time.monotonic()
 
         async with websockets.connect(url, open_timeout=self.config.timeout_s, close_timeout=2.0) as ws:
             await ws.send(f"SET auth t=kiwi p={self.config.password}")
-            await ws.send(f"SET AR OK in={int(self.config.sample_rate_hz)} out={int(self.config.sample_rate_hz)}")
-            await ws.send(
-                f"SET mod={self.config.mode} low_cut={self.config.low_cut_hz} "
-                f"high_cut={self.config.high_cut_hz} freq={self.config.freq_khz:.3f}"
-            )
-            await ws.send("SET keepalive")
-
-            last_ka = time.monotonic()
+            # KiwiSDR requires waiting for msg=cfg_loaded before applying IQ settings.
+            # Sending SET before cfg_loaded closes the socket with 1005.
             while not self._closed and len(chunks) < max_chunks:
-                raw = await asyncio.wait_for(ws.recv(), timeout=self.config.timeout_s)
+                try:
+                    raw = await asyncio.wait_for(ws.recv(), timeout=1.2)
+                except asyncio.TimeoutError:
+                    if not configured:
+                        if time.monotonic() - last_ka > 9.0:
+                            raise TimeoutError(f"KiwiSDR {self.config.host} did not send cfg_loaded")
+                        continue
+                    if time.monotonic() - last_ka > 4.0:
+                        await ws.send("SET keepalive")
+                        last_ka = time.monotonic()
+                    continue
                 if isinstance(raw, bytes):
-                    iq = parse_kiwi_snd_packet(raw)
-                    if iq is not None and len(iq) > 0:
-                        buf = np.concatenate([buf, iq])
-                        while len(buf) >= self.chunk_samples and len(chunks) < max_chunks:
-                            chunks.append(
-                                IQChunk(
-                                    samples=buf[: self.chunk_samples].copy(),
-                                    sample_rate_hz=self.config.sample_rate_hz,
-                                    center_freq_hz=self.config.freq_khz * 1000.0,
-                                    source_id=self.config.source_id,
-                                    chunk_index=idx,
-                                    metadata={"transport": "kiwisdr_wss", "host": self.config.host},
-                                )
+                    if raw.startswith(b"MSG"):
+                        if (not configured) and (b"cfg_loaded" in raw or b"audio_init" in raw):
+                            await ws.send("SET compression=0")
+                            await ws.send(f"SET AR OK in={int(self.config.sample_rate_hz)} out={int(self.config.sample_rate_hz)}")
+                            await ws.send(
+                                f"SET mod={self.config.mode} low_cut={self.config.low_cut_hz} "
+                                f"high_cut={self.config.high_cut_hz} freq={self.config.freq_khz:.2f}"
                             )
-                            idx += 1
-                            buf = buf[self.chunk_samples :]
+                            await ws.send("SET agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50")
+                            await ws.send("SET keepalive")
+                            configured = True
+                    elif raw.startswith(b"SND"):
+                        iq = parse_kiwi_snd_packet(raw)
+                        if iq is not None and len(iq) > 0:
+                            buf = np.concatenate([buf, iq])
+                            while len(buf) >= self.chunk_samples and len(chunks) < max_chunks:
+                                chunks.append(
+                                    IQChunk(
+                                        samples=buf[: self.chunk_samples].copy(),
+                                        sample_rate_hz=self.config.sample_rate_hz,
+                                        center_freq_hz=self.config.freq_khz * 1000.0,
+                                        source_id=self.config.source_id,
+                                        chunk_index=idx,
+                                        metadata={"transport": "kiwisdr_ws", "host": self.config.host},
+                                    )
+                                )
+                                idx += 1
+                                buf = buf[self.chunk_samples :]
                 if time.monotonic() - last_ka > 4.0:
-                    await ws.send("SET keepalive")
+                    try:
+                        await ws.send("SET keepalive")
+                    except Exception:
+                        pass
                     last_ka = time.monotonic()
+        if not configured:
+            raise RuntimeError(f"KiwiSDR {self.config.host} did not reach IQ mode (cfg_loaded handshake failed)")
         return chunks
 
     def stream_chunks(self, max_chunks: Optional[int] = None) -> Iterator[IQChunk]:

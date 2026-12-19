@@ -9,6 +9,7 @@ captured IQ + Path A Rapid Triage results to the main workstation.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import numpy as np
@@ -82,6 +83,8 @@ class LiveCaptureWorker(QThread):
                 if not host:
                     raise ValueError("Please enter a KiwiSDR hostname (or switch to Local OTA Replay).")
                 self.status_updated.emit(f"Connecting to KiwiSDR {host} @ {freq_khz:.1f} kHz...")
+                # Never silently fall back to a synthetic/local file and call it live.
+                # A KiwiSDR connection failure is reported honestly as a failure.
                 self._source = KiwiSDRStreamSource(
                     KiwiSDRConfig(
                         host=host,
@@ -91,8 +94,8 @@ class LiveCaptureWorker(QThread):
                         sample_rate_hz=fs,
                         source_id=f"live_kiwi_{int(freq_khz)}k",
                     ),
-                    fallback_ota_path=fallback_path if (fallback_path and fallback_path.is_file()) else None,
-                    fallback_sample_rate_hz=192000.0 if (fallback_path and fallback_path.suffix.lower() in {".wav", ".sigmf-data"}) else fs,
+                    fallback_ota_path=None,
+                    fallback_sample_rate_hz=fs,
                     chunk_samples=chunk_samples,
                 )
             elif mode == "https_sigmf":
@@ -258,8 +261,8 @@ class LiveCaptureDialog(QDialog):
         self.preset_combo.currentIndexChanged.connect(self._on_preset_changed)
         form.addRow("Signal Preset:", self.preset_combo)
 
-        self.host_edit = QLineEdit()
-        self.host_edit.setPlaceholderText("e.g. sdr.example.org (leave blank for OTA Replay)")
+        self.host_edit = QLineEdit(os.environ.get("ASTRA_KIWISDR_HOST", "kiwisdr.owdjim.gen.nz"))
+        self.host_edit.setPlaceholderText("e.g. kiwisdr.owdjim.gen.nz (receive-only network SDR)")
         form.addRow("KiwiSDR Host:", self.host_edit)
 
         port_row = QHBoxLayout()
@@ -267,7 +270,7 @@ class LiveCaptureDialog(QDialog):
         self.port_spin.setRange(1, 65535)
         self.port_spin.setValue(8073)
         self.tls_check = QCheckBox("Use TLS (wss://)")
-        self.tls_check.setChecked(True)
+        self.tls_check.setChecked(False)
         port_row.addWidget(self.port_spin)
         port_row.addWidget(self.tls_check)
         form.addRow("Port / TLS:", port_row)
@@ -276,7 +279,7 @@ class LiveCaptureDialog(QDialog):
         self.freq_spin.setRange(10.0, 6_000_000.0)
         self.freq_spin.setDecimals(2)
         self.freq_spin.setSuffix(" kHz")
-        self.freq_spin.setValue(14085.0)
+        self.freq_spin.setValue(float(os.environ.get("ASTRA_KIWISDR_FREQ_KHZ", "14074")))
         form.addRow("Frequency:", self.freq_spin)
 
         self.duration_spin = QDoubleSpinBox()
@@ -284,7 +287,7 @@ class LiveCaptureDialog(QDialog):
         self.duration_spin.setDecimals(1)
         self.duration_spin.setSuffix(" s")
         self.duration_spin.setValue(5.0)
-        form.addRow("Capture Time:", self.duration_spin)
+        form.addRow("Capture Time (seconds):", self.duration_spin)
 
         self.fs_spin = QDoubleSpinBox()
         self.fs_spin.setRange(1000.0, 10_000_000.0)

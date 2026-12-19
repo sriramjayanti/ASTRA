@@ -24,15 +24,15 @@ _BATCH_HTML = Template("""<!DOCTYPE html>
 <meta charset="utf-8"/>
 <title>ASTRA Batch Summary ({{ count }} Captures)</title>
 <style>
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0b101a; color: #e8eef8; margin: 24px; }
-  h1 { color: #00d2ff; margin-bottom: 4px; }
-  .meta { color: #8fa4c4; font-size: 13px; margin-bottom: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { border: 1px solid #243047; padding: 7px 9px; text-align: left; }
-  th { background: #162033; color: #64dfdf; }
-  tr:nth-child(even) { background: #101724; }
-  .pass { color: #00f59b; font-weight: bold; }
-  .fail { color: #ff4d79; font-weight: bold; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #F7F8FA; color: #1E293B; margin: 24px; }
+  h1 { color: #0B3D60; margin-bottom: 4px; }
+  .meta { color: #64748B; font-size: 13px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #FFFFFF; }
+  th, td { border: 1px solid #E2E8F0; padding: 7px 9px; text-align: left; }
+  th { background: #E8F1F8; color: #1E4E79; }
+  tr:nth-child(even) { background: #F8FAFC; }
+  .pass { color: #2E6F40; font-weight: bold; }
+  .fail { color: #9A3B36; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -118,6 +118,13 @@ def run_batch_folder(
             baud = float(final.get("symbol_rate_hz") or stages.get("symbol_rate", {}).get("estimated_hz", 0.0) or 0.0)
             cfo = float(stages.get("synchronization", {}).get("cfo_hz", 0.0) or 0.0)
             snr = float(stages.get("ingestion", {}).get("snr_est_db", 0.0) or 0.0)
+            if snr <= 0.0:
+                try:
+                    from phase2.investigation.engine import SignalInvestigationEngine
+
+                    snr = float(SignalInvestigationEngine().estimate_spectral_metrics(iq, float(fs)).get("snr_db", 0.0))
+                except Exception:
+                    snr = 0.0
             crc_ok = bool(stages.get("validation", {}).get("passed", False))
             status = str(final.get("status", "UNKNOWN"))
 

@@ -7,11 +7,12 @@ resource-level capture authorization, hashed credentials (.env), rate limiting (
 
 from __future__ import annotations
 
-import hashlib
+import json
 import os
 import time
 from datetime import datetime
-from typing import Dict, FrozenSet, List, Optional
+from pathlib import Path
+from typing import Any, Dict, FrozenSet, List, Optional
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -41,30 +42,7 @@ from ..core.rbac import (
 from ..theme.styles import get_semantic_badge_style
 from .responsive_helpers import ResponsivePair, make_badge, make_card, make_scroll_screen
 
-try:
-    import bcrypt  # type: ignore
-    _HAS_BCRYPT = True
-except Exception:
-    _HAS_BCRYPT = False
-
-
-def _hash_secret(plain: str) -> str:
-    if _HAS_BCRYPT:
-        return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-    salt = os.environ.get("ASTRA_AUTH_SALT", "astra_phase2_salt").encode("utf-8")
-    return "pbkdf2$" + hashlib.pbkdf2_hmac("sha256", plain.encode("utf-8"), salt, 10000).hex()
-
-
-def _verify_secret(plain: str, hashed: str) -> bool:
-    if not plain or not hashed:
-        return False
-    if hashed.startswith("$2") and _HAS_BCRYPT:
-        return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
-    if hashed.startswith("pbkdf2$"):
-        salt = os.environ.get("ASTRA_AUTH_SALT", "astra_phase2_salt").encode("utf-8")
-        cand = "pbkdf2$" + hashlib.pbkdf2_hmac("sha256", plain.encode("utf-8"), salt, 10000).hex()
-        return cand == hashed
-    return False
+ROOT = Path(__file__).resolve().parents[3]
 
 
 class SlidingWindowRateLimiter:
@@ -91,30 +69,41 @@ class R4AccessAuditTab(QWidget):
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
-        self.current_user = "analyst01"
-        self.current_role = "analyst"
-        self.session_active = True
+        # Real R4 FastAPI app exercised in-process through Starlette's TestClient.
+        # No credentials, tokens or audit rows are simulated in this widget.
+        self.current_user = ""
+        self.current_role = ""
+        self.session_active = False
+        self._token: Optional[str] = None
+        self._api_client: Any = None
+        self._api_error: str = ""
         self._limiter = SlidingWindowRateLimiter(max_calls=5, window_seconds=10.0)
+        self._users: List[Dict[str, object]] = []
+        self._audit_rows: List[Dict[str, str]] = []
 
-        self._role_hashes: Dict[str, str] = {
-            "analyst": os.environ.get("ASTRA_ANALYST_HASH") or _hash_secret(os.environ.get("ASTRA_ANALYST_PASS", "analyst123")),
-            "admin": os.environ.get("ASTRA_ADMIN_HASH") or _hash_secret(os.environ.get("ASTRA_ADMIN_PASS", "admin123")),
-            "student": os.environ.get("ASTRA_STUDENT_HASH") or _hash_secret(os.environ.get("ASTRA_STUDENT_PASS", "student123")),
-        }
+        try:
+            from fastapi.testclient import TestClient
 
-        self._users: List[Dict[str, object]] = [
-            {"username": "analyst01", "role": "analyst", "projects": frozenset({"PROJ-A"}), "active": True},
-            {"username": "analyst02", "role": "analyst", "projects": frozenset({"PROJ-B"}), "active": True},
-            {"username": "admin01", "role": "admin", "projects": frozenset({"PROJ-A"}), "active": True},
-            {"username": "student01", "role": "student", "projects": frozenset({"SANDBOX"}), "active": True},
-        ]
+            from phase2.api import create_app
 
-        self._audit_rows: List[Dict[str, str]] = [
-            {"ts": "18:05:10", "user": "analyst01", "role": "analyst", "action": "Upload capture", "resource": "CAP-001", "outcome": "Success"},
-            {"ts": "18:06:22", "user": "analyst01", "role": "analyst", "action": "Analyze signal", "resource": "CAP-001", "outcome": "Success"},
-            {"ts": "18:08:05", "user": "analyst01", "role": "analyst", "action": "Manage users", "resource": "Users", "outcome": "Denied (403)"},
-            {"ts": "18:09:14", "user": "admin01", "role": "admin", "action": "Verified policy", "resource": "RBAC", "outcome": "Success"},
-        ]
+            capture_root = Path(os.environ.get("ASTRA_CAPTURE_ROOT", "test_signals"))
+            if not capture_root.is_absolute():
+                capture_root = ROOT / capture_root
+            export_root = ROOT / "docs" / "exports"
+            audit_path = ROOT / os.environ.get("ASTRA_AUDIT_LOG_PATH", "docs/audit_log.jsonl")
+            self._api_client = TestClient(
+                create_app(
+                    capture_root=capture_root,
+                    export_root=export_root,
+                    audit_log_path=audit_path,
+                    rate_limit_per_min=int(os.environ.get("ASTRA_RATE_LIMIT_PER_MIN", "30")),
+                    login_rate_limit_per_min=int(os.environ.get("ASTRA_LOGIN_RATE_LIMIT_PER_MIN", "5")),
+                )
+            )
+            self._audit_log_path = audit_path
+        except Exception as exc:  # configuration/import failure must surface, not crash
+            self._api_error = str(exc)
+            self._audit_log_path = ROOT / "docs" / "audit_log.jsonl"
 
         self._build_ui()
         self._refresh_views()
@@ -135,17 +124,17 @@ class R4AccessAuditTab(QWidget):
         lay.addWidget(s_lbl)
 
         # 1. Login & Session Card + Protection Status Card
-        self.session_badge = make_badge("Session Active", "pass")
+        self.session_badge = make_badge("Signed out", "neutral")
         login_card, login_lay = make_card("Authentication & Session", self.session_badge)
         in_row = QHBoxLayout()
         in_row.setSpacing(8)
-        self.user_input = QLineEdit("analyst01")
-        self.user_input.setPlaceholderText("Username (analyst01 / admin01 / student01)")
+        self.user_input = QLineEdit("")
+        self.user_input.setPlaceholderText("Username (analyst / admin)")
         in_row.addWidget(self.user_input, 1)
 
         self.pass_input = QLineEdit()
         self.pass_input.setEchoMode(QLineEdit.Password)
-        self.pass_input.setPlaceholderText("Password (empty/wrong -> 403)")
+        self.pass_input.setPlaceholderText("Password from .env (never hardcoded in the UI)")
         in_row.addWidget(self.pass_input, 1)
         login_lay.addLayout(in_row)
 
@@ -238,6 +227,11 @@ class R4AccessAuditTab(QWidget):
         self.new_user_edit.setPlaceholderText("New username (e.g. analyst03)")
         u_ctrl.addWidget(self.new_user_edit, 1)
 
+        self.new_pass_edit = QLineEdit()
+        self.new_pass_edit.setEchoMode(QLineEdit.Password)
+        self.new_pass_edit.setPlaceholderText("Temporary password (min 8 chars)")
+        u_ctrl.addWidget(self.new_pass_edit, 1)
+
         self.new_role_combo = QComboBox()
         for r_key in ALL_ROLES:
             self.new_role_combo.addItem(ROLE_LABELS[r_key], r_key)
@@ -264,7 +258,7 @@ class R4AccessAuditTab(QWidget):
         lay.addWidget(self.admin_card)
 
         # 4. Admin / Auditor Audit Log Card
-        self.role_badge = make_badge("Analyst View", "neutral")
+        self.role_badge = make_badge("Signed out", "neutral")
         audit_card, audit_lay = make_card("Audit Log (Admin / Auditor Only — Payloads & Secrets Excluded)", self.role_badge)
         self.forbidden_banner = QLabel(
             "403 Forbidden: Current role does not have permission to view the admin audit log. Sign in as Admin to inspect critical actions."
@@ -310,6 +304,50 @@ class R4AccessAuditTab(QWidget):
         self.alert_banner.setStyleSheet(styles.get(kind, styles["warn"]) + " border-radius: 8px; padding: 10px;")
         self.alert_banner.setVisible(True)
 
+    def _api_request(self, method: str, path: str, **kwargs: Any) -> Any:
+        """Performs a real R4 API request; failures are surfaced, never raised into Qt."""
+        if self._api_client is None:
+            self._show_alert(f"R4 API unavailable: {self._api_error or 'FastAPI/TestClient not installed'}", "fail")
+            return None
+        headers = dict(kwargs.pop("headers", {}) or {})
+        if self._token:
+            headers["Authorization"] = f"Bearer {self._token}"
+        try:
+            return self._api_client.request(method, path, headers=headers, **kwargs)
+        except Exception as exc:
+            self._show_alert(f"R4 API error: {type(exc).__name__}: {exc}", "fail")
+            return None
+
+    def _fetch_users(self) -> None:
+        resp = self._api_request("GET", "/api/admin/users")
+        if resp is not None and resp.status_code == 200:
+            self._users = list(resp.json().get("users", []))
+
+    def _fetch_audit(self) -> None:
+        resp = self._api_request("GET", "/api/audit-logs", params={"limit": 100})
+        if resp is None:
+            return
+        if resp.status_code == 200:
+            self._audit_rows = []
+            for e in resp.json().get("entries", []):
+                ts = str(e.get("timestamp", ""))
+                try:
+                    ts = datetime.fromisoformat(ts.replace("Z", "+00:00")).strftime("%H:%M:%S")
+                except Exception:
+                    pass
+                code = int(e.get("status_code", 200) or 200)
+                outcome = "Success" if 200 <= code < 300 else (f"Denied ({code})" if code in (401, 403) else (f"Rate Limited ({code})" if code == 429 else f"HTTP {code}"))
+                self._audit_rows.append({
+                    "ts": ts,
+                    "user": str(e.get("user", "")),
+                    "role": str(e.get("role", "")),
+                    "action": str(e.get("action", "")),
+                    "resource": str(e.get("resource", "")),
+                    "outcome": outcome,
+                })
+        elif resp.status_code in (401, 403):
+            self.forbidden_banner.setText(f"403 Forbidden: API returned HTTP {resp.status_code} for the current role.")
+
     def _assigned_projects_for_current_user(self) -> FrozenSet[str]:
         for u in self._users:
             if u["username"] == self.current_user:
@@ -340,49 +378,58 @@ class R4AccessAuditTab(QWidget):
         return True
 
     def _attempt_login(self, role: str) -> bool:
-        if not self._limiter.allow():
-            self._show_alert("429 Too Many Requests: Login rate limit exceeded. Wait 10 seconds.", "warn")
-            self.record_audit("Login", "/auth/login", "Rate Limited (429)")
-            return False
-
-        uname = self.user_input.text().strip()
-        if not uname or len(uname) > 64:
-            self._show_alert("Validation Error: Enter a valid username (1–64 chars).", "fail")
-            return False
-
-        # Check deactivated account
-        for u in self._users:
-            if u["username"] == uname and not u["active"]:
-                self._show_alert(f"403 Forbidden: Account '{uname}' is deactivated.", "fail")
-                self.record_audit("Login", uname, "Denied (Deactivated)")
-                return False
-
+        uname = "analyst" if role == "analyst" else ("admin" if role == "admin" else "student")
+        self.user_input.setText(uname)
         pwd = self.pass_input.text()
-        if not _verify_secret(pwd, self._role_hashes[role]):
-            self._show_alert(
-                f"403 Forbidden: Unauthorized login attempt for '{uname}' ({role}). Invalid or missing credentials.",
-                "fail",
-            )
-            self.record_audit(f"Login ({role})", uname, "Denied (403)")
+        if not pwd:
+            self._show_alert("Validation Error: Enter the password configured in .env.", "fail")
             return False
-
-        self.current_user = uname
-        self.current_role = role
+        resp = self._api_request("POST", "/auth/login", json={"username": uname, "password": pwd})
+        if resp is None:
+            return False
+        if resp.status_code != 200:
+            if resp.status_code == 401:
+                self._show_alert(
+                    f"401 Unauthorized: login failed for '{uname}'. Check the credentials in .env "
+                    "over HTTP; no password or token is shown here.", "fail")
+            elif resp.status_code == 429:
+                self._show_alert("429 Too Many Requests: login rate limit exceeded. Wait for the Retry-After window.", "warn")
+            else:
+                self._show_alert(f"Login failed with HTTP {resp.status_code}: {resp.text[:200]}", "fail")
+            return False
+        body = resp.json()
+        self._token = str(body.get("access_token", ""))
+        user = body.get("user", {})
+        self.current_user = str(user.get("username", uname))
+        self.current_role = str(user.get("role", role))
         self.session_active = True
-        self.session_badge.setText("Session Active")
+        self.session_badge.setText("Session Active (JWT)")
         self.session_badge.setStyleSheet(get_semantic_badge_style("pass"))
-        self.role_changed.emit(uname, role)
-        self.record_audit(f"Signed in ({role})", "session", "Success")
-        self._show_alert(f"Signed in as {uname} ({ROLE_LABELS.get(role, role)}).", "pass")
+        self.role_changed.emit(self.current_user, self.current_role)
+        self.pass_input.clear()
+        if self.current_role != "admin":
+            # Demonstrate the real role check: this GET must return 403.
+            r_audit = self._api_request("GET", "/api/audit-logs", params={"limit": 5})
+            if r_audit is not None and r_audit.status_code == 403:
+                self.forbidden_banner.setText(
+                    "403 Forbidden: the analyst role received HTTP 403 from GET /api/audit-logs. "
+                    "Sign in as admin to view the audit trail.")
+        self._show_alert(
+            f"Signed in as {self.current_user} ({ROLE_LABELS.get(self.current_role, self.current_role)}) via POST /auth/login; "
+            "JWT held in memory only.", "pass")
         self._refresh_views()
         return True
 
     def _revoke_session(self) -> None:
+        self._token = None
+        self.current_user = ""
+        self.current_role = ""
         self.session_active = False
-        self.session_badge.setText("Revoked (401)")
+        self.session_badge.setText("Signed out (401)")
         self.session_badge.setStyleSheet(get_semantic_badge_style("fail"))
-        self._show_alert("Session revoked. Protected operations will return 401 Unauthorized until sign-in.", "warn")
-        self.record_audit("Revoked session", "session", "Success")
+        self._show_alert("Session revoked. Protected API operations now return 401 Unauthorized.", "warn")
+        self.role_changed.emit("", "")
+        self._refresh_views()
 
     def _test_resource_access(self) -> None:
         if not self.session_active:
@@ -396,72 +443,101 @@ class R4AccessAuditTab(QWidget):
             self.record_audit("Access capture", res.capture_id, "Success" if ok else "Denied (403)")
 
     def _create_user(self) -> None:
-        if not self.check_permission("admin", "manage_users", "Users"):
-            return
         uname = self.new_user_edit.text().strip()
-        if not uname or any(u["username"] == uname for u in self._users):
-            self._show_alert("Validation Error: Enter a unique non-empty username.", "fail")
-            return
+        pwd = self.new_pass_edit.text()
         role_key = str(self.new_role_combo.currentData())
-        self._users.append({"username": uname, "role": role_key, "projects": frozenset({"PROJ-A"}), "active": True})
-        self.new_user_edit.clear()
-        self.record_audit("Create user", uname, "Success")
-        self._show_alert(f"Created user '{uname}' with role '{ROLE_LABELS.get(role_key, role_key)}'.", "pass")
+        if not uname or len(pwd) < 8:
+            self._show_alert("Validation Error: Enter a username and a temporary password of at least 8 characters.", "fail")
+            return
+        resp = self._api_request("POST", "/api/admin/users",
+                                 json={"username": uname, "password": pwd, "role": role_key})
+        if resp is None:
+            return
+        if resp.status_code == 201:
+            self.new_user_edit.clear()
+            self.new_pass_edit.clear()
+            self._show_alert(f"Created user '{uname}' with role '{role_key}' via the protected API.", "pass")
+        elif resp.status_code == 403:
+            self._show_alert("403 Forbidden: Only the admin role may create users.", "fail")
+        else:
+            self._show_alert(f"Create user failed (HTTP {resp.status_code}): {resp.text[:200]}", "fail")
+        self._fetch_users()
+        self._fetch_audit()
         self._refresh_views()
 
     def _toggle_user_active(self) -> None:
-        if not self.check_permission("admin", "manage_users", "Users"):
-            return
         row = self.user_table.currentRow()
-        if 0 <= row < len(self._users):
-            u = self._users[row]
-            u["active"] = not bool(u["active"])
-            state_str = "Active" if u["active"] else "Deactivated"
-            self.record_audit(f"Set user {state_str}", str(u["username"]), "Success")
-            self._refresh_views()
+        if not (0 <= row < len(self._users)):
+            self._show_alert("Select a user first.", "warn")
+            return
+        uname = str(self._users[row].get("username", ""))
+        active = not bool(self._users[row].get("active", True))
+        resp = self._api_request("POST", f"/api/admin/users/{uname}/active", json={"active": active})
+        if resp is None:
+            return
+        if resp.status_code == 403:
+            self._show_alert("403 Forbidden: Only the admin role may change user status.", "fail")
+        elif resp.status_code == 200:
+            self._show_alert(f"{uname} is now {'active' if active else 'deactivated'} (API).", "pass")
+        else:
+            self._show_alert(f"User update failed (HTTP {resp.status_code}): {resp.text[:200]}", "fail")
+        self._fetch_users()
+        self._fetch_audit()
+        self._refresh_views()
 
     def _test_rate_limit(self) -> None:
-        triggered = False
+        statuses: List[int] = []
+        last_body = ""
+        # The login endpoint is rate-limited in the real API (5/min in .env).
         for _ in range(6):
-            if not self._limiter.allow():
-                triggered = True
+            resp = self._api_request("POST", "/auth/login", json={"username": "analyst", "password": "__rate_limit_probe__"})
+            if resp is None:
+                return
+            statuses.append(resp.status_code)
+            last_body = resp.text[:160]
+            if resp.status_code == 429:
                 break
-        if triggered:
-            self._show_alert("429 Too Many Requests: API rate limit exceeded. App remains stable.", "warn")
-            self.record_audit("Rate limit triggered", "/api/triage", "Rate Limited (429)")
+        if 429 in statuses:
+            self._show_alert(
+                f"429 Too Many Requests from the real POST /auth/login rate limiter (statuses={statuses}). "
+                "The app remains stable; Retry-After is returned by the API.", "warn")
+        else:
+            self._show_alert(
+                f"Rate-limit probe completed; HTTP statuses={statuses}. "
+                f"The configured window may still have capacity (last response: {last_body}).", "warn")
+        if self.current_role == "admin":
+            self._fetch_audit()
+            self._refresh_views()
 
     def record_audit(self, action: str, resource: str, outcome: str = "Success") -> None:
-        ts = datetime.now().strftime("%H:%M:%S")
-        self._audit_rows.insert(0, {
-            "ts": ts,
-            "user": self.current_user,
-            "role": self.current_role,
-            "action": action,
-            "resource": resource,
-            "outcome": outcome,
-        })
+        """Writes a real audit entry for UI actions that do not call an API endpoint."""
+        status_code = 403 if "403" in outcome else (429 if "429" in outcome else (401 if "401" in outcome else 200))
         try:
             from phase2.security.audit_log import AuditLogger
 
-            if not hasattr(self, "_audit_logger"):
-                self._audit_logger = AuditLogger()
-            status_code = 403 if "403" in outcome else (429 if "429" in outcome else (401 if "401" in outcome else 200))
-            self._audit_logger.record(
-                user=self.current_user,
-                role=self.current_role,
+            logger = getattr(self, "_audit_logger", None)
+            if logger is None:
+                logger = AuditLogger(self._audit_log_path)
+                self._audit_logger = logger
+            logger.record(
+                user=self.current_user or "anonymous",
+                role=self.current_role or "unauthenticated",
                 action=action,
                 resource=resource,
                 status_code=status_code,
             )
-        except Exception:
-            pass
-        if self.current_role in ("admin", "auditor"):
+        except Exception as exc:
+            self._show_alert(f"Audit write failed: {type(exc).__name__}", "warn")
+            return
+        if self.current_role == "admin":
+            self._fetch_audit()
             self._refresh_views()
 
     def _refresh_views(self) -> None:
         is_admin = self.current_role == "admin"
-        can_audit = self.current_role in ("admin", "auditor")
-        self.role_badge.setText(f"{ROLE_LABELS.get(self.current_role, self.current_role)} View")
+        can_audit = is_admin
+        self.role_badge.setText((f"{ROLE_LABELS.get(self.current_role, self.current_role)} View"
+                                 if self.current_role else "Signed out"))
         self.role_badge.setStyleSheet(get_semantic_badge_style("pass" if can_audit else "neutral"))
 
         self.admin_card.setVisible(is_admin)
@@ -469,13 +545,14 @@ class R4AccessAuditTab(QWidget):
         self.audit_table.setVisible(can_audit)
 
         if is_admin:
+            self._fetch_users()
+            self._fetch_audit()
             self.user_table.setRowCount(len(self._users))
             for r, u in enumerate(self._users):
-                self.user_table.setItem(r, 0, QTableWidgetItem(str(u["username"])))
-                self.user_table.setItem(r, 1, QTableWidgetItem(ROLE_LABELS.get(str(u["role"]), str(u["role"]))))
-                projs = ", ".join(sorted(u["projects"]))  # type: ignore[arg-type]
-                self.user_table.setItem(r, 2, QTableWidgetItem(projs))
-                self.user_table.setItem(r, 3, QTableWidgetItem("Active" if u["active"] else "Deactivated"))
+                self.user_table.setItem(r, 0, QTableWidgetItem(str(u.get("username", ""))))
+                self.user_table.setItem(r, 1, QTableWidgetItem(ROLE_LABELS.get(str(u.get("role", "")), str(u.get("role", "")))))
+                self.user_table.setItem(r, 2, QTableWidgetItem("PROJ-A" if u.get("role") == "analyst" else "All"))
+                self.user_table.setItem(r, 3, QTableWidgetItem("Active" if u.get("active", True) else "Deactivated"))
 
         if can_audit:
             self.audit_table.setRowCount(len(self._audit_rows))
@@ -485,3 +562,5 @@ class R4AccessAuditTab(QWidget):
                     if c in (0, 2, 5):
                         it.setTextAlignment(Qt.AlignCenter)
                     self.audit_table.setItem(r, c, it)
+        else:
+            self.audit_table.setRowCount(0)

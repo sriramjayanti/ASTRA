@@ -93,6 +93,10 @@ class CreateUserRequest(BaseModel):
     role: str = Field(..., pattern=r"^(analyst|admin)$")
 
 
+class SetActiveRequest(BaseModel):
+    active: bool
+
+
 def _safe_resolve_under(base_dir: Path, rel_or_name: str) -> Path:
     base = base_dir.resolve()
     cand = Path(rel_or_name)
@@ -139,20 +143,27 @@ def create_app(
 
     @application.exception_handler(RequestValidationError)
     async def validation_exc_handler(_req: Request, exc: RequestValidationError):
-        safe_details = jsonable_encoder(
-            redact_sensitive(exc.errors()),
-            custom_encoder={Exception: lambda e: str(e)},
-        )
+        # Do not echo submitted values back: a password that fails length/pattern
+        # validation must never be reflected in an HTTP response.
+        safe_details = []
+        for err in exc.errors():
+            item = {k: v for k, v in err.items() if k not in ("input", "ctx")}
+            item["loc"] = list(err.get("loc", []))
+            safe_details.append(item)
         return JSONResponse(
             status_code=422,
-            content={"error": "Validation failed", "details": safe_details},
+            content={"error": "Validation failed", "details": jsonable_encoder(safe_details)},
         )
 
     @application.exception_handler(Exception)
     async def generic_exc_handler(_req: Request, exc: Exception):
+        try:
+            audit.record("system", "system", "UNHANDLED_ERROR", _req.url.path, 500, type(exc).__name__)
+        except Exception:
+            pass
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"error": "Internal server error", "message": str(exc)},
+            content={"error": "Internal server error"},
         )
 
     @application.get("/health")
@@ -254,6 +265,25 @@ def create_app(
         created = user_store.add_user(req.username, req.password, req.role)
         audit.record(user["username"], user["role"], "USER_CREATE", req.username, 201, f"role={req.role}")
         return JSONResponse(status_code=status.HTTP_201_CREATED, content={"user": created.to_public_dict()})
+
+    @application.get(
+        "/api/admin/users",
+        dependencies=[Depends(api_limiter.dependency("admin_users"))],
+    )
+    def list_users(user: Dict[str, Any] = Depends(require_role("admin"))):
+        audit.record(user["username"], user["role"], "USER_LIST", "/api/admin/users", 200, "")
+        return {"users": user_store.list_users()}
+
+    @application.post(
+        "/api/admin/users/{username}/active",
+        dependencies=[Depends(api_limiter.dependency("admin_users"))],
+    )
+    def set_user_active(username: str, req: SetActiveRequest, user: Dict[str, Any] = Depends(require_role("admin"))):
+        if username not in {u["username"] for u in user_store.list_users()}:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        rec = user_store.set_active(username, bool(req.active))
+        audit.record(user["username"], user["role"], "USER_ACTIVE", username, 200, f"active={bool(req.active)}")
+        return {"user": rec.to_public_dict() if rec else None}
 
     return application
 
