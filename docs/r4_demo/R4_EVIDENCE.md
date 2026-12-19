@@ -47,7 +47,8 @@ every required name and contains placeholders only. Production code raises a cle
 configuration error if the JWT secret or bootstrap passwords are missing.
 
 The R4 widget uses Starlette's in-process `TestClient` against the real FastAPI
-application; the same app can be served with Uvicorn (`uvicorn phase2.api:app`).
+application; the same `phase2.api:app` ASGI app can be served with any installed ASGI
+server (for example Uvicorn, which is not required for the desktop demo).
 No login, user, audit row or rate-limit result is simulated in the widget.
 
 ## Reproduce from the command line
