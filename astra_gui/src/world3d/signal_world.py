@@ -6,7 +6,7 @@ Primary central viewport hosting the 3D OpenGL signal processing environment and
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFrame
 from PySide6.QtCore import QTimer, Qt
 import pyqtgraph.opengl as gl
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 from .scene_manager import SignalWorldSceneManager
 from .camera_controller import CameraController
@@ -47,8 +47,9 @@ class SignalWorldWidget(QWidget):
 
         self.scene_manager = SignalWorldSceneManager(self.gl_view)
 
-        # 3. Floating HUD / Camera Overlay Bar
+        # 3. Floating HUD / Camera Overlay Bar & Right Top-K Candidates Card
         self._build_hud_overlay()
+        self._build_topk_overlay()
 
         # 4. 60 FPS Render Timer
         self.fps_timer = QTimer(self)
@@ -104,10 +105,103 @@ class SignalWorldWidget(QWidget):
 
         hud_layout.addStretch()
 
+    def _build_topk_overlay(self):
+        """Right-side overlay card displaying Top-K candidates and their scores."""
+        self.topk_frame = QFrame(self.gl_view)
+        self.topk_frame.setStyleSheet("""
+            QFrame {
+                background-color: rgba(18, 22, 31, 0.88);
+                border: 1px solid #263043;
+                border-radius: 6px;
+            }
+        """)
+        self.topk_layout = QVBoxLayout(self.topk_frame)
+        self.topk_layout.setContentsMargins(10, 10, 10, 10)
+        self.topk_layout.setSpacing(6)
+
+        hdr = QLabel("TOP-K CANDIDATES")
+        hdr.setStyleSheet("color: #00d2ff; font-weight: bold; font-size: 10px; letter-spacing: 1px; border: none;")
+        self.topk_layout.addWidget(hdr)
+
+        self.topk_rows_layout = QVBoxLayout()
+        self.topk_rows_layout.setSpacing(5)
+        self.topk_layout.addLayout(self.topk_rows_layout)
+        self.topk_layout.addStretch()
+
+        self.clear_top_k()
+        self._position_topk_overlay()
+
+    def _position_topk_overlay(self):
+        if hasattr(self, "topk_frame"):
+            w = 250
+            h = max(180, min(340, self.gl_view.height() - 24))
+            x = max(12, self.gl_view.width() - w - 12)
+            self.topk_frame.setGeometry(x, 12, w, h)
+
+    def clear_top_k(self):
+        """Resets Top-K candidate overlay."""
+        self._set_topk_placeholder("Awaiting analysis...")
+
+    def _set_topk_placeholder(self, text: str):
+        while self.topk_rows_layout.count():
+            item = self.topk_rows_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        lbl = QLabel(text)
+        lbl.setStyleSheet("color: #5d6d88; font-size: 11px; border: none;")
+        self.topk_rows_layout.addWidget(lbl)
+
+    def update_top_k(self, candidates: List[Dict[str, Any]]):
+        """Populates Top-K candidates and their scores inside the 3D viewport overlay."""
+        while self.topk_rows_layout.count():
+            item = self.topk_rows_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        if not candidates:
+            self._set_topk_placeholder("No candidates")
+            return
+
+        for idx, cand in enumerate(candidates[:5]):
+            mod = str(cand.get("modulation") or cand.get("class") or "UNKNOWN")
+            score = float(cand.get("score", cand.get("probability", cand.get("pipeline_score", 0.0))))
+            baud = float(cand.get("symbol_rate", cand.get("symbol_rate_hz", 0.0)) or 0.0)
+
+            row = QFrame()
+            border_col = "#00f59b" if idx == 0 else "#263043"
+            row.setStyleSheet(f"""
+                QFrame {{
+                    background-color: rgba(10, 12, 16, 0.85);
+                    border: 1px solid {border_col};
+                    border-radius: 4px;
+                }}
+            """)
+            r_lay = QHBoxLayout(row)
+            r_lay.setContentsMargins(8, 5, 8, 5)
+
+            left_txt = f"#{idx + 1}  {mod}"
+            if baud > 0:
+                left_txt += f" @ {baud:,.0f} Bd"
+            lbl_left = QLabel(left_txt)
+            lbl_left.setStyleSheet(
+                f"color: {'#00f59b' if idx == 0 else '#f0f4fc'}; font-size: 11px; font-weight: bold; border: none;"
+            )
+            lbl_score = QLabel(f"{score:.3f}")
+            lbl_score.setStyleSheet(
+                f"color: {'#64dfdf' if idx == 0 else '#9bb0cf'}; font-size: 11px; font-family: Consolas, monospace; font-weight: bold; border: none;"
+            )
+            lbl_score.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+
+            r_lay.addWidget(lbl_left)
+            r_lay.addStretch()
+            r_lay.addWidget(lbl_score)
+            self.topk_rows_layout.addWidget(row)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if hasattr(self, "hud_frame"):
             self.hud_frame.setGeometry(12, 12, 380, 36)
+        self._position_topk_overlay()
 
     def switch_stage(self, stage_id: int):
         """Switches visual scene to match requested stage."""

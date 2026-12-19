@@ -115,6 +115,7 @@ class ASTRAMainWindow(QMainWindow):
         self.top_bar.demo_clicked.connect(self.controller.run_demo)
         self.top_bar.open_capture_clicked.connect(self._on_open_capture)
         self.top_bar.live_capture_clicked.connect(self._on_live_capture)
+        self.top_bar.live_ota_clicked.connect(self._on_live_ota)
         self.top_bar.sample_selected.connect(self._load_capture_from_path)
         self.top_bar.mode_toggled.connect(self.state.set_mode)
 
@@ -193,6 +194,21 @@ class ASTRAMainWindow(QMainWindow):
             if payload.get("auto_analyze", False):
                 self.controller.run_analysis()
 
+    def _on_live_ota(self):
+        """Opens Live KiwiSDR OTA streaming dialog and loads captured I/Q."""
+        from ..widgets.live_sdr_dialog import LiveKiwiSDRDialog
+
+        dlg = LiveKiwiSDRDialog(self)
+        if dlg.exec() and dlg.captured_iq is not None:
+            self.state.set_capture(dlg.captured_label, dlg.captured_iq, dlg.captured_fs)
+            self.state.append_log(
+                "INFO",
+                "Live OTA",
+                f"Streamed {len(dlg.captured_iq)} samples @ {dlg.captured_fs:.0f} Hz from KiwiSDR",
+            )
+            if dlg.auto_analyze:
+                self.controller.run_analysis()
+
     def _load_capture_from_path(self, fpath: str):
         """Loads and decodes raw IQ from any supported format."""
         try:
@@ -229,7 +245,8 @@ class ASTRAMainWindow(QMainWindow):
             "Sample Rate": f"{meta['sample_rate']/1000:.1f} kHz"
         })
 
-        # Send raw signal to 3D scene
+        # Send raw signal to 3D scene & reset Top-K overlay
+        self.signal_world.clear_top_k()
         self.signal_world.feed_data(1, {"raw_iq": self.state.decimated_iq})
 
     def _on_stage_selected(self, stage_id: int):
@@ -279,9 +296,21 @@ class ASTRAMainWindow(QMainWindow):
         if stage_id == 1:
             snr = result.get("snr_db", 20.0)
             self.evidence_panel.update_recovered_params({"SNR / EVM": f"{snr:.1f} dB"})
+        elif stage_id == 3:
+            probs = result.get("probabilities", {})
+            if probs:
+                cands = [
+                    {"modulation": k, "score": float(v)}
+                    for k, v in sorted(probs.items(), key=lambda kv: kv[1], reverse=True)
+                ]
+                self.signal_world.update_top_k(cands)
         elif stage_id == 4:
             rate = result.get("estimated", 9600.0)
             self.evidence_panel.update_recovered_params({"Symbol Rate": f"{rate:,.0f} Baud"})
+        elif stage_id == 5:
+            cands = result.get("top_candidates", [])
+            if cands:
+                self.signal_world.update_top_k(cands)
         elif stage_id == 6:  # Sync
             cfo_res = result.get("after_hz", 0.0)
             self.scientific_dock.fft_plot.set_carrier_marker(cfo_res)
@@ -319,6 +348,8 @@ class ASTRAMainWindow(QMainWindow):
         elif stage_id == 11:  # Candidates
             cands = result.get("candidates", [])
             self.scientific_dock.candidate_tree.set_candidates(cands)
+            if cands:
+                self.signal_world.update_top_k(cands)
         elif stage_id == 12:  # Bitstream / Framing
             raw_bits = result.get("raw_bitstream", "")
             if raw_bits:

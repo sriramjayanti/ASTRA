@@ -207,7 +207,7 @@ class ASTRAPipelineController(QObject):
         fname = self.state.capture_name or "LOADED_CAPTURE"
         dur = float(len(iq_data) / fs) if fs > 0 else 0.1
 
-        res = run_full_pipeline(iq_data=iq_data, sample_rate=fs, source_name=fname, top_k=1, device="cpu")
+        res = run_full_pipeline(iq_data=iq_data, sample_rate=fs, source_name=fname, top_k=5, device="auto")
         stages = res.get("stages", {})
         summary = res.get("summary", {})
 
@@ -252,6 +252,29 @@ class ASTRAPipelineController(QObject):
 
         p_score = float(summary.get("overall_confidence", 0.0))
 
+        top_k_mod_cands = []
+        for idx, mc in enumerate(mod_s.get("top_candidates", [])[:5]):
+            m_cls = mc.get("class", "UNKNOWN")
+            m_prob = float(mc.get("probability", 0.0))
+            b_rate = sr_cands[idx] if idx < len(sr_cands) else estimated_baud
+            top_k_mod_cands.append({
+                "candidate_id": f"cand_{idx + 1}",
+                "pipeline_id": f"pipe_{m_cls.lower()}_{int(b_rate)}",
+                "modulation": m_cls,
+                "symbol_rate": b_rate,
+                "score": m_prob,
+                "crc_passed": crc_passed if idx == 0 else False,
+            })
+        if not top_k_mod_cands:
+            top_k_mod_cands = [{
+                "candidate_id": "cand_1",
+                "pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}",
+                "modulation": pred_mod,
+                "symbol_rate": estimated_baud,
+                "score": p_score,
+                "crc_passed": crc_passed,
+            }]
+
         return {
             "signal_id": fname.upper(),
             "sample_rate": fs,
@@ -267,15 +290,15 @@ class ASTRAPipelineController(QObject):
                 "best_match": const_an_s.get("best_constellation", pred_mod),
                 "confidence": float(const_an_s.get("confidence", 0.0)),
             },
-            "stage_5_candidates": {"top_candidates": [{"candidate_id": "cand_1", "modulation": pred_mod, "symbol_rate": estimated_baud, "score": p_score}]},
+            "stage_5_candidates": {"top_candidates": top_k_mod_cands},
             "stage_6_sync": {"cfo_hz": float(sync_s.get("cfo_hz", 0.0)), "residual_cfo_hz": 0.0, "timing_lock_metric": 0.9 if sync_s.get("locked") else 0.3, "status": "LOCKED" if sync_s.get("locked") else sync_s.get("status", "UNLOCKED")},
             "stage_7_demod": {"evm": float(sync_s.get("evm_percent", 0.0)) / 100.0, "best_phase_variant": "rot0", "modulation": demod_s.get("modulation", pred_mod)},
             "stage_8_interleaver": {"detected_interleaver": int_s.get("type", "None"), "confidence": float(int_s.get("confidence", 0.0))},
             "stage_9_fec": {"detected_fec": fec_s.get("code", "None"), "reencoding_agreement_pct": round(float(fec_s.get("confidence", 0.0)) * 100.0, 1), "convergence": bool(val_s.get("passed", False))},
             "stage_10_validation": {"crc_passed": crc_passed, "crc_pass_count": len(frame_list) if crc_passed else 0, "crc_total_checked": len(frame_list), "crc_type": "CRC-16" if crc_passed else "None", "frames": frame_list},
             "stage_11_ranking": {
-                "best_pipeline_id": scorer_s.get("best_pipeline_id", f"pipe_{pred_mod.lower()}_{int(estimated_baud)}"),
-                "candidates": scorer_s.get("candidates") or [{"pipeline_id": f"pipe_{pred_mod.lower()}_{int(estimated_baud)}", "score": p_score, "modulation": pred_mod, "symbol_rate": estimated_baud}],
+                "best_pipeline_id": scorer_s.get("best_pipeline_id", top_k_mod_cands[0]["pipeline_id"]),
+                "candidates": scorer_s.get("candidates") or top_k_mod_cands,
             },
             "stage_12_bitstream": {"frame_length_bits": flen, "autocorrelation_peak": float(bs_s.get("entropy", 0.0)), "raw_bitstream": raw_bits, "frames": frame_list},
             "stage_13_transformer": {"regions": bt_s.get("regions") or [{"region": "UNKNOWN", "start": 0, "end": max(1, flen - 1), "confidence": 0.0}], "model_confidence": float(bt_s.get("model_confidence", 0.0))},
