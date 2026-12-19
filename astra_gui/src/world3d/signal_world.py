@@ -59,7 +59,7 @@ class SignalWorldWidget(QWidget):
 
     def _build_hud_overlay(self):
         """Top overlay controls for quick camera angles and view reset."""
-        self.hud_frame = QFrame(self.gl_view)
+        self.hud_frame = QFrame(self)
         self.hud_frame.setGeometry(12, 12, 420, 36)
         self.hud_frame.setStyleSheet("""
             QFrame {
@@ -107,7 +107,7 @@ class SignalWorldWidget(QWidget):
 
     def _build_topk_overlay(self):
         """Right-side overlay card displaying Top-K candidates and their scores."""
-        self.topk_frame = QFrame(self.gl_view)
+        self.topk_frame = QFrame(self)
         self.topk_frame.setStyleSheet("""
             QFrame {
                 background-color: rgba(18, 22, 31, 0.88);
@@ -134,9 +134,11 @@ class SignalWorldWidget(QWidget):
     def _position_topk_overlay(self):
         if hasattr(self, "topk_frame"):
             w = 250
-            h = max(180, min(340, self.gl_view.height() - 24))
-            x = max(12, self.gl_view.width() - w - 12)
+            h = max(180, min(340, self.height() - 24))
+            x = max(12, self.width() - w - 12)
             self.topk_frame.setGeometry(x, 12, w, h)
+            self.topk_frame.show()
+            self.topk_frame.raise_()
 
     def clear_top_k(self):
         """Resets Top-K candidate overlay."""
@@ -196,6 +198,7 @@ class SignalWorldWidget(QWidget):
             r_lay.addStretch()
             r_lay.addWidget(lbl_score)
             self.topk_rows_layout.addWidget(row)
+        self._position_topk_overlay()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
