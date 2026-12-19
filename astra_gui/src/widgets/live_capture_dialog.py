@@ -150,13 +150,35 @@ class LiveCaptureWorker(QThread):
 
             captured_iq = ring.read_latest(min(ring.available, target_samples))
 
-            # Run quick Path A triage on primary detected burst
+            # Run quick Path A triage across all detected bursts for the Burst Queue
             triage_summary: Optional[Dict[str, Any]] = None
+            burst_queue: List[Dict[str, Any]] = []
             if bursts:
-                self.status_updated.emit("Running Path A rapid triage (<=10s)...")
-                triage_eng = RapidTriageEngine(device="cpu", top_k=3)
-                triage_res = triage_eng.triage_burst(bursts[0])
-                triage_summary = triage_res.to_dict()
+                self.status_updated.emit(f"Triaging {len(bursts)} detected burst(s) (Path A)...")
+                triage_eng = RapidTriageEngine(device="auto", top_k=3)
+                for idx, b in enumerate(bursts[:25]):
+                    if self._cancelled:
+                        return
+                    t_res = triage_eng.triage_burst(b)
+                    t_dict = t_res.to_dict()
+                    if idx == 0:
+                        triage_summary = t_dict
+                    b_samples = getattr(b, "samples", b)
+                    b_fs = float(getattr(b, "sample_rate_hz", actual_fs))
+                    burst_queue.append({
+                        "burst_id": f"B-{idx + 1:02d}",
+                        "samples": np.asarray(b_samples, dtype=np.complex64),
+                        "sample_rate_hz": b_fs,
+                        "sample_count": int(len(b_samples)),
+                        "duration_ms": (len(b_samples) / b_fs * 1000.0) if b_fs > 0 else 0.0,
+                        "snr_db": float(t_dict.get("estimated_snr_db", 0.0)),
+                        "cfo_hz": float(t_dict.get("estimated_cfo_hz", 0.0)),
+                        "modulation": str(t_dict.get("estimated_modulation", "UNKNOWN")),
+                        "confidence": float(t_dict.get("confidence", 0.0)),
+                        "symbol_rate_hz": float(t_dict.get("estimated_symbol_rate_hz", 0.0)),
+                        "latency_ms": float(t_dict.get("triage_latency_ms", 0.0)),
+                        "status": "QUEUED",
+                    })
 
             cap_name = (
                 f"LIVE_{mode}_{int(freq_khz)}kHz"
@@ -167,6 +189,7 @@ class LiveCaptureWorker(QThread):
                 "samples": captured_iq,
                 "sample_rate_hz": actual_fs,
                 "burst_count": len(bursts),
+                "burst_queue": burst_queue,
                 "fallback_used": fallback_used,
                 "triage": triage_summary,
                 "auto_analyze": bool(self.params.get("auto_analyze", True)),
