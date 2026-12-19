@@ -17,6 +17,7 @@ from .bit_viewer import BitViewerWidget
 from .hex_viewer import HexViewerWidget
 from .frame_table import FrameTableWidget
 from .candidate_tree import CandidateTreeWidget
+from .burst_queue import BurstQueueWidget
 
 
 class ScientificDock(QWidget):
@@ -85,6 +86,9 @@ class ScientificDock(QWidget):
 
         self.candidate_tree = CandidateTreeWidget()
         self.tab_widget.addTab(self.candidate_tree, "CANDIDATES")
+
+        self.burst_queue = BurstQueueWidget()
+        self.tab_widget.addTab(self.burst_queue, "BURST QUEUE")
 
         self.logs_edit = QTextEdit()
         self.logs_edit.setReadOnly(True)

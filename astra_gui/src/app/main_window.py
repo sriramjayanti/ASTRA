@@ -134,8 +134,12 @@ class ASTRAMainWindow(QMainWindow):
         self.bus.pipeline_completed.connect(self._on_pipeline_completed)
         self.bus.candidate_selected.connect(self.state.select_candidate)
 
-        # Full-Screen Toggle for Scientific Dock
+        # Full-Screen Toggle & Burst Queue for Scientific Dock
         self.scientific_dock.fullscreen_toggled.connect(self._on_scientific_dock_fullscreen_toggled)
+        self.scientific_dock.burst_queue.analyze_burst_requested.connect(self._on_analyze_queued_burst)
+        self.scientific_dock.burst_queue.analyze_all_requested.connect(self._on_analyze_all_bursts)
+        self._active_burst_id: Optional[str] = None
+        self._run_burst_queue_all: bool = False
 
     def _setup_shortcuts(self):
         """Keyboard shortcuts for power users."""
@@ -191,8 +195,36 @@ class ASTRAMainWindow(QMainWindow):
                         f"latency={triage['triage_latency_ms']} ms"
                     ),
                 )
+            burst_queue = payload.get("burst_queue") or []
+            self.scientific_dock.burst_queue.set_bursts(burst_queue)
+            if burst_queue:
+                self.scientific_dock.tab_widget.setCurrentWidget(self.scientific_dock.burst_queue)
+
             if payload.get("auto_analyze", False):
-                self.controller.run_analysis()
+                if burst_queue:
+                    self._on_analyze_queued_burst(burst_queue[0])
+                else:
+                    self.controller.run_analysis()
+
+    def _on_analyze_queued_burst(self, burst: dict):
+        """Loads a detected burst from the queue and runs full pipeline analysis."""
+        bid = str(burst.get("burst_id", "B-01"))
+        samples = burst.get("samples")
+        fs = float(burst.get("sample_rate_hz", self.state.sample_rate or 12000.0))
+        if samples is None or len(samples) == 0:
+            return
+        self._active_burst_id = bid
+        self.scientific_dock.burst_queue.update_burst_status(bid, "RUNNING")
+        self.state.set_capture(f"BURST_{bid}", samples, fs)
+        self.controller.run_analysis()
+
+    def _on_analyze_all_bursts(self):
+        """Sequentially analyzes all QUEUED bursts in the Burst Queue."""
+        queued = self.scientific_dock.burst_queue.get_queued_bursts()
+        if not queued:
+            return
+        self._run_burst_queue_all = True
+        self._on_analyze_queued_burst(queued[0])
 
     def _on_live_ota(self):
         """Opens Live KiwiSDR OTA streaming dialog and loads captured I/Q."""
@@ -431,6 +463,16 @@ class ASTRAMainWindow(QMainWindow):
             [c.get("description") if isinstance(c, dict) else str(c) for c in summary.get("contradictions", [])],
             [a.get("pipeline_id") if isinstance(a, dict) else str(a) for a in summary.get("candidate_comparison", [])]
         )
+
+        if self._active_burst_id:
+            self.scientific_dock.burst_queue.update_burst_status(self._active_burst_id, "DONE")
+            self._active_burst_id = None
+            if self._run_burst_queue_all:
+                remaining = self.scientific_dock.burst_queue.get_queued_bursts()
+                if remaining:
+                    self._on_analyze_queued_burst(remaining[0])
+                else:
+                    self._run_burst_queue_all = False
 
     def closeEvent(self, event):
         """Gracefully cancels any active background pipeline worker before exit."""
