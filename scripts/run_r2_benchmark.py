@@ -287,14 +287,14 @@ def main():
     print(f"CRC Pass @ SNR>=12 dB: Top-1={crc_top1_ge12:.2f}% | Top-K Beam={crc_topk_ge12:.2f}% (Gain=+{crc_topk_ge12 - crc_top1_ge12:.2f}%, Target >= 80%)")
     print("Per-Modulation CRC Pass @ SNR>=12 dB:", {m: round(v, 1) for m, v in per_mod_crc_ge12.items()})
 
-    # Plot Accuracy vs SNR + Top-K vs Top-1
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.8))
-    ax1.plot(SNR_LEVELS, [snr_mod_acc[s] for s in SNR_LEVELS], "o-", label="Modulation Top-1 Acc (%)", linewidth=2)
-    ax1.plot(SNR_LEVELS, [snr_crc_topk[s] for s in SNR_LEVELS], "s-", label="CRC Pass Top-K Beam (%)", linewidth=2)
-    ax1.plot(SNR_LEVELS, [snr_crc_top1[s] for s in SNR_LEVELS], "^--", label="CRC Pass Top-1 Only (%)", linewidth=2)
+    # Plot: (1) Accuracy vs SNR, (2) Per-Mod CRC @ >=12 dB, (3) Beam vs Top-1 Comparison
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16, 4.8))
+    ax1.plot(SNR_LEVELS, [snr_mod_acc[s] for s in SNR_LEVELS], "o-", label="Modulation Acc (%)", linewidth=2)
+    ax1.plot(SNR_LEVELS, [snr_crc_topk[s] for s in SNR_LEVELS], "s-", label="CRC Top-K Beam (%)", linewidth=2)
+    ax1.plot(SNR_LEVELS, [snr_crc_top1[s] for s in SNR_LEVELS], "^--", label="CRC Top-1 Only (%)", linewidth=2)
     ax1.axhline(90, color="gray", linestyle=":", label="Mod Target (90% @ 10dB)")
     ax1.axhline(80, color="red", linestyle=":", label="CRC Target (80% @ 12dB)")
-    ax1.set_title("ASTRA R2: Accuracy & CRC Pass vs SNR")
+    ax1.set_title("1. Accuracy & CRC Pass vs SNR")
     ax1.set_xlabel("SNR (dB)")
     ax1.set_ylabel("Rate (%)")
     ax1.set_ylim(0, 105)
@@ -306,11 +306,22 @@ def main():
     ax2.axhline(80, color="red", linestyle="--", label="80% Target")
     ax2.set_xticks(mods_x)
     ax2.set_xticklabels(MODS, rotation=30, ha="right")
-    ax2.set_title("Per-Modulation CRC Pass @ SNR >= 12 dB (Top-K Beam)")
+    ax2.set_title("2. Per-Mod CRC Pass @ SNR >= 12 dB")
     ax2.set_ylabel("CRC Pass (%)")
     ax2.set_ylim(0, 105)
     ax2.grid(True, axis="y", alpha=0.3)
     ax2.legend()
+
+    bars = ax3.bar(["Top-1 Only", "Top-K Beam"], [crc_top1_ge12, crc_topk_ge12], color=["#64748b", "#16a34a"], width=0.5)
+    ax3.axhline(80, color="red", linestyle="--", label="80% Target")
+    for b, val in zip(bars, [crc_top1_ge12, crc_topk_ge12]):
+        ax3.text(b.get_x() + b.get_width() / 2, val + 1.5, f"{val:.2f}%", ha="center", fontweight="bold")
+    gain = crc_topk_ge12 - crc_top1_ge12
+    ax3.set_title(f"3. Beam vs Top-1 @ SNR>=12 dB (+{gain:.2f}%)")
+    ax3.set_ylabel("CRC Pass (%)")
+    ax3.set_ylim(0, 108)
+    ax3.grid(True, axis="y", alpha=0.3)
+    ax3.legend()
     plt.tight_layout()
 
     docs_dir = ROOT / "docs"
