@@ -279,9 +279,13 @@ shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 v
   (~3–4 min) and preserves the artifact.
 - **Quick diagnostic** is the only thing to run if a smoke check is requested; it is
   clearly marked **NOT OFFICIAL** and does not overwrite official evidence.
-- Desktop screenshots used in rehearsal are in `outputs/mentor_demo/ui/`:
-  `desktop_start_script.png` (one-command launch), `final_*.png` (tabs), `demo_reveal.png`,
-  `demo_difficult_reveal.png`, `final_r2_*.png`, `final_evidence_000.png`.
+- Real-display screenshots used in rehearsal are in `outputs/mentor_demo/ui/`:
+  `desktop_start_script.png` (mentor workspace as rendered on the laptop display;
+  one-command launch verified by window title), `desktop_workstation.png` (normal
+  workstation with the cyan **PHASE 2 — MENTOR DEMO** entry),
+  `desktop_from_workstation_button.png` (workspace opened from that button),
+  `final_*.png` (tabs), `demo_reveal.png`, `demo_difficult_reveal.png`,
+  `final_r2_*.png`, `final_evidence_000.png`.
 - Outputs / evidence are never deleted by the UI. `REFRESH EVIDENCE` re-reads
   `outputs/mentor_demo/requirements.json`, `r1_measurements.json`,
   `r2_benchmark_official.json`.
