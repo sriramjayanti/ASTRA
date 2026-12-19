@@ -218,3 +218,109 @@ class ThemeManager:
             outline: none;
         }}
         """
+
+    def build_minimal_stylesheet(self) -> str:
+        """Calm, minimal, low-contrast Phase-2 QSS theme (#F7F8FA / #FFFFFF / #E2E8F0 / #334155)."""
+        return """
+        QMainWindow, QDialog, QWidget#CentralContainer, QScrollArea, QWidget#ScrollContent {
+            background-color: #F7F8FA;
+            color: #1E293B;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 13px;
+        }
+        QFrame#Card, QGroupBox {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+        }
+        QFrame#HeaderBar {
+            background-color: #FFFFFF;
+            border-bottom: 1px solid #E2E8F0;
+            border-radius: 0px;
+        }
+        QLabel {
+            color: #1E293B;
+            border: none;
+            background: transparent;
+        }
+        QLabel#MutedLabel {
+            color: #64748B;
+            font-size: 12px;
+        }
+        QLabel#CardHeader {
+            color: #64748B;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        QLabel#ScreenTitle {
+            color: #1E293B;
+            font-size: 17px;
+            font-weight: 700;
+        }
+        QPushButton {
+            background-color: #FFFFFF;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+            border-radius: 7px;
+            padding: 6px 13px;
+            min-height: 24px;
+            font-weight: 500;
+        }
+        QPushButton:hover {
+            background-color: #F1F5F9;
+        }
+        QPushButton#PrimaryButton {
+            background-color: #334155;
+            color: #FFFFFF;
+            border: 1px solid #334155;
+            font-weight: 600;
+        }
+        QPushButton#PrimaryButton:hover {
+            background-color: #1E293B;
+        }
+        QPushButton#NavTab {
+            background-color: transparent;
+            color: #64748B;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            padding: 6px 12px;
+            font-weight: 500;
+        }
+        QPushButton#NavTab:hover {
+            background-color: #F1F5F9;
+            color: #1E293B;
+        }
+        QPushButton#NavTab[active="true"] {
+            background-color: #F1F5F9;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+            font-weight: 600;
+        }
+        QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {
+            background-color: #FFFFFF;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+            border-radius: 7px;
+            padding: 5px 10px;
+            min-height: 24px;
+        }
+        QTableWidget, QTableView {
+            background-color: #FFFFFF;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            gridline-color: #E2E8F0;
+            selection-background-color: #F1F5F9;
+            selection-color: #1E293B;
+        }
+        QHeaderView::section {
+            background-color: #F7F8FA;
+            color: #64748B;
+            border: none;
+            border-bottom: 1px solid #E2E8F0;
+            padding: 6px 8px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        """
