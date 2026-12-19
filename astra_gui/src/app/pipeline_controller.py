@@ -132,11 +132,15 @@ class ASTRAPipelineController(QObject):
 
     def start_pipeline_job(self, start_stage_id: int = 1, custom_record: Optional[Dict[str, Any]] = None):
         """Launches the pipeline execution routine in background thread."""
+        if self.current_worker is not None and not self.current_worker.is_cancelled:
+            self.current_worker.cancel()
         self.state.is_analyzing = True
         self.analysis_started.emit()
 
         def job_routine(cancel_check):
             record = custom_record or self._build_record_for_loaded_capture()
+            if cancel_check():
+                return None
             # If user overrides exist in state, merge them
             if self.state.user_overrides:
                 record["user_overrides"] = dict(self.state.user_overrides)

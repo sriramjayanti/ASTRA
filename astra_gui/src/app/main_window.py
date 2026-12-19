@@ -7,15 +7,17 @@ Signal Journey Timeline, and Bottom Scientific Dock.
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QFileDialog, QMessageBox
 )
-from PySide6.QtCore import Qt, QKeyCombination
+from PySide6.QtCore import Qt, QKeyCombination, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut, QGuiApplication
 from typing import Optional
+import asyncio
 import numpy as np
 
 from .state_store import GUIStateStore
 from .pipeline_controller import ASTRAPipelineController
 from ..core.event_bus import VisualizationEventBus
 from ..core.stage_registry import StageRegistry
+from ..core.task_manager import TaskManager
 from ..theme.theme_manager import ThemeManager
 
 from ..widgets.top_bar import TopBarWidget
@@ -110,12 +112,12 @@ class ASTRAMainWindow(QMainWindow):
     def _wire_signals(self):
         """Connects state store, pipeline controller, and UI widgets."""
         # Top Bar
-        self.top_bar.analyze_clicked.connect(self.controller.run_analysis)
-        self.top_bar.stop_clicked.connect(self.controller.cancel_analysis)
-        self.top_bar.demo_clicked.connect(self.controller.run_demo)
+        self.top_bar.analyze_clicked.connect(self._on_manual_analyze)
+        self.top_bar.stop_clicked.connect(self._on_stop_clicked)
+        self.top_bar.demo_clicked.connect(self._on_manual_demo)
         self.top_bar.open_capture_clicked.connect(self._on_open_capture)
-        self.top_bar.live_capture_clicked.connect(self._on_live_capture)
         self.top_bar.live_ota_clicked.connect(self._on_live_ota)
+        self.top_bar.export_report_clicked.connect(self._on_export_report)
         self.top_bar.sample_selected.connect(self._load_capture_from_path)
         self.top_bar.mode_toggled.connect(self.state.set_mode)
 
@@ -140,6 +142,10 @@ class ASTRAMainWindow(QMainWindow):
         self.scientific_dock.burst_queue.analyze_all_requested.connect(self._on_analyze_all_bursts)
         self._active_burst_id: Optional[str] = None
         self._run_burst_queue_all: bool = False
+        self._continuous_ota_active: bool = False
+        self._continuous_ota_cfg: Optional[dict] = None
+        self._ota_fetch_inflight: bool = False
+        self._ota_task_manager = TaskManager()
 
     def _setup_shortcuts(self):
         """Keyboard shortcuts for power users."""
@@ -148,6 +154,18 @@ class ASTRAMainWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key_Right), self, activated=self.timeline.next_stage)
         QShortcut(QKeySequence("Ctrl+O"), self, activated=self._on_open_capture)
         QShortcut(QKeySequence("Ctrl+R"), self, activated=self.timeline.replay)
+
+    def _on_manual_analyze(self):
+        """Runs a single manual analysis without burst-queue auto-chaining."""
+        self._active_burst_id = None
+        self._run_burst_queue_all = False
+        self.controller.run_analysis()
+
+    def _on_manual_demo(self):
+        """Runs the synthetic 'hi hello' demo without burst-queue auto-chaining."""
+        self._active_burst_id = None
+        self._run_burst_queue_all = False
+        self.controller.run_demo()
 
     def _on_open_capture(self):
         """File open dialog for raw captures."""
@@ -226,23 +244,163 @@ class ASTRAMainWindow(QMainWindow):
         self._run_burst_queue_all = True
         self._on_analyze_queued_burst(queued[0])
 
+    def _on_export_report(self):
+        """Exports R3 HTML + PDF analyst report and SigMF metadata for the active capture."""
+        if self.state.raw_iq is None:
+            QMessageBox.information(self, "Export Report", "Load or capture a signal first before exporting.")
+            return
+        from pathlib import Path
+        from phase2.reporting import export_analyst_report, export_sigmf
+
+        out_dir = QFileDialog.getExistingDirectory(self, "Select Export Directory", str(Path("docs/exports").resolve()))
+        if not out_dir:
+            return
+
+        stem = Path(self.state.capture_name or "astra_capture").stem
+        summary = self.state.final_explainability_result or {}
+        fields = summary.get("field_explanations") or summary.get("fields", {})
+        mod_val = (fields.get("modulation", {}) or {}).get("value", "UNKNOWN") if isinstance(fields.get("modulation"), dict) else "UNKNOWN"
+        baud_val = (fields.get("symbol_rate", {}) or {}).get("value", 0.0) if isinstance(fields.get("symbol_rate"), dict) else 0.0
+        s1 = self.state.stage_results.get(1, {})
+        s6 = self.state.stage_results.get(6, {})
+        s10 = self.state.stage_results.get(10, {})
+        s11 = self.state.stage_results.get(11, {})
+        s14 = self.state.stage_results.get(14, {})
+
+        pipeline_result = {
+            "source_name": self.state.capture_name or stem,
+            "final": {
+                "modulation": mod_val,
+                "symbol_rate_hz": baud_val or 0.0,
+                "overall_confidence": float(summary.get("overall_confidence", 0.0)),
+                "status": summary.get("overall_status", "UNKNOWN"),
+            },
+            "stages": {
+                "ingestion": {"snr_est_db": float(s1.get("snr_db", 0.0))},
+                "modulation": {"predicted": mod_val, "confidence": float(summary.get("overall_confidence", 0.0))},
+                "symbol_rate": {"estimated_hz": float(baud_val or 0.0)},
+                "synchronization": {"cfo_hz": float(s6.get("after_hz", s6.get("cfo_hz", 0.0)))},
+                "validation": {"passed": bool(s10.get("crc_passed", False))},
+                "pipeline_scorer": {"candidates": s11.get("candidates", [])},
+                "payload": {
+                    "ascii_preview": str(s14.get("decoded_text", "")),
+                    "hex_preview": str((fields.get("payload", {}) or {}).get("value", {}).get("hex", "")) if isinstance(fields.get("payload"), dict) else "",
+                },
+            },
+        }
+        rep = export_analyst_report(self.state.raw_iq, self.state.sample_rate, pipeline_result, out_dir, stem)
+        sigmf = export_sigmf(self.state.raw_iq, self.state.sample_rate, pipeline_result, Path(out_dir) / "sigmf", stem)
+        self.state.append_log("INFO", "R3 Export", f"Exported HTML/PDF/SigMF to {out_dir}")
+        QMessageBox.information(
+            self,
+            "R3 Report Exported",
+            f"Exported Analyst Report & SigMF:\n\nHTML: {rep.get('html')}\nPDF: {rep.get('pdf')}\nSigMF: {sigmf.get('sigmf_meta')}",
+        )
+
+    def _on_stop_clicked(self):
+        """Stops continuous OTA streaming, queued burst loop, and active analysis."""
+        self._continuous_ota_active = False
+        self._run_burst_queue_all = False
+        self.controller.cancel_analysis()
+        if self._active_burst_id:
+            self.scientific_dock.burst_queue.update_burst_status(self._active_burst_id, "FAILED")
+            self._active_burst_id = None
+        self.state.append_log("WARN", "Burst Queue", "Stopped by user (continuous OTA stream halted).")
+
+    def _make_kiwi_burst_entry(self, iq: np.ndarray, fs: float, snr_db: float, peak_hz: float) -> dict:
+        dur_ms = (len(iq) / fs) * 1000.0 if fs > 0 else 0.0
+        bid = f"KIWI_{len(self.scientific_dock.burst_queue._bursts) + 1:02d}"
+        return {
+            "burst_id": bid,
+            "samples": iq,
+            "sample_count": len(iq),
+            "sample_rate_hz": fs,
+            "duration_ms": dur_ms,
+            "snr_db": float(snr_db),
+            "cfo_hz": float(peak_hz),
+            "modulation": "PENDING",
+            "confidence": 0.0,
+            "symbol_rate_hz": 0.0,
+            "latency_ms": 0.0,
+            "status": "QUEUED",
+        }
+
+    def _schedule_next_ota_fetch(self):
+        """Fetches the next KiwiSDR burst in the background while continuous mode is active."""
+        if not self._continuous_ota_active or not self._continuous_ota_cfg or self._ota_fetch_inflight:
+            return
+        if len(self.scientific_dock.burst_queue.get_queued_bursts()) >= 3:
+            return
+
+        from ..widgets.live_sdr_dialog import FS_KIWI, _capture_kiwi_iq, _isolate_narrowband
+
+        cfg = dict(self._continuous_ota_cfg)
+        self._ota_fetch_inflight = True
+
+        def worker_fn():
+            iq_raw = asyncio.run(_capture_kiwi_iq(cfg["host"], cfg["freq_khz"], seconds=cfg["dur_s"]))
+            if len(iq_raw) < 2048:
+                raise RuntimeError(f"Captured too few samples ({len(iq_raw)}).")
+            return _isolate_narrowband(iq_raw, fs=FS_KIWI, bw_hz=cfg["bw_hz"], decim=cfg["decim"])
+
+        def on_ok(res):
+            self._ota_fetch_inflight = False
+            if not self._continuous_ota_active:
+                return
+            iq_nb, f_peak, snr_db, fs_eff = res
+            burst_entry = self._make_kiwi_burst_entry(iq_nb, fs_eff, snr_db, f_peak)
+            self.scientific_dock.burst_queue.append_burst(burst_entry)
+            self.state.append_log(
+                "INFO",
+                "Live OTA",
+                f"Queued {burst_entry['burst_id']}: {len(iq_nb)} samples @ {fs_eff:.0f} Hz (SNR ~{snr_db:.1f} dB)",
+            )
+            self._schedule_next_ota_fetch()
+
+        def on_err(err_msg, _tb):
+            self._ota_fetch_inflight = False
+            if not self._continuous_ota_active:
+                return
+            self.state.append_log("WARN", "Live OTA", f"Continuous capture retry in 2s ({err_msg})")
+            QTimer.singleShot(2000, self._schedule_next_ota_fetch)
+
+        self._ota_task_manager.start_task("KiwiSDR_Continuous_Burst", worker_fn, on_result=on_ok, on_error=on_err)
+
     def _on_live_ota(self):
         """Opens Live KiwiSDR OTA streaming dialog and loads captured I/Q."""
         from ..widgets.live_sdr_dialog import LiveKiwiSDRDialog
 
         dlg = LiveKiwiSDRDialog(self)
         if dlg.exec() and dlg.captured_iq is not None:
-            self.state.set_capture(dlg.captured_label, dlg.captured_iq, dlg.captured_fs)
+            iq = dlg.captured_iq
+            fs = float(dlg.captured_fs or 12000.0)
+            burst_entry = self._make_kiwi_burst_entry(
+                iq,
+                fs,
+                float(getattr(dlg, "captured_snr_db", 12.0)),
+                float(getattr(dlg, "captured_peak_hz", 0.0)),
+            )
+            self.scientific_dock.burst_queue.append_burst(burst_entry)
+            self.scientific_dock.tab_widget.setCurrentWidget(self.scientific_dock.burst_queue)
+            if not getattr(dlg, "auto_analyze", True):
+                self.state.set_capture(dlg.captured_label, iq, fs)
             self.state.append_log(
                 "INFO",
                 "Live OTA",
-                f"Streamed {len(dlg.captured_iq)} samples @ {dlg.captured_fs:.0f} Hz from KiwiSDR",
+                f"Queued {burst_entry['burst_id']}: {len(iq)} samples @ {fs:.0f} Hz from KiwiSDR",
             )
+            if getattr(dlg, "continuous", False):
+                self._continuous_ota_active = True
+                self._continuous_ota_cfg = dict(dlg.stream_config)
+                self._schedule_next_ota_fetch()
             if dlg.auto_analyze:
-                self.controller.run_analysis()
+                self._run_burst_queue_all = False
+                self._on_analyze_queued_burst(burst_entry)
 
     def _load_capture_from_path(self, fpath: str):
         """Loads and decodes raw IQ from any supported format."""
+        self._active_burst_id = None
+        self._run_burst_queue_all = False
         try:
             from pathlib import Path
             from astra_cli.analyze import load_iq_file
@@ -313,7 +471,7 @@ class ASTRAMainWindow(QMainWindow):
             15: 8,  # CONFIDENCE
         }
         target_tab = tab_mapping.get(stage_id)
-        if target_tab is not None:
+        if target_tab is not None and not self.state.is_analyzing:
             self.scientific_dock.tab_widget.setCurrentIndex(target_tab)
 
         # Refresh with cached stage result if already analyzed
@@ -465,17 +623,31 @@ class ASTRAMainWindow(QMainWindow):
         )
 
         if self._active_burst_id:
-            self.scientific_dock.burst_queue.update_burst_status(self._active_burst_id, "DONE")
+            self.scientific_dock.burst_queue.update_burst_metrics(
+                self._active_burst_id,
+                modulation=str(mod_val or "UNKNOWN"),
+                confidence=float(summary.get("overall_confidence", 0.0)),
+                symbol_rate_hz=baud_num,
+                status="DONE",
+            )
             self._active_burst_id = None
             if self._run_burst_queue_all:
-                remaining = self.scientific_dock.burst_queue.get_queued_bursts()
-                if remaining:
-                    self._on_analyze_queued_burst(remaining[0])
-                else:
-                    self._run_burst_queue_all = False
+                QTimer.singleShot(1200, self._advance_burst_queue)
+
+    def _advance_burst_queue(self):
+        """Advances to the next queued burst if continuous/batch mode is still active."""
+        if not self._run_burst_queue_all or self.state.is_analyzing:
+            return
+        remaining = self.scientific_dock.burst_queue.get_queued_bursts()
+        if remaining:
+            self._on_analyze_queued_burst(remaining[0])
+        else:
+            self._run_burst_queue_all = False
 
     def closeEvent(self, event):
         """Gracefully cancels any active background pipeline worker before exit."""
+        self._continuous_ota_active = False
+        self._run_burst_queue_all = False
         try:
             self.controller.cancel_analysis()
         except Exception:

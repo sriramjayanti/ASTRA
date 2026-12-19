@@ -161,7 +161,11 @@ class LiveKiwiSDRDialog(QDialog):
         self.captured_iq: Optional[np.ndarray] = None
         self.captured_fs: float = FS_KIWI
         self.captured_label: str = ""
+        self.captured_snr_db: float = 12.0
+        self.captured_peak_hz: float = 0.0
         self.auto_analyze: bool = True
+        self.continuous: bool = True
+        self.stream_config: dict = {}
 
         self._build_ui()
 
@@ -220,6 +224,11 @@ class LiveKiwiSDRDialog(QDialog):
         self.chk_auto.setStyleSheet("color: #64dfdf;")
         form.addRow("", self.chk_auto)
 
+        self.chk_continuous = QCheckBox("Continuous burst stream (until STOP)")
+        self.chk_continuous.setChecked(True)
+        self.chk_continuous.setStyleSheet("color: #00e5a0;")
+        form.addRow("", self.chk_continuous)
+
         layout.addLayout(form)
 
         self.status_lbl = QLabel("Ready to stream live I/Q.")
@@ -257,6 +266,14 @@ class LiveKiwiSDRDialog(QDialog):
         decim = int(self.decim_spin.value())
         dur_s = float(self.dur_spin.value())
         self.auto_analyze = self.chk_auto.isChecked()
+        self.continuous = self.chk_continuous.isChecked()
+        self.stream_config = {
+            "host": host,
+            "freq_khz": freq_khz,
+            "bw_hz": bw_hz,
+            "decim": decim,
+            "dur_s": dur_s,
+        }
 
         if not host:
             self.status_lbl.setText("Please enter a KiwiSDR host.")
@@ -277,6 +294,8 @@ class LiveKiwiSDRDialog(QDialog):
             iq_nb, fs_eff, f_peak, snr_db = res
             self.captured_iq = iq_nb
             self.captured_fs = fs_eff
+            self.captured_snr_db = float(snr_db)
+            self.captured_peak_hz = float(f_peak)
             self.captured_label = f"KIWI_{host}_{freq_khz:.2f}kHz.iq"
             self.progress.setVisible(False)
             self.status_lbl.setText(

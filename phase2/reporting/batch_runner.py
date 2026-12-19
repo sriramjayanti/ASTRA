@@ -1,0 +1,193 @@
+"""
+ASTRA Phase-2 R3: Batch Folder Processor (50+ captures -> Summary Table + SigMF).
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from jinja2 import Template
+
+from astra_cli.analyze import load_iq_file, run_full_pipeline
+from .report_generator import export_analyst_report
+from .sigmf_export import export_sigmf, load_sigmf
+
+SUPPORTED_EXTS = {".iq", ".npy", ".wav", ".sigmf-meta"}
+
+_BATCH_HTML = Template("""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>ASTRA Batch Summary ({{ count }} Captures)</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0b101a; color: #e8eef8; margin: 24px; }
+  h1 { color: #00d2ff; margin-bottom: 4px; }
+  .meta { color: #8fa4c4; font-size: 13px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #243047; padding: 7px 9px; text-align: left; }
+  th { background: #162033; color: #64dfdf; }
+  tr:nth-child(even) { background: #101724; }
+  .pass { color: #00f59b; font-weight: bold; }
+  .fail { color: #ff4d79; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>ASTRA Batch Processing Summary</h1>
+  <div class="meta">Processed: <strong>{{ count }}</strong> captures | Total time: {{ elapsed_s }}s | CRC Pass: {{ crc_pass_count }}/{{ count }}</div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>File</th><th>Modulation</th><th>Conf</th><th>Symbol Rate (Hz)</th>
+        <th>CFO (Hz)</th><th>SNR (dB)</th><th>CRC</th><th>Status</th><th>Latency (s)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.index }}</td>
+        <td>{{ r.filename }}</td>
+        <td>{{ r.modulation }}</td>
+        <td>{{ r.confidence }}</td>
+        <td>{{ r.symbol_rate_hz }}</td>
+        <td>{{ r.cfo_hz }}</td>
+        <td>{{ r.snr_db }}</td>
+        <td class="{{ 'pass' if r.crc_passed else 'fail' }}">{{ 'PASS' if r.crc_passed else 'FAIL' }}</td>
+        <td>{{ r.status }}</td>
+        <td>{{ r.elapsed_s }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>
+""")
+
+
+def _load_any_capture(path: Path):
+    if path.name.endswith(".sigmf-meta"):
+        iq, fs, _ = load_sigmf(path)
+        return iq, fs
+    return load_iq_file(path)
+
+
+def run_batch_folder(
+    input_dir: str | Path,
+    output_dir: str | Path,
+    limit: Optional[int] = None,
+    fast_triage: bool = True,
+    export_reports: bool = False,
+    export_sigmf_files: bool = True,
+) -> Dict[str, Any]:
+    """Processes a folder of captures (e.g., 50 files) and emits CSV/JSON/HTML summary tables."""
+    in_path = Path(input_dir)
+    out_path = Path(output_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+    sigmf_dir = out_path / "sigmf"
+    report_dir = out_path / "reports"
+
+    files = sorted(
+        p for p in in_path.iterdir()
+        if p.is_file() and (p.suffix.lower() in SUPPORTED_EXTS or p.name.endswith(".sigmf-meta"))
+    )
+    if limit is not None and limit > 0:
+        files = files[:limit]
+
+    t_start = time.perf_counter()
+    rows: List[Dict[str, Any]] = []
+    for idx, fpath in enumerate(files, start=1):
+        t0 = time.perf_counter()
+        try:
+            iq, fs = _load_any_capture(fpath)
+            res = run_full_pipeline(
+                iq_data=iq,
+                sample_rate=float(fs),
+                source_name=fpath.name,
+                top_k=5,
+                device="auto",
+                fast_triage=fast_triage,
+                max_downstream_seconds=2.5 if fast_triage else 6.0,
+            )
+            final = res.get("final") or {}
+            stages = res.get("stages") or {}
+            mod = str(final.get("modulation") or stages.get("modulation", {}).get("predicted", "UNKNOWN"))
+            conf = float(final.get("overall_confidence", 0.0) or 0.0)
+            baud = float(final.get("symbol_rate_hz") or stages.get("symbol_rate", {}).get("estimated_hz", 0.0) or 0.0)
+            cfo = float(stages.get("synchronization", {}).get("cfo_hz", 0.0) or 0.0)
+            snr = float(stages.get("ingestion", {}).get("snr_est_db", 0.0) or 0.0)
+            crc_ok = bool(stages.get("validation", {}).get("passed", False))
+            status = str(final.get("status", "UNKNOWN"))
+
+            sigmf_paths = {}
+            if export_sigmf_files:
+                sigmf_paths = export_sigmf(iq, fs, res, sigmf_dir, fpath.stem)
+            if export_reports:
+                export_analyst_report(iq, fs, res, report_dir, fpath.stem, formats=("html", "pdf"))
+
+            rows.append({
+                "index": idx,
+                "filename": fpath.name,
+                "modulation": mod,
+                "confidence": round(conf, 4),
+                "symbol_rate_hz": round(baud, 2),
+                "cfo_hz": round(cfo, 2),
+                "snr_db": round(snr, 2),
+                "crc_passed": crc_ok,
+                "status": status,
+                "elapsed_s": round(time.perf_counter() - t0, 3),
+                "sigmf_meta": sigmf_paths.get("sigmf_meta", ""),
+                "error": "",
+            })
+        except Exception as exc:
+            rows.append({
+                "index": idx,
+                "filename": fpath.name,
+                "modulation": "ERROR",
+                "confidence": 0.0,
+                "symbol_rate_hz": 0.0,
+                "cfo_hz": 0.0,
+                "snr_db": 0.0,
+                "crc_passed": False,
+                "status": "ERROR",
+                "elapsed_s": round(time.perf_counter() - t0, 3),
+                "sigmf_meta": "",
+                "error": str(exc),
+            })
+
+    total_elapsed = round(time.perf_counter() - t_start, 2)
+    crc_pass_count = sum(1 for r in rows if r["crc_passed"])
+
+    csv_file = out_path / "batch_summary.csv"
+    fieldnames = ["index", "filename", "modulation", "confidence", "symbol_rate_hz", "cfo_hz", "snr_db", "crc_passed", "status", "elapsed_s", "sigmf_meta", "error"]
+    with csv_file.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    json_file = out_path / "batch_summary.json"
+    summary_obj = {
+        "count": len(rows),
+        "crc_pass_count": crc_pass_count,
+        "elapsed_s": total_elapsed,
+        "rows": rows,
+    }
+    json_file.write_text(json.dumps(summary_obj, indent=2), encoding="utf-8")
+
+    html_file = out_path / "batch_summary.html"
+    html_file.write_text(
+        _BATCH_HTML.render(count=len(rows), elapsed_s=total_elapsed, crc_pass_count=crc_pass_count, rows=rows),
+        encoding="utf-8",
+    )
+
+    return {
+        "count": len(rows),
+        "crc_pass_count": crc_pass_count,
+        "elapsed_s": total_elapsed,
+        "csv_path": str(csv_file),
+        "json_path": str(json_file),
+        "html_path": str(html_file),
+        "rows": rows,
+    }

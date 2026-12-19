@@ -96,6 +96,13 @@ class BurstQueueWidget(QWidget):
         self._bursts = list(bursts or [])
         self._refresh_table()
 
+    def append_burst(self, burst: Dict[str, Any]) -> None:
+        self._bursts.append(burst)
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+        self._populate_row(row, burst)
+        self.count_lbl.setText(f"BURST QUEUE ({len(self._bursts)})")
+
     def get_queued_bursts(self) -> List[Dict[str, Any]]:
         return [b for b in self._bursts if b.get("status", "QUEUED") == "QUEUED"]
 
@@ -109,35 +116,45 @@ class BurstQueueWidget(QWidget):
                     item.setForeground(QColor(_STATUS_COLORS.get(status, "#9bb0cf")))
                 break
 
+    def update_burst_metrics(self, burst_id: str, **fields: Any) -> None:
+        for row, b in enumerate(self._bursts):
+            if b.get("burst_id") == burst_id:
+                b.update(fields)
+                self._populate_row(row, b)
+                break
+
+    def _populate_row(self, row: int, b: Dict[str, Any]) -> None:
+        bid = str(b.get("burst_id", f"B-{row + 1:02d}"))
+        n_samp = int(b.get("sample_count", len(b.get("samples", []))))
+        dur_ms = float(b.get("duration_ms", 0.0))
+        snr = float(b.get("snr_db", 0.0))
+        cfo = float(b.get("cfo_hz", 0.0))
+        mod = str(b.get("modulation", "UNKNOWN"))
+        conf = float(b.get("confidence", 0.0))
+        baud = float(b.get("symbol_rate_hz", 0.0))
+        lat = float(b.get("latency_ms", 0.0))
+        status = str(b.get("status", "QUEUED"))
+
+        cells = [
+            QTableWidgetItem(bid),
+            QTableWidgetItem(f"{n_samp:,} ({dur_ms:.1f} ms)"),
+            QTableWidgetItem(f"{snr:.1f}"),
+            QTableWidgetItem(f"{cfo:+.1f}"),
+            QTableWidgetItem(f"{mod} ({conf:.2f})"),
+            QTableWidgetItem(f"{baud:,.1f} Bd" if baud > 0 else "—"),
+            QTableWidgetItem(f"{lat:.0f}"),
+            QTableWidgetItem(status),
+        ]
+        for col, item in enumerate(cells):
+            item.setTextAlignment(Qt.AlignCenter)
+            self.table.setItem(row, col, item)
+        cells[7].setForeground(QColor(_STATUS_COLORS.get(status, "#9bb0cf")))
+
     def _refresh_table(self) -> None:
         self.table.setRowCount(len(self._bursts))
         self.count_lbl.setText(f"BURST QUEUE ({len(self._bursts)})")
         for row, b in enumerate(self._bursts):
-            bid = str(b.get("burst_id", f"B-{row + 1:02d}"))
-            n_samp = int(b.get("sample_count", len(b.get("samples", []))))
-            dur_ms = float(b.get("duration_ms", 0.0))
-            snr = float(b.get("snr_db", 0.0))
-            cfo = float(b.get("cfo_hz", 0.0))
-            mod = str(b.get("modulation", "UNKNOWN"))
-            conf = float(b.get("confidence", 0.0))
-            baud = float(b.get("symbol_rate_hz", 0.0))
-            lat = float(b.get("latency_ms", 0.0))
-            status = str(b.get("status", "QUEUED"))
-
-            cells = [
-                QTableWidgetItem(bid),
-                QTableWidgetItem(f"{n_samp:,} ({dur_ms:.1f} ms)"),
-                QTableWidgetItem(f"{snr:.1f}"),
-                QTableWidgetItem(f"{cfo:+.1f}"),
-                QTableWidgetItem(f"{mod} ({conf:.2f})"),
-                QTableWidgetItem(f"{baud:,.1f} Bd" if baud > 0 else "—"),
-                QTableWidgetItem(f"{lat:.0f}"),
-                QTableWidgetItem(status),
-            ]
-            for col, item in enumerate(cells):
-                item.setTextAlignment(Qt.AlignCenter)
-                self.table.setItem(row, col, item)
-            cells[7].setForeground(QColor(_STATUS_COLORS.get(status, "#9bb0cf")))
+            self._populate_row(row, b)
 
         if self._bursts:
             self.table.selectRow(0)
