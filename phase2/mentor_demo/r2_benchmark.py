@@ -57,6 +57,7 @@ from astra_config.classes import normalize_modulation_name
 from astra_demodulation.src.mappings import get_constellation
 from astra_synchronization.src.cfo import estimate_coarse_cfo_mth_power, estimate_coarse_cfo_spectral
 from astra_synchronization.src.preprocessing import condition_iq_signal
+from phase2.investigation.engine import SignalInvestigationEngine
 from phase2.modulation_registry.registry import ModulationCapabilityRegistry
 from phase2.receiver.recovery_pipeline import build_crc16_frame_bits, scan_crc16_frames
 
@@ -882,7 +883,8 @@ def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, s
                        cfo_override_hz: Optional[float] = None,
                        search: bool = True,
                        mod_rank: Optional[int] = None,
-                       baud_rank: Optional[int] = None) -> Dict[str, Any]:
+                       baud_rank: Optional[int] = None,
+                       search_snr_est_db: Optional[float] = None) -> Dict[str, Any]:
     """Evaluate a blind (mod, baud) candidate, optionally using receiver search.
 
     Top-1 and Top-K use the same receiver.  A candidate is first evaluated
@@ -905,6 +907,13 @@ def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, s
     if primary.get("crc_passed"):
         return primary
 
+    # Quality-gated exhaustive search: only spend timing/CFO hypotheses when
+    # the blind spectral SNR estimate indicates a usable frame.  The primary
+    # receiver is always tried regardless of this gate.
+    if search_snr_est_db is not None and float(search_snr_est_db) < 10.0:
+        primary["search_used"] = False
+        return primary
+
     mod_u = str(modulation).upper().replace("-", "")
     # Hypothesis-search budget.  BPSK/QPSK already meet the target with the
     # primary receiver, and FSK/MSK tone recovery is cheap.  For the higher
@@ -922,7 +931,7 @@ def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, s
             return primary
     is_fsk = ("FSK" in mod_u) or ("MSK" in mod_u)
     phase_span = (float(sample_rate_hz) / max(float(symbol_rate_hz), 1.0)) if is_fsk else 2.0
-    phases = [phase_span * k / 16.0 for k in range(16)]
+    phases = [phase_span * k / 8.0 for k in range(8)]
     cfo_alternates: List[Optional[float]] = [None]
     if "8PSK" in mod_u:
         try:
@@ -972,9 +981,12 @@ def _compact_trace_entry(cand: Dict[str, Any], full: bool = False) -> Dict[str, 
             "sync_success", "sync_score", "sync_found", "symbol_count", "demod_status", "demod_success",
             "evm_percent", "crc_passed", "payload_hex", "payload_ascii", "crc_received", "crc_computed",
             "sync_offset_bits", "inverted_polarity", "variant_index", "n_variants", "selected", "is_winner",
-            "latency_ms", "reason"]
+            "latency_ms", "reason", "search_attempts", "search_used", "search_timing_phase_samples",
+            "search_cfo_override_hz"]
     if not full:
-        keys = ["rank", "modulation", "symbol_rate_hz", "baud_source", "sync_success", "sync_found", "crc_passed", "payload_hex", "reason", "latency_ms", "selected", "is_winner"]
+        keys = ["rank", "modulation", "symbol_rate_hz", "baud_source", "mod_rank", "baud_rank",
+                "sync_success", "sync_found", "crc_passed", "payload_hex", "reason", "latency_ms",
+                "selected", "is_winner", "search_attempts", "search_used"]
     return {k: cand.get(k) for k in keys if k in cand}
 
 
@@ -989,6 +1001,13 @@ def blind_analyze_capture(iq: np.ndarray, sample_rate_hz: float, fusion: Any, sr
     """
     cfg = config or R2Config()
     t0 = time.perf_counter()
+    # Blind quality estimate used only to decide whether an exhaustive timing
+    # search is worth running; it is never used for scoring or ground truth.
+    blind_snr_est_db = None
+    try:
+        blind_snr_est_db = float(SignalInvestigationEngine().estimate_spectral_metrics(iq, float(sample_rate_hz)).get("snr_db", 0.0))
+    except Exception:
+        blind_snr_est_db = None
     classification = classify_capture(iq, sample_rate_hz, fusion, capture_id=capture_id)
     class_probs = classification["fusion"]["probabilities"]
 
@@ -1030,7 +1049,8 @@ def blind_analyze_capture(iq: np.ndarray, sample_rate_hz: float, fusion: Any, sr
         cand["sps"] = round(float(sample_rate_hz) / float(pair["symbol_rate_hz"]), 3) if pair["symbol_rate_hz"] > 0 else 0.0
         ev = evaluate_candidate(iq, float(sample_rate_hz), pair["modulation"], float(pair["symbol_rate_hz"]),
                                 sync_engine, demod_engine, registry, full_evidence=full_evidence,
-                                mod_rank=pair.get("mod_rank"), baud_rank=pair.get("baud_rank"))
+                                mod_rank=pair.get("mod_rank"), baud_rank=pair.get("baud_rank"),
+                                search_snr_est_db=blind_snr_est_db)
         cand.update({k: v for k, v in ev.items() if k not in ("modulation", "symbol_rate_hz")})
         cand["modulation"] = ev["modulation"]
         cand["symbol_rate_hz"] = ev["symbol_rate_hz"]
@@ -1074,6 +1094,7 @@ def blind_analyze_capture(iq: np.ndarray, sample_rate_hz: float, fusion: Any, sr
     result = {
         "capture_id": capture_id,
         "classification": classification,
+        "blind_quality": {"estimated_snr_db": blind_snr_est_db},
         "baud_estimation": baud_est,
         "candidate_generation": {
             "modulation_candidates": beam_info["modulation_candidates"],
