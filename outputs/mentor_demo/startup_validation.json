@@ -1,5 +1,5 @@
 {
-  "checked_utc": "2026-12-19T13:36:27.405264+00:00",
+  "checked_utc": "2026-12-19T15:27:45.098844+00:00",
   "python": "3.10.11",
   "executable": "C:\\Users\\srira\\Downloads\\ASTRA_SIH\\.venv\\Scripts\\python.exe",
   "platform": "Windows-10-10.0.26300-SP0",
@@ -104,8 +104,8 @@
     "r2_benchmark_official": {
       "path": "outputs/mentor_demo/r2_benchmark_official.json",
       "exists": true,
-      "bytes": 3059072,
-      "mtime_utc": "2026-12-19T07:15:15.872933+00:00",
+      "bytes": 7269173,
+      "mtime_utc": "2026-12-19T15:24:32.138795+00:00",
       "keys": [
         "artifacts",
         "blind_integrity",
@@ -129,8 +129,8 @@
     "requirements": {
       "path": "outputs/mentor_demo/requirements.json",
       "exists": true,
-      "bytes": 55556,
-      "mtime_utc": "2026-12-19T12:49:49.289578+00:00",
+      "bytes": 55598,
+      "mtime_utc": "2026-12-19T15:26:29.801427+00:00",
       "keys": [
         "artifacts",
         "authority_note",
