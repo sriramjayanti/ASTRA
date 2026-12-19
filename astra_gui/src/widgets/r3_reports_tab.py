@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 from scipy import signal as sp_signal
 
 from ..theme.styles import get_semantic_badge_style
+from ..core.i18n import I18nManager, tr_text
 from .responsive_helpers import ResponsivePair, make_badge, make_card, make_scroll_screen
 
 
@@ -91,6 +92,7 @@ class R3AnalystReportsTab(QWidget):
     """R3: Analyst Report, Explainability & Batch-50 screen."""
 
     audit_event = Signal(str, str)  # (action, target)
+    batch_completed = Signal(int)
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -117,7 +119,7 @@ class R3AnalystReportsTab(QWidget):
                 self._update_frame_segments()
         else:
             self._active_data = {}
-            self.active_lbl.setText("Active Capture: sign in as analyst/admin via R4 to view captures and payloads")
+            self.active_lbl.setText(tr_text("Active Capture:") + " " + tr_text("Sign in as analyst/admin via R4 to view captures and payloads"))
             self._render_active_plots()
             self._update_reasoning_text()
             self._update_frame_segments()
@@ -253,7 +255,7 @@ class R3AnalystReportsTab(QWidget):
                 },
                 "pipeline_result": pipeline_result,
             }
-            self.active_lbl.setText("Active Capture: cap_0001 (verified R2 success capture)")
+            self.active_lbl.setText(tr_text("Active Capture:") + " cap_0001 (verified R2 success capture)")
         except Exception:
             self._active_data = {}
 
@@ -301,12 +303,12 @@ class R3AnalystReportsTab(QWidget):
             label.setText(str(vals.get(key, "—")))
         status = str(self._active_data.get("crc_status") or (
             "CRC_PASS" if self._active_data.get("crc_passed") else "CRC_UNAVAILABLE"))
-        text = {
+        text = tr_text({
             "CRC_PASS": "CRC-16 Pass",
             "CRC_FAIL": "CRC-16 Fail",
             "FRAME_NOT_FOUND": "Frame Not Found",
             "CRC_UNAVAILABLE": "CRC Unavailable",
-        }.get(status, status)
+        }.get(status, status))
         kind = "pass" if status == "CRC_PASS" else ("fail" if status in ("CRC_FAIL", "FRAME_NOT_FOUND") else "neutral")
         self.crc_badge.setText(text)
         self.crc_badge.setStyleSheet(make_badge(text, kind).styleSheet())
@@ -510,7 +512,7 @@ class R3AnalystReportsTab(QWidget):
         if self._access_role not in ("analyst", "admin"):
             return
         self._active_data = dict(res)
-        self.active_lbl.setText(f"Active Capture: {res.get('burst_id', 'Capture')}")
+        self.active_lbl.setText(f"{tr_text('Active Capture:')} {res.get('burst_id', 'Capture')}")
         self._render_active_plots()
         self._update_reasoning_text()
         self._update_frame_segments()
@@ -532,9 +534,9 @@ class R3AnalystReportsTab(QWidget):
                     curve.setData([], [])
             if hasattr(self, "const_scatter"):
                 self.const_scatter.setData([], [])
-            self.active_lbl.setText("Active Capture: none — select a real capture/burst in R1")
-            self.time_badge.setText("No capture selected")
-            self.psd_badge.setText("No capture selected")
+            self.active_lbl.setText(tr_text("Active Capture: none — select a real capture/burst in R1"))
+            self.time_badge.setText(tr_text("No capture selected"))
+            self.psd_badge.setText(tr_text("No capture selected"))
             self.const_badge.setText("—")
             return
 
@@ -594,9 +596,9 @@ class R3AnalystReportsTab(QWidget):
         baud = float(self._active_data.get("symbol_rate", 0.0))
         cands = self._active_data.get("top_candidates", [])
         if not cands:
-            self.reasoning_lbl.setText("No candidate evidence yet. Analyse a capture in R1 or load the verified capture.")
+            self.reasoning_lbl.setText(tr_text("No candidate evidence yet. Analyse a capture in R1 or load the verified capture."))
             return
-        lines = [f"<b>Accepted:</b> {mod} @ {baud:,.0f} baud"]
+        lines = [f"<b>{tr_text('Accepted:')}</b> {mod} @ {baud:,.0f} baud"]
         for c in cands:
             if c.get("selected") or c.get("is_winner"):
                 continue
@@ -604,7 +606,7 @@ class R3AnalystReportsTab(QWidget):
             prob = float(c.get("probability", c.get("sync_score", 0.0)) or 0.0)
             cbaud = c.get("symbol_rate", c.get("symbol_rate_hz", ""))
             reason = c.get("reason", "Lower fusion score / CRC or sync mismatch")
-            lines.append(f"<b>Rejected:</b> {cls_n} @ {float(cbaud):,.1f} Bd (score={prob:.2f}) — {reason}" if cbaud != "" else f"<b>Rejected:</b> {cls_n} (score={prob:.2f}) — {reason}")
+            lines.append(f"<b>{tr_text('Rejected:')}</b> {cls_n} @ {float(cbaud):,.1f} Bd (score={prob:.2f}) — {reason}" if cbaud != "" else f"<b>{tr_text('Rejected:')}</b> {cls_n} (score={prob:.2f}) — {reason}")
         self.reasoning_lbl.setText("<br>".join(lines[:8]))
 
     def _grab_plot_b64(self, plot_widget: pg.PlotWidget) -> str:
@@ -731,21 +733,22 @@ class R3AnalystReportsTab(QWidget):
         r = self.batch_table.rowCount()
         self.batch_table.insertRow(r)
         for c, key in enumerate(["filename", "modulation", "symbol_rate", "snr", "crc"]):
-            it = QTableWidgetItem(row_data[key])
+            it = QTableWidgetItem(tr_text(row_data[key]))
             if c > 0:
                 it.setTextAlignment(Qt.AlignCenter)
             self.batch_table.setItem(r, c, it)
-        self.batch_status_lbl.setText(f"Batch running: {r + 1} / 50 captures processed...")
+        self.batch_status_lbl.setText(I18nManager.instance().tf("batch.running", n=r + 1))
 
     def _on_batch_done(self, count: int) -> None:
         self.btn_batch.setEnabled(True)
         summary = getattr(self._batch_worker, "summary", {}) or {}
         self.batch_status_lbl.setText(
-            f"Batch complete: {count} / {count} captures processed; "
-            f"CRC pass {summary.get('crc_pass_count', 0)}/{count}. Summary: "
-            f"{summary.get('csv_path', '')} | {summary.get('json_path', '')} | {summary.get('html_path', '')}"
+            I18nManager.instance().tf("batch.complete", count=count)
+            + f" CRC pass {summary.get('crc_pass_count', 0)}/{count}. "
+            + f"{summary.get('csv_path', '')} | {summary.get('json_path', '')} | {summary.get('html_path', '')}"
         )
         self.audit_event.emit("Executed Batch-50 run", f"{count} captures")
+        self.batch_completed.emit(int(count))
 
     def shutdown_workers(self) -> None:
         if self._batch_worker:

@@ -64,6 +64,50 @@ reporting/SigMF export and the R1 KiwiSDR live capture.
 
 ---
 
+## R5 - Telugu/Hindi, voice alerts, 360px layout and onboarding
+
+Use the one-command launcher (or the normal Python command):
+
+```powershell
+.\start_astra_r5.cmd
+# or
+.\.venv\Scripts\python.exe -m astra_gui.main
+```
+
+- **Languages:** top-bar `EN | తెలుగు | हिन्दी` switch. Translations live in
+  `astra_gui/i18n/{en,te,hi}.json`; the R1-R4 screens, table headers, combos,
+  status badges, alerts and onboarding all refresh without losing session state.
+  The choice is persisted in `.astra_r5_state.json`.
+- **Voice / buzzer:** header Voice toggle. Cues fire on R1 burst/triage, R3
+  Batch-50 completion and R4 403/429 alerts. Native `te-IN`/`hi-IN` voice is used
+  when installed; otherwise the app falls back to the Windows SAPI voice with a
+  romanised speech string plus a subtle chime. Use the non-reading global alert
+  banner (icon + semantic colour) alongside speech.
+- **360px layout:** below 760px the top navigation collapses to a fixed bottom
+  R1-R4 bar, pair grids stack, wide tables become stacked key-value cards, and
+  controls use 44px tap targets. Automated audit:
+  `.venv\Scripts\python.exe scripts\audit_r5_accessibility.py` (100/100,
+  zero critical issues, no horizontal scroll at 360px).
+- **Onboarding:** exactly 5 steps, auto-shown on first launch, persisted via
+  `.astra_r5_state.json`; replay from the header `? Tour` button. Use
+  `ASTRA_DISABLE_ONBOARDING=1` to suppress it for scripted runs.
+- **Evidence/demo checklist:** [`docs/r5_demo/R5_EVIDENCE.md`](docs/r5_demo/R5_EVIDENCE.md).
+
+### NFR - performance, tests and one-command setup
+
+```powershell
+# Tests (GUI + R3/R4/CRC) with coverage
+.\.venv\Scripts\python.exe -m pytest astra_gui/tests phase2/tests/test_r3_reporting.py phase2/tests/test_r4_security.py phase2/tests/test_crc_pipeline_diagnosis.py -q
+# 1 s @ 1 MS/s CPU performance check (target < 30 s)
+.\.venv\Scripts\python.exe scripts\perf_r5_1msps.py
+# R5 desktop accessibility / 360px audit
+.\.venv\Scripts\python.exe scripts\audit_r5_accessibility.py
+```
+
+Environment variables: R4 needs `ASTRA_JWT_SECRET`, `ASTRA_ANALYST_PASSWORD`,
+`ASTRA_ADMIN_PASSWORD` in `.env` (see `.env.example`); optional R5 switches are
+`ASTRA_DISABLE_ONBOARDING=1` and `ASTRA_DISABLE_VOICE=1`.
+
 ## ⚡ Judge Quick Start (3-Minute Evaluation)
 
 ### 1. Installation

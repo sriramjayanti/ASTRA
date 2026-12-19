@@ -32,7 +32,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..theme.styles import get_semantic_badge_style
-from .responsive_helpers import ResponsivePair, make_badge, make_card, make_scroll_screen
+from ..core.i18n import I18nManager, tr_text
+from .responsive_helpers import FlowLayout, ResponsivePair, make_badge, make_card, make_scroll_screen
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -362,6 +363,7 @@ class R1LiveTriageTab(QWidget):
     """R1: Recorded OTA Replay & Streaming Triage screen."""
 
     burst_selected_for_report = Signal(dict)
+    alert_event = Signal(str, str)
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -405,34 +407,38 @@ class R1LiveTriageTab(QWidget):
         self.stream_badge = make_badge("Ready", "pass")
         src_card, src_lay = make_card("Replay & Capture Input", self.stream_badge)
 
-        ctrl = QHBoxLayout()
-        ctrl.setSpacing(8)
+        ctrl = QGridLayout()
+        ctrl.setSpacing(6)
         self.source_combo = QComboBox()
+        self.source_combo.setMinimumWidth(170)
+        self.source_combo.setMaximumWidth(420)
+        self.source_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.source_combo.setMinimumContentsLength(18)
         for label, *_ in _OTA_PLAYLIST:
             self.source_combo.addItem(label)
         self.source_combo.currentIndexChanged.connect(self._update_meta_strip)
-        ctrl.addWidget(self.source_combo, 1)
+        ctrl.addWidget(self.source_combo, 0, 0, 1, 3)
 
         self.btn_open = QPushButton("Open Capture...")
         self.btn_open.clicked.connect(self._on_open_file)
-        ctrl.addWidget(self.btn_open)
+        ctrl.addWidget(self.btn_open, 1, 0)
 
         self.btn_live_cap = QPushButton("Live Signal Capture")
         self.btn_live_cap.clicked.connect(self._on_live_signal_capture)
-        ctrl.addWidget(self.btn_live_cap)
+        ctrl.addWidget(self.btn_live_cap, 1, 1, 1, 2)
 
         self.btn_start = QPushButton("Start")
         self.btn_start.setObjectName("PrimaryButton")
         self.btn_start.clicked.connect(self.start_replay)
-        ctrl.addWidget(self.btn_start)
+        ctrl.addWidget(self.btn_start, 2, 0)
 
         self.btn_pause = QPushButton("Pause")
         self.btn_pause.clicked.connect(self.pause_replay)
-        ctrl.addWidget(self.btn_pause)
+        ctrl.addWidget(self.btn_pause, 2, 1)
 
         self.btn_reset = QPushButton("Reset")
         self.btn_reset.clicked.connect(self.reset_replay)
-        ctrl.addWidget(self.btn_reset)
+        ctrl.addWidget(self.btn_reset, 2, 2)
         src_lay.addLayout(ctrl)
 
         self.meta_lbl = QLabel(
@@ -468,7 +474,7 @@ class R1LiveTriageTab(QWidget):
         lay.addWidget(wave_card)
 
         # 3. Queue + Rapid Triage Pair
-        self.queue_badge = make_badge("0 bursts", "neutral")
+        self.queue_badge = make_badge(I18nManager.instance().tf("bursts.count", n=0), "neutral")
         q_card, q_lay = make_card("Automatic Burst Queue", self.queue_badge)
         self.queue_table = QTableWidget(0, 4)
         self.queue_table.setHorizontalHeaderLabels(["Burst ID", "Source", "Status", "Latency"])
@@ -545,7 +551,7 @@ class R1LiveTriageTab(QWidget):
         if not ok:
             self.err_banner.setText(f"Validation Error: {err}")
             self.err_banner.setVisible(True)
-            self.stream_badge.setText("Invalid")
+            self.stream_badge.setText(tr_text("Invalid"))
             self.stream_badge.setStyleSheet(get_semantic_badge_style("fail"))
             return
         self.err_banner.setVisible(False)
@@ -554,11 +560,18 @@ class R1LiveTriageTab(QWidget):
         fc_str = f"{fc/1e6:.3f} MHz" if fc else "N/A"
         self.meta_lbl.setText(f"File: {meta['filename']}  |  Fs: {sr/1000:.1f} kHz  |  Fc: {fc_str}  |  Format: {meta['format']}  |  Metadata: Validated")
         self._custom_file = (meta["filename"], Path(fpath), float(sr))
-        self.stream_badge.setText("Capture Loaded")
+        self.stream_badge.setText(tr_text("Capture Loaded"))
         self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
 
     def set_access(self, role: str) -> None:
         self._access_role = str(role or "")
+
+    def refresh_language(self) -> None:
+        try:
+            self.wave_plot.setLabel("left", tr_text("Envelope |x|"))
+            self.wave_plot.setLabel("bottom", tr_text("Samples (decimated)"))
+        except Exception:
+            pass
 
     def _on_live_signal_capture(self) -> None:
         """Opens LiveCaptureDialog (KiwiSDR / SigMF / OTA) and pushes detected bursts to R1."""
@@ -579,7 +592,7 @@ class R1LiveTriageTab(QWidget):
                 self._wave_history = dec.tolist()
                 self.wave_curve.setData(self._wave_history)
             self.meta_lbl.setText(f"Live Source: {name}  |  Fs: {fs/1000:.1f} kHz  |  Bursts: {payload.get('burst_count', 0)}")
-            self.stream_badge.setText("Live Captured")
+            self.stream_badge.setText(tr_text("Live Captured"))
             self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
 
             for b in payload.get("burst_queue", []):
@@ -588,7 +601,7 @@ class R1LiveTriageTab(QWidget):
                 self.queue_table.insertRow(row)
                 self.queue_table.setItem(row, 0, QTableWidgetItem(bid))
                 self.queue_table.setItem(row, 1, QTableWidgetItem(name[:18]))
-                self.queue_table.setItem(row, 2, QTableWidgetItem("Done"))
+                self.queue_table.setItem(row, 2, QTableWidgetItem(tr_text("Done")))
                 lat_s = float(b.get("latency_ms", 0.0)) / 1000.0
                 self.queue_table.setItem(row, 3, QTableWidgetItem(f"{lat_s:.2f} s"))
                 res = {
@@ -609,12 +622,14 @@ class R1LiveTriageTab(QWidget):
                 self._burst_rows.append(res)
                 self._display_triage(res)
                 self.burst_selected_for_report.emit(res)
-            self.queue_badge.setText(f"{len(self._burst_rows)} bursts")
+            self.queue_badge.setText(I18nManager.instance().tf("bursts.count", n=len(self._burst_rows)))
+            if payload.get("burst_queue"):
+                self.alert_event.emit("pass", "burst")
 
     def start_replay(self) -> None:
         if self._replay_worker and self._replay_worker.isRunning():
             self._replay_worker.set_paused(False)
-            self.stream_badge.setText("Replaying")
+            self.stream_badge.setText(tr_text("Replaying"))
             self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
             return
 
@@ -645,13 +660,13 @@ class R1LiveTriageTab(QWidget):
         self._replay_worker.failed.connect(self._on_replay_failed)
         self._replay_worker.start()
 
-        self.stream_badge.setText("Replaying")
+        self.stream_badge.setText(tr_text("Replaying"))
         self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
 
     def pause_replay(self) -> None:
         if self._replay_worker:
             self._replay_worker.set_paused(True)
-            self.stream_badge.setText("Paused")
+            self.stream_badge.setText(tr_text("Paused"))
             self.stream_badge.setStyleSheet(get_semantic_badge_style("warn"))
 
     def reset_replay(self) -> None:
@@ -664,12 +679,12 @@ class R1LiveTriageTab(QWidget):
         self._wave_history.clear()
         self._burst_rows.clear()
         self.queue_table.setRowCount(0)
-        self.queue_badge.setText("0 bursts")
+        self.queue_badge.setText(I18nManager.instance().tf("bursts.count", n=0))
         self.wave_curve.setData([])
         for m in self._burst_markers:
             self.wave_plot.removeItem(m)
         self._burst_markers.clear()
-        self.stream_badge.setText("Ready")
+        self.stream_badge.setText(tr_text("Ready"))
         self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
 
     def _on_chunk(self, samples: np.ndarray, fs: float, src_label: str) -> None:
@@ -725,10 +740,10 @@ class R1LiveTriageTab(QWidget):
         self.queue_table.insertRow(row)
         self.queue_table.setItem(row, 0, QTableWidgetItem(bid))
         self.queue_table.setItem(row, 1, QTableWidgetItem(self._burst_src))
-        self.queue_table.setItem(row, 2, QTableWidgetItem("Waiting"))
+        self.queue_table.setItem(row, 2, QTableWidgetItem(tr_text("Waiting")))
         self.queue_table.setItem(row, 3, QTableWidgetItem("—"))
         self._burst_rows.append({"burst_id": bid, "source": self._burst_src})
-        self.queue_badge.setText(f"{len(self._burst_rows)} bursts")
+        self.queue_badge.setText(I18nManager.instance().tf("bursts.count", n=len(self._burst_rows)))
 
         self._analysis_queue.put({
             "burst_id": bid,
@@ -743,11 +758,12 @@ class R1LiveTriageTab(QWidget):
         for r, item in enumerate(self._burst_rows):
             if item.get("burst_id") == bid:
                 self._burst_rows[r] = res
-                self.queue_table.setItem(r, 2, QTableWidgetItem(res["status"]))
+                self.queue_table.setItem(r, 2, QTableWidgetItem(tr_text(res["status"])))
                 self.queue_table.setItem(r, 3, QTableWidgetItem(f"{res['latency_s']:.2f} s"))
                 break
         self._display_triage(res)
         self.burst_selected_for_report.emit(res)
+        self.alert_event.emit("pass", "burst")
 
         # Update R1.4 Evidence table columns (Rec 1..3)
         col_map = {"Rec 1": 1, "Rec 2": 2, "Rec 3": 3}
@@ -777,13 +793,13 @@ class R1LiveTriageTab(QWidget):
     def _on_replay_finished(self) -> None:
         if self._in_burst:
             self._finalize_burst()
-        self.stream_badge.setText("Completed")
+        self.stream_badge.setText(tr_text("Completed"))
         self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
 
     def _on_replay_failed(self, err: str) -> None:
         self.err_banner.setText(f"Replay Error: {err}")
         self.err_banner.setVisible(True)
-        self.stream_badge.setText("Error")
+        self.stream_badge.setText(tr_text("Error"))
         self.stream_badge.setStyleSheet(get_semantic_badge_style("fail"))
 
     def shutdown_workers(self) -> None:

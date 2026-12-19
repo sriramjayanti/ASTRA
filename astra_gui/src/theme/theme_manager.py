@@ -297,6 +297,9 @@ class ThemeManager:
             border: 1px solid #E2E8F0;
             font-weight: 600;
         }
+        QPushButton:focus, QLineEdit:focus, QComboBox:focus {
+            border: 2px solid #334155;
+        }
         QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {
             background-color: #FFFFFF;
             color: #1E293B;

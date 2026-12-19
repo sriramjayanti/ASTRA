@@ -1,0 +1,116 @@
+"""R5: multilingual, voice/alert, 360px layout and onboarding tests."""
+import os
+
+from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea
+
+from astra_gui.src.core.r5_state import R5State
+
+
+def _app():
+    return QApplication.instance() or QApplication([])
+
+
+def _clear_r5_settings():
+    for key in ("onboarding_done", "voice_enabled", "language"):
+        R5State.remove(key)
+    try:
+        from astra_gui.src.core.i18n import I18nManager
+
+        I18nManager.instance().set_language("en", persist=False)
+    except Exception:
+        pass
+
+
+def test_language_switch_and_accessibility_names():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    win._on_language_clicked("te")
+    assert "లైవ్" in win._nav_buttons[0].text()
+    assert win.i18n.language == "te"
+    assert win.voice_btn.accessibleName()
+    assert win.tour_btn.accessibleName()
+    for btn in win.findChildren(QPushButton):
+        assert btn.accessibleName() or btn.text(), "button lacks accessible name/text"
+    win._on_language_clicked("hi")
+    assert "लाइव" in win._nav_buttons[0].text()
+    win._on_language_clicked("en")
+    assert win._nav_buttons[0].text() == "R1 Live Triage"
+    win.close()
+    _clear_r5_settings()
+
+
+def test_onboarding_has_exactly_five_replayable_steps():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    win._on_language_clicked("te")
+    win.open_onboarding()
+    dlg = win._onboarding_dialog
+    assert dlg is not None
+    assert dlg.TOTAL_STEPS == 5
+    titles = []
+    for step in range(5):
+        dlg._step = step
+        dlg._refresh()
+        titles.append(dlg.title_lbl.text())
+        assert dlg.step_lbl.text().startswith("దశ")
+    assert len(set(titles)) == 5
+    dlg._step = 4
+    dlg._refresh()
+    assert dlg.next_btn.text() == "ముగించు"
+    dlg._finish()
+    assert str(R5State.get("onboarding_done")) == "true"
+    win._on_language_clicked("en")
+    # Replay must work even after the first-run flag is set.
+    win.open_onboarding()
+    assert win._onboarding_dialog is not None
+    win._onboarding_dialog.close()
+    win.close()
+    _clear_r5_settings()
+
+
+def test_360px_screens_have_zero_horizontal_scroll_and_card_tables():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    win.resize(360, 740)
+    win.show()
+    _app().processEvents()
+    assert win.width() == 360
+    assert win.bottom_nav.isVisible()
+    assert win.header_bar.width() <= 360
+    for tab in (win.r1_tab, win.r2_tab, win.r3_tab, win.r4_tab):
+        win.show_phase2_screen((win.r1_tab, win.r2_tab, win.r3_tab, win.r4_tab).index(tab))
+        _app().processEvents()
+        for scroll in tab.findChildren(QScrollArea):
+            assert scroll.horizontalScrollBar().maximum() == 0
+    # At least one wide table has been replaced by stacked key-value cards.
+    assert any(mt.label.isVisible() for mt in win._mobile_tables)
+    win.close()
+
+
+def test_voice_toggle_and_non_reading_alert_banner():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    win.show()
+    _app().processEvents()
+    win.voice.set_enabled(True)
+    win._apply_language()
+    win._on_voice_toggled()
+    assert win.voice.enabled is False
+    assert "OFF" in win.voice_btn.text() or "ఆఫ్" in win.voice_btn.text() or "बंद" in win.voice_btn.text()
+    win._on_voice_toggled()
+    assert win.voice.enabled is True
+    win._on_language_clicked("te")
+    win.r1_tab.alert_event.emit("pass", "burst")
+    _app().processEvents()
+    assert win.alert_banner.isVisible()
+    assert win.alert_banner.text().startswith("✓")
+    win.close()
+    _clear_r5_settings()

@@ -6,13 +6,18 @@ Signal Journey Timeline, and Bottom Scientific Dock.
 
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QFileDialog, QMessageBox,
-    QFrame, QLabel, QPushButton, QStackedWidget
+    QFrame, QLabel, QPushButton, QStackedWidget, QLineEdit, QComboBox, QTableWidget
 )
-from PySide6.QtCore import Qt, QKeyCombination, QTimer
+from PySide6.QtCore import Qt, QKeyCombination, QTimer, QSettings
 from PySide6.QtGui import QKeySequence, QShortcut, QGuiApplication
 from typing import Optional, List
 import asyncio
+import os
 import numpy as np
+
+from ..core.i18n import I18nManager
+from ..core.voice import VoiceService
+from ..core.r5_state import R5State
 
 from .state_store import GUIStateStore
 from .pipeline_controller import ASTRAPipelineController
@@ -58,7 +63,21 @@ class ASTRAMainWindow(QMainWindow):
 
         self.tm = ThemeManager.get_instance()
         self.setMinimumWidth(360)
-        self.setStyleSheet(self.tm.build_minimal_stylesheet())
+        self.i18n = I18nManager.instance()
+        self.voice = VoiceService(self)
+        self._current_user = ""
+        self._current_role = ""
+        self._onboarding_dialog = None
+        self._onboarding_checked = False
+        self.setStyleSheet(
+            self.tm.build_minimal_stylesheet()
+            + """
+            QPushButton[mobile="true"] { min-height: 44px; min-width: 44px; padding: 5px 7px; }
+            QLineEdit[mobile="true"], QComboBox[mobile="true"] { min-height: 44px; }
+            QPushButton#LangButton { padding: 4px 8px; min-height: 30px; }
+            QPushButton#LangButton[active="true"] { background: #334155; color: #FFFFFF; }
+            """
+        )
 
         self.state = GUIStateStore.get_instance()
         self.bus = VisualizationEventBus.get_instance()
@@ -85,15 +104,15 @@ class ASTRAMainWindow(QMainWindow):
         h_lay.setContentsMargins(12, 8, 12, 8)
         h_lay.setSpacing(10)
 
-        rf_badge = QLabel("RF")
-        rf_badge.setFixedSize(28, 28)
-        rf_badge.setAlignment(Qt.AlignCenter)
-        rf_badge.setStyleSheet("background-color: #334155; color: #FFFFFF; border-radius: 6px; font-family: Consolas, monospace; font-weight: 700; font-size: 12px;")
-        h_lay.addWidget(rf_badge)
+        self.rf_badge = QLabel("RF")
+        self.rf_badge.setFixedSize(28, 28)
+        self.rf_badge.setAlignment(Qt.AlignCenter)
+        self.rf_badge.setStyleSheet("background-color: #334155; color: #FFFFFF; border-radius: 6px; font-family: Consolas, monospace; font-weight: 700; font-size: 12px;")
+        h_lay.addWidget(self.rf_badge)
 
-        brand_lbl = QLabel("ASTRA · Phase 2 (R1–R4)")
-        brand_lbl.setStyleSheet("font-weight: 700; font-size: 14px; color: #1E293B;")
-        h_lay.addWidget(brand_lbl)
+        self.brand_lbl = QLabel("ASTRA · Phase 2 (R1–R4)")
+        self.brand_lbl.setStyleSheet("font-weight: 700; font-size: 14px; color: #1E293B;")
+        h_lay.addWidget(self.brand_lbl)
 
         self._nav_container = QWidget()
         nav_lay = QHBoxLayout(self._nav_container)
@@ -110,11 +129,48 @@ class ASTRAMainWindow(QMainWindow):
             self._nav_buttons.append(btn)
         h_lay.addWidget(self._nav_container, 1)
 
+        # R5: persistent language switcher (EN / తెలుగు / हिन्दी)
+        self._lang_group = QWidget()
+        lang_lay = QHBoxLayout(self._lang_group)
+        lang_lay.setContentsMargins(0, 0, 0, 0)
+        lang_lay.setSpacing(2)
+        self._lang_buttons = {}
+        for code, label in (("en", "EN"), ("te", "తెలుగు"), ("hi", "हिन्दी")):
+            lb = QPushButton(label)
+            lb.setObjectName("LangButton")
+            lb.setCheckable(True)
+            lb.setAutoExclusive(True)
+            lb.setAccessibleName(f"Switch language to {label}")
+            lb.clicked.connect(lambda _checked=False, c=code: self._on_language_clicked(c))
+            lb.setProperty("lang_code", code)
+            lang_lay.addWidget(lb)
+            self._lang_buttons[code] = lb
+        h_lay.addWidget(self._lang_group)
+
+        self.voice_btn = QPushButton("Voice: ON")
+        self.voice_btn.setAccessibleName("Toggle voice alerts")
+        self.voice_btn.setMinimumHeight(36)
+        self.voice_btn.clicked.connect(self._on_voice_toggled)
+        h_lay.addWidget(self.voice_btn)
+
+        self.tour_btn = QPushButton("? Tour")
+        self.tour_btn.setAccessibleName("Replay onboarding tour")
+        self.tour_btn.setMinimumHeight(36)
+        self.tour_btn.clicked.connect(self.open_onboarding)
+        h_lay.addWidget(self.tour_btn)
+
         self.role_pill = QPushButton("Role: Not signed in")
         self.role_pill.setStyleSheet(get_semantic_badge_style("neutral"))
         self.role_pill.clicked.connect(lambda: self.show_phase2_screen(3))
         h_lay.addWidget(self.role_pill)
         root_layout.addWidget(self.header_bar)
+
+        # R5 non-reading alert banner: icon + semantic colour + optional voice.
+        self.alert_banner = QLabel("")
+        self.alert_banner.setVisible(False)
+        self.alert_banner.setWordWrap(True)
+        self.alert_banner.setContentsMargins(12, 8, 12, 8)
+        root_layout.addWidget(self.alert_banner)
 
         # Stacked Screens (R1, R2, R3, R4, Workstation)
         self.main_stack = QStackedWidget()
@@ -122,6 +178,13 @@ class ASTRAMainWindow(QMainWindow):
         self.r2_tab = R2BenchmarkTab()
         self.r3_tab = R3AnalystReportsTab()
         self.r4_tab = R4AccessAuditTab()
+        # R5: each wide table gets a stacked key-value card fallback for narrow screens.
+        from ..widgets.mobile_table import MobileTableCards
+
+        self._mobile_tables = []
+        for tab in (self.r1_tab, self.r2_tab, self.r3_tab, self.r4_tab):
+            for table in tab.findChildren(QTableWidget):
+                self._mobile_tables.append(MobileTableCards(table, self))
         self.main_stack.addWidget(self.r1_tab)
         self.main_stack.addWidget(self.r2_tab)
         self.main_stack.addWidget(self.r3_tab)
@@ -233,8 +296,16 @@ class ASTRAMainWindow(QMainWindow):
         self.r1_tab.burst_selected_for_report.connect(self.r3_tab.load_burst_result)
         self.r3_tab.audit_event.connect(self.r4_tab.record_audit)
         self.r4_tab.role_changed.connect(self._on_role_changed)
+        if hasattr(self.r1_tab, "alert_event"):
+            self.r1_tab.alert_event.connect(self._on_alert_event)
+        if hasattr(self.r3_tab, "batch_completed"):
+            self.r3_tab.batch_completed.connect(self._on_batch_completed)
+        if hasattr(self.r4_tab, "alert_event"):
+            self.r4_tab.alert_event.connect(self._on_alert_event)
+        self.i18n.language_changed.connect(self._on_language_changed)
         # Start signed out: R4 login unlocks capture/report operations.
         self._on_role_changed("", "")
+        self._apply_language()
 
     def show_phase2_screen(self, index: int) -> None:
         self.main_stack.setCurrentIndex(index)
@@ -249,8 +320,10 @@ class ASTRAMainWindow(QMainWindow):
 
     def _on_role_changed(self, user: str, role: str) -> None:
         from ..core.rbac import ROLE_LABELS, has_role_permission
+        self._current_user = str(user or "")
+        self._current_role = str(role or "")
         if not role:
-            self.role_pill.setText("Role: Not signed in")
+            self.role_pill.setText(self.i18n.text("Role: Not signed in"))
             self.role_pill.setStyleSheet(get_semantic_badge_style("neutral"))
             # Keep the button clickable so it can explain the 403 sign-in gate
             # instead of silently doing nothing.
@@ -259,7 +332,7 @@ class ASTRAMainWindow(QMainWindow):
             self.r3_tab.btn_batch.setEnabled(False)
             self.r3_tab.set_access("")
             return
-        label = ROLE_LABELS.get(role, role.title())
+        label = self.i18n.text(ROLE_LABELS.get(role, role.title()))
         self.role_pill.setText(f"{label} ({user})")
         self.role_pill.setStyleSheet(get_semantic_badge_style("pass" if role == "admin" else ("warn" if role == "student" else "neutral")))
         can_cap, _ = has_role_permission(role, "capture_rf")
@@ -269,13 +342,187 @@ class ASTRAMainWindow(QMainWindow):
         self.r3_tab.btn_batch.setEnabled(can_rep and level_rep != "sample")
         self.r3_tab.set_access(role)
 
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
+    # ---- R5 language / voice / onboarding -----------------------------
+    def _on_language_clicked(self, code: str) -> None:
+        self.i18n.set_language(code)
+
+    def _on_language_changed(self, _code: str) -> None:
+        self._apply_language()
+
+    def _apply_language(self) -> None:
+        self.i18n.retranslate(self)
+        self.setWindowTitle(self.i18n.text("ASTRA · Phase 2 (R1–R4)") + " — ASTRA")
+        self.brand_lbl.setText(self.i18n.text("ASTRA · Phase 2 (R1–R4)"))
+        self.voice_btn.setText(self._voice_label())
+        self.tour_btn.setText("? " + self.i18n.t("tour"))
+        self.tour_btn.setAccessibleName(self.i18n.t("aria.tour", "Replay onboarding tour"))
+        self.voice_btn.setAccessibleName(self.i18n.t("aria.voice", "Toggle voice alerts"))
+        for code, btn in self._lang_buttons.items():
+            btn.setAccessibleName(self.i18n.t("aria.language", "Switch language") + ": " + btn.text())
+        # active language button visual state
+        for code, btn in self._lang_buttons.items():
+            btn.setChecked(code == self.i18n.language)
+            btn.setProperty("active", "true" if code == self.i18n.language else "false")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+        self._on_role_changed(self._current_user, self._current_role)
+        # bottom navigation short labels
+        mobile = {0: ("R1", self.i18n.t("mobile.live", "Live")),
+                  1: ("R2", self.i18n.t("mobile.bench", "Bench")),
+                  2: ("R3", self.i18n.t("mobile.reports", "Reports")),
+                  3: ("R4", self.i18n.t("mobile.access", "Access"))}
+        for i, mb in enumerate(self._m_nav_buttons):
+            if i in mobile:
+                mb.setText(mobile[i][0] + "\n" + mobile[i][1])
+        # Accessible names for keyboard/screen-reader users.
+        for b in list(self._nav_buttons) + list(self._m_nav_buttons) + [self.role_pill, self.voice_btn, self.tour_btn] + list(self._lang_buttons.values()):
+            try:
+                b.setAccessibleName(b.text() or b.accessibleName())
+            except Exception:
+                pass
+        for b in self.findChildren(QPushButton):
+            try:
+                if not b.accessibleName():
+                    b.setAccessibleName(b.text())
+            except Exception:
+                pass
+        if hasattr(self.r1_tab, "refresh_language"):
+            self.r1_tab.refresh_language()
+        self._apply_narrow()
+        if self._onboarding_dialog is not None:
+            self._onboarding_dialog._refresh()
+
+    def _voice_label(self) -> str:
+        return self.i18n.t("voice.on" if self.voice.enabled else "voice.off")
+
+    def _on_voice_toggled(self) -> None:
+        enabled = self.voice.toggle()
+        self.voice_btn.setText(self._voice_label())
+        self.voice_btn.setAccessibleName(self._voice_label())
+        if enabled:
+            self.voice.speak(self.i18n.t("speech.on"), self.i18n.locale())
+
+    def _on_alert_event(self, kind: str, key: str) -> None:
+        self.show_alert(kind, self.i18n.t("alert." + key, key), key)
+
+    def _on_batch_completed(self, count: int) -> None:
+        self.show_alert("pass", self.i18n.tf("alert.batch"), "batch")
+
+    def show_alert(self, kind: str, text: str, speech_key: Optional[str] = None) -> None:
+        icon = {"pass": "✓", "warn": "!", "fail": "✕"}.get(kind, "•")
+        styles = {
+            "pass": "background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE;",
+            "warn": "background-color: #FEF7E0; color: #8A6116; border: 1px solid #F3E2AE;",
+            "fail": "background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB;",
+        }
+        self.alert_banner.setText(f"{icon}  {text}")
+        self.alert_banner.setStyleSheet(styles.get(kind, styles["warn"]) + " border-radius: 7px; font-weight: 600;")
+        self.alert_banner.setVisible(True)
+        if speech_key:
+            self.voice.speak(self.i18n.t("speech." + speech_key, self.i18n.t("alert." + speech_key)),
+                             self.i18n.locale())
+        QTimer.singleShot(7000, lambda: self.alert_banner.setVisible(False))
+
+    def _apply_narrow(self) -> None:
         narrow = self.width() < 760
         if hasattr(self, "_nav_container"):
             self._nav_container.setVisible(not narrow)
         if hasattr(self, "bottom_nav"):
             self.bottom_nav.setVisible(narrow)
+        if hasattr(self, "brand_lbl"):
+            self.brand_lbl.setVisible(not narrow)
+        if hasattr(self, "role_pill"):
+            self.role_pill.setVisible(not narrow)
+        if hasattr(self, "rf_badge"):
+            self.rf_badge.setVisible(not narrow)
+        if hasattr(self, "_lang_buttons"):
+            for code, btn in self._lang_buttons.items():
+                btn.setText(("EN", "తె", "हि")[("en", "te", "hi").index(code)] if narrow else
+                            ("EN", "తెలుగు", "हिन्दी")[("en", "te", "hi").index(code)])
+                if narrow:
+                    btn.setMinimumWidth(36)
+                    btn.setMaximumWidth(48)
+                else:
+                    btn.setMinimumWidth(0)
+                    btn.setMaximumWidth(16777215)
+        if hasattr(self, "voice_btn"):
+            self.voice_btn.setText("🔊" if narrow else self._voice_label())
+        if hasattr(self, "tour_btn"):
+            self.tour_btn.setText("?" if narrow else self.i18n.t("tour"))
+        # 44px tap targets on mobile controls; shrink text-bearing widgets so
+        # no screen acquires a horizontal scrollbar at 360 px.
+        try:
+            from PySide6.QtWidgets import QSizePolicy, QScrollArea
+            for cls in (QPushButton, QLineEdit, QComboBox):
+                for w in self.findChildren(cls):
+                    w.setProperty("mobile", narrow)
+                    w.setMinimumWidth((36 if w.objectName() == "LangButton" else 44) if narrow else 0)
+                    if narrow:
+                        w.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+                    else:
+                        w.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+                    w.style().unpolish(w)
+                    w.style().polish(w)
+            for lbl in self.findChildren(QLabel):
+                lbl.setWordWrap(True)
+            for combo in self.findChildren(QComboBox):
+                if narrow:
+                    combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+                    combo.setMinimumContentsLength(8)
+            for sa in self.findChildren(QScrollArea):
+                content = sa.widget()
+                if content is not None:
+                    if narrow:
+                        content.setMaximumWidth(max(120, self.width() - 20))
+                    else:
+                        content.setMaximumWidth(16777215)
+        except Exception:
+            pass
+        for mt in getattr(self, "_mobile_tables", []):
+            try:
+                mt.update_mode(narrow)
+            except Exception:
+                pass
+
+    def open_onboarding(self) -> None:
+        from ..widgets.onboarding_dialog import OnboardingDialog
+
+        if self._onboarding_dialog is not None:
+            try:
+                self._onboarding_dialog.close()
+            except Exception:
+                pass
+        dlg = OnboardingDialog(self, start_step=0)
+        dlg.setAttribute(Qt.WA_DeleteOnClose, True)
+        dlg.finished.connect(lambda _r: setattr(self, "_onboarding_dialog", None))
+        self._onboarding_dialog = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+
+    def _maybe_show_onboarding(self) -> None:
+        if self._onboarding_checked:
+            return
+        self._onboarding_checked = True
+        if os.environ.get("ASTRA_DISABLE_ONBOARDING", "").lower() in {"1", "true", "yes", "on"}:
+            return
+        if os.environ.get("QT_QPA_PLATFORM", "").lower() == "offscreen":
+            return
+        try:
+            done = str(R5State.get("onboarding_done", "false")).lower() in {"1", "true", "yes", "on"}
+        except Exception:
+            done = False
+        if not done:
+            self.open_onboarding()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if not self._onboarding_checked:
+            QTimer.singleShot(300, self._maybe_show_onboarding)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._apply_narrow()
 
     def _setup_shortcuts(self):
         """Keyboard shortcuts for power users."""

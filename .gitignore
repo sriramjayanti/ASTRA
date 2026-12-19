@@ -81,3 +81,4 @@ docs/audit_log.jsonl
 pytest-of-srira/
 r3ui_*/
 tmptmp*/
+.astra_r5_state.json

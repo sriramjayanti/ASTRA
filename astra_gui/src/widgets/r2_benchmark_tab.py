@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..theme.styles import get_semantic_badge_style
+from ..core.i18n import tr_text
 from .responsive_helpers import ResponsiveKPIStrip, ResponsivePair, make_badge, make_card, make_scroll_screen
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -249,7 +250,7 @@ class R2BenchmarkTab(QWidget):
             v = float(val)
             passed = v >= 80.0
             self.mod_table.setItem(r, 0, QTableWidgetItem(mod))
-            it_f = QTableWidgetItem(fam_map.get(mod, "Other"))
+            it_f = QTableWidgetItem(tr_text(fam_map.get(mod, "Other")))
             it_f.setTextAlignment(Qt.AlignCenter)
             self.mod_table.setItem(r, 1, it_f)
             it_v = QTableWidgetItem(f"{v:.2f}%")
@@ -258,7 +259,7 @@ class R2BenchmarkTab(QWidget):
             it_t = QTableWidgetItem(">= 80.0%")
             it_t.setTextAlignment(Qt.AlignCenter)
             self.mod_table.setItem(r, 3, it_t)
-            st = QTableWidgetItem("Pass" if passed else "Fail")
+            st = QTableWidgetItem(tr_text("Pass" if passed else "Fail"))
             st.setTextAlignment(Qt.AlignCenter)
             self.mod_table.setItem(r, 4, st)
             pm_x.append(r)

@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..core.i18n import I18nManager
 from ..core.rbac import (
     ACTIONS,
     ALL_ROLES,
@@ -64,6 +65,7 @@ class SlidingWindowRateLimiter:
 
 
 class R4AccessAuditTab(QWidget):
+    alert_event = Signal(str, str)  # (kind, key) for R5 voice/global banner
     """R4: Role-Based Access, Admin Dashboard, Resource Protection & Audit Log."""
 
     role_changed = Signal(str, str)  # (username, role)
@@ -316,7 +318,19 @@ class R4AccessAuditTab(QWidget):
             "warn": "background-color: #FEF7E0; color: #8A6116; border: 1px solid #F3E2AE;",
             "fail": "background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB;",
         }
-        self.alert_banner.setText(msg)
+        i = I18nManager.instance()
+        icon = {"pass": "✓", "warn": "!", "fail": "✕"}.get(kind, "•")
+        display = msg
+        if "403" in msg:
+            display = i.t("err.403")
+            self.alert_event.emit("fail", "403")
+        elif "429" in msg:
+            display = i.t("err.429")
+            self.alert_event.emit("warn", "429")
+        elif "401" in msg:
+            display = i.t("err.401")
+            self.alert_event.emit("fail", "403")
+        self.alert_banner.setText(f"{icon}  {display}")
         self.alert_banner.setStyleSheet(styles.get(kind, styles["warn"]) + " border-radius: 8px; padding: 10px;")
         self.alert_banner.setVisible(True)
 
@@ -368,7 +382,11 @@ class R4AccessAuditTab(QWidget):
                 except Exception:
                     pass
                 code = int(e.get("status_code", 200) or 200)
-                outcome = "Success" if 200 <= code < 300 else (f"Denied ({code})" if code in (401, 403) else (f"Rate Limited ({code})" if code == 429 else f"HTTP {code}"))
+                _i = I18nManager.instance()
+                outcome = (_i.t("outcome.success", "Success") if 200 <= code < 300 else
+                           _i.tf("outcome.denied", code=code) if code in (401, 403) else
+                           _i.tf("outcome.rate_limited", code=code) if code == 429 else
+                           _i.tf("outcome.http", code=code))
                 self._audit_rows.append({
                     "ts": ts,
                     "user": str(e.get("user", "")),
@@ -443,9 +461,8 @@ class R4AccessAuditTab(QWidget):
             # Demonstrate the real role check: this GET must return 403.
             r_audit = self._api_request("GET", "/api/audit-logs", params={"limit": 5})
             if r_audit is not None and r_audit.status_code == 403:
-                self.forbidden_banner.setText(
-                    "403 Forbidden: the analyst role received HTTP 403 from GET /api/audit-logs. "
-                    "Sign in as admin to view the audit trail.")
+                self.forbidden_banner.setText(I18nManager.instance().t("err.403"))
+                self.alert_event.emit("fail", "403")
         self._show_alert(
             f"Signed in as {self.current_user} ({ROLE_LABELS.get(self.current_role, self.current_role)}) via POST /auth/login; "
             "JWT held in memory only.", "pass")
@@ -566,10 +583,11 @@ class R4AccessAuditTab(QWidget):
             self._refresh_views()
 
     def _refresh_views(self) -> None:
+        i = I18nManager.instance()
         is_admin = self.current_role == "admin"
         can_audit = is_admin
-        self.role_badge.setText((f"{ROLE_LABELS.get(self.current_role, self.current_role)} View"
-                                 if self.current_role else "Signed out"))
+        self.role_badge.setText((f"{i.text(ROLE_LABELS.get(self.current_role, self.current_role))} {i.t('view', 'View')}"
+                                 if self.current_role else i.t("view.signed_out", "Signed out")))
         self.role_badge.setStyleSheet(get_semantic_badge_style("pass" if can_audit else "neutral"))
 
         self.admin_card.setVisible(is_admin)
@@ -582,9 +600,9 @@ class R4AccessAuditTab(QWidget):
             self.user_table.setRowCount(len(self._users))
             for r, u in enumerate(self._users):
                 self.user_table.setItem(r, 0, QTableWidgetItem(str(u.get("username", ""))))
-                self.user_table.setItem(r, 1, QTableWidgetItem(ROLE_LABELS.get(str(u.get("role", "")), str(u.get("role", "")))))
-                self.user_table.setItem(r, 2, QTableWidgetItem("PROJ-A" if u.get("role") == "analyst" else "All"))
-                self.user_table.setItem(r, 3, QTableWidgetItem("Active" if u.get("active", True) else "Deactivated"))
+                self.user_table.setItem(r, 1, QTableWidgetItem(i.text(ROLE_LABELS.get(str(u.get("role", "")), str(u.get("role", ""))))))
+                self.user_table.setItem(r, 2, QTableWidgetItem("PROJ-A" if u.get("role") == "analyst" else i.t("all", "All")))
+                self.user_table.setItem(r, 3, QTableWidgetItem(i.t("status.active", "Active") if u.get("active", True) else i.t("status.deactivated", "Deactivated")))
 
         if can_audit:
             self.audit_table.setRowCount(len(self._audit_rows))
