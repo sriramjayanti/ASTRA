@@ -43,8 +43,10 @@ class BitstreamStructureModel:
     ):
         self.config = self._load_config(config_path)
 
-        if device is None:
+        if device is None or str(device).lower() == "auto":
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        elif str(device).lower().startswith("cuda") and not torch.cuda.is_available():
+            self.device = torch.device("cpu")
         else:
             self.device = torch.device(device)
 

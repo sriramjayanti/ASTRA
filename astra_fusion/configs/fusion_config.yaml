@@ -19,7 +19,7 @@ fusion:
       model_version: 2.0.0
       checkpoint_path: checkpoints/astra_spectrogram_cnn_v2.pt
       weight: 0.35
-      temperature: 1.0
+      temperature: 1.5
       embedding_dim: 256
       stft:
         n_fft: 128
@@ -55,7 +55,7 @@ fusion:
   calibration:
     enabled: true
     temperature_1d: 1.5
-    temperature_2d: 1.0
+    temperature_2d: 1.5
   learned_fusion:
     hidden_dims:
     - 256

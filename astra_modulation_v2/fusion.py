@@ -58,7 +58,13 @@ class CalibratedFusionEngineV2:
         device: Optional[str] = None,
     ):
         self.root = Path(__file__).resolve().parent.parent
-        self.device = torch.device(device if device else ("cuda" if torch.cuda.is_available() else "cpu"))
+        if not device or str(device).lower() == "auto":
+            resolved = "cuda" if torch.cuda.is_available() else "cpu"
+        elif str(device).lower().startswith("cuda") and not torch.cuda.is_available():
+            resolved = "cpu"
+        else:
+            resolved = str(device)
+        self.device = torch.device(resolved)
         
         # Branch weights
         tot_w = weight_1d + weight_2d
