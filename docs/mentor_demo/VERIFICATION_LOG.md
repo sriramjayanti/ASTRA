@@ -7,7 +7,8 @@ worker runs) as noted.
 
 | # | Check | Command / method | Result |
 |---|---|---|---|
-| 1 | R1/R2 + GUI automated tests | `.venv\Scripts\python.exe -m pytest astra_gui/tests phase2/tests -q --ignore=phase2/tests/test_r3_reporting.py --ignore=phase2/tests/test_r4_security.py` | **41 passed** (71.6 s), 8 sklearn version warnings |
+| 1 | R1/R2 + GUI automated tests | `.venv\Scripts\python.exe -m pytest astra_gui/tests phase2/tests -q --ignore=phase2/tests/test_r3_reporting.py --ignore=phase2/tests/test_r4_security.py` | **45 passed** (55.8 s), 8 sklearn version warnings |
+| 1b | Legacy sync unit suite | `pytest astra_synchronization/tests -q` (current and baseline commit `5c9a8a3` worktree) | **22 passed, 6 pre-existing failures in both** (test bug `estimate_residual_cfo` tuple; QPSK Costas lock threshold; FSK sync lock threshold; zero-CFO QPSK test; two tests calling missing `synchronize_batch`). Not caused by the recovery changes. |
 | 2 | R1/R2 independent evidence verification | `python scripts/verify_mentor_r1_evidence.py` · `...verify_mentor_r2_evidence.py` | R1 **28/28** checks pass; R2 **22/22** checks pass (recomputed R2.2/R2.3/Top-K counts, denominators, false positives, demo evidence) |
 | 3 | Requirement table rebuild | `python scripts/build_mentor_requirements.py` | 8 VERIFIED · 0 PARTIAL · 0 FAILED · 0 NOT TESTED; `requirements.json` + markdown mirror written |
 | 4 | Startup pre-flight | `powershell -File start_mentor_demo.ps1 -ValidateOnly` | dependencies OK; checkpoints 6/6; artifacts OK; 3 OTA recordings; only optional `pyrtlsdr`/`sigmf` warnings |

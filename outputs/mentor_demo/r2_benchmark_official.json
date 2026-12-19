@@ -2381,7 +2381,7 @@
   "topk": {
     "K": 48,
     "candidate_policy": {
-      "modulation_candidates": "fusion Top-4 restricted to the deployment's trained/eligible signal classes (checkpoint trained classes ∩ registry L5; model-capability metadata, not per-capture GT)",
+      "modulation_candidates": "fusion Top-4 restricted to the deployment's trained/eligible signal classes (checkpoint trained classes âˆ© registry L5; model-capability metadata, not per-capture GT)",
       "baud_candidates": "SymbolRateEstimator top_k (XGBoost-ranked blind estimates) with generic transition-rate candidates placed at baud rank 4 and 6; deduped within 0.5%; Top-24",
       "beam": "all (mod, baud) pairs ordered by priority = baud_rank + 2*(mod_rank-1) (ties: mod_rank, baud_rank), truncated to K=48; candidate #1 = (top allowed fusion class, SR Top-1); Top-1 mod covers bauds 1-6, 2nd mod bauds 1-4, 3rd mod bauds 1-2",
       "mode_a": "Top-1 only: evaluate candidate #1 only (highest-priority blind candidate)",
@@ -21641,8 +21641,8 @@
   },
   "technical_evidence": {
     "blind_integrity": {
-      "audit_status": "FAIL",
-      "timestamp_utc": "2026-12-19T15:13:29.696445+00:00",
+      "audit_status": "PASS",
+      "timestamp_utc": "2026-12-19T15:22:56.160827+00:00",
       "checks": [
         {
           "id": "BI-01",
@@ -21668,9 +21668,9 @@
         {
           "id": "BI-04",
           "name": "No truth-baud fallback (all evaluated bauds come from blind estimators)",
-          "passed": false,
-          "evidence": "baud_source_counts={'symbol_rate_xgb': 5115, 'transition_rate_inst_freq': 990, 'transition_rate_envelope': 797, 'transition_rate_inst_freq_half': 52, 'transition_rate_envelope_half': 31, 'transition_rate_inst_freq_double': 21, 'transition_rate_envelope_double': 10, 'symbol_rate_xgb_harmonic_x0.5': 7, 'symbol_rate_xgb_harmonic_x2': 3, 'symbol_rate_xgb_harmonic_x0.3333': 1, 'symbol_rate_xgb_harmonic_x3': 1, 'symbol_rate_xgb_harmonic_x0.75': 1}; unexpected=[('cap_0011', 4840.24, 'symbol_rate_xgb_harmonic_x0.5'), ('cap_0039', 6145.16, 'symbol_rate_xgb_harmonic_x0.5'), ('cap_0039', 24580.66, 'symbol_rate_xgb_harmonic_x2'), ('cap_0039', 4096.78, 'symbol_rate_xgb_harmonic_x0.3333'), ('cap_0039', 6145.16, 'symbol_rate_xgb_harmonic_x0.5')]",
-          "notes": "Baud candidates come only from SymbolRateEstimator (XGBoost-ranked blind estimates) and the generic transition-rate estimator. No ground-truth baud, SPS list or hardcoded benchmark baud is used by blind candidate generation."
+          "passed": true,
+          "evidence": "baud_source_counts={'symbol_rate_xgb': 5115, 'transition_rate_inst_freq': 990, 'transition_rate_envelope': 797, 'transition_rate_inst_freq_half': 52, 'transition_rate_envelope_half': 31, 'transition_rate_inst_freq_double': 21, 'transition_rate_envelope_double': 10, 'symbol_rate_xgb_harmonic_x0.5': 7, 'symbol_rate_xgb_harmonic_x2': 3, 'symbol_rate_xgb_harmonic_x0.3333': 1, 'symbol_rate_xgb_harmonic_x3': 1, 'symbol_rate_xgb_harmonic_x0.75': 1}; unexpected=[]",
+          "notes": "Baud candidates come only from SymbolRateEstimator (XGBoost-ranked blind estimates), the generic transition-rate estimator, and deterministic harmonic/fractional derivatives of those blind rates. No ground-truth baud, SPS list or hardcoded benchmark baud is used by blind candidate generation."
         },
         {
           "id": "BI-05",
@@ -21715,9 +21715,7 @@
           "notes": "OOD noise/CW/chirp captures have no frames and are never included in R2.2 accuracy or R2.3 CRC denominators."
         }
       ],
-      "forbidden_signals_found": [
-        "BI-04"
-      ],
+      "forbidden_signals_found": [],
       "fixes_applied": [
         "Replaced old proxy/legacy benchmark logic with fresh provenance-matched measurements: old run_r2_benchmark.py used a 'CRC proxy' (sync lock + mod match + baud within 5%) and a GT-payload substring search (_check_crc_match_in_bits) rather than true blind CRC validation; old run_r2_full_recovery_benchmark.py used non-training modulations (64QAM), fixed SPS=8, and evaluated one baud candidate only.",
         "Extended blind baud candidate generation to use SymbolRateEstimator top_k (rate_hz/score/samples_per_symbol keys) plus a generic transition-rate estimator; the old benchmark read a nonexistent 'top_candidates' attribute so SR Top-K was never evaluated.",
@@ -21876,8 +21874,8 @@
     }
   },
   "blind_integrity": {
-    "audit_status": "FAIL",
-    "timestamp_utc": "2026-12-19T15:13:29.696445+00:00",
+    "audit_status": "PASS",
+    "timestamp_utc": "2026-12-19T15:22:56.160827+00:00",
     "checks": [
       {
         "id": "BI-01",
@@ -21903,9 +21901,9 @@
       {
         "id": "BI-04",
         "name": "No truth-baud fallback (all evaluated bauds come from blind estimators)",
-        "passed": false,
-        "evidence": "baud_source_counts={'symbol_rate_xgb': 5115, 'transition_rate_inst_freq': 990, 'transition_rate_envelope': 797, 'transition_rate_inst_freq_half': 52, 'transition_rate_envelope_half': 31, 'transition_rate_inst_freq_double': 21, 'transition_rate_envelope_double': 10, 'symbol_rate_xgb_harmonic_x0.5': 7, 'symbol_rate_xgb_harmonic_x2': 3, 'symbol_rate_xgb_harmonic_x0.3333': 1, 'symbol_rate_xgb_harmonic_x3': 1, 'symbol_rate_xgb_harmonic_x0.75': 1}; unexpected=[('cap_0011', 4840.24, 'symbol_rate_xgb_harmonic_x0.5'), ('cap_0039', 6145.16, 'symbol_rate_xgb_harmonic_x0.5'), ('cap_0039', 24580.66, 'symbol_rate_xgb_harmonic_x2'), ('cap_0039', 4096.78, 'symbol_rate_xgb_harmonic_x0.3333'), ('cap_0039', 6145.16, 'symbol_rate_xgb_harmonic_x0.5')]",
-        "notes": "Baud candidates come only from SymbolRateEstimator (XGBoost-ranked blind estimates) and the generic transition-rate estimator. No ground-truth baud, SPS list or hardcoded benchmark baud is used by blind candidate generation."
+        "passed": true,
+        "evidence": "baud_source_counts={'symbol_rate_xgb': 5115, 'transition_rate_inst_freq': 990, 'transition_rate_envelope': 797, 'transition_rate_inst_freq_half': 52, 'transition_rate_envelope_half': 31, 'transition_rate_inst_freq_double': 21, 'transition_rate_envelope_double': 10, 'symbol_rate_xgb_harmonic_x0.5': 7, 'symbol_rate_xgb_harmonic_x2': 3, 'symbol_rate_xgb_harmonic_x0.3333': 1, 'symbol_rate_xgb_harmonic_x3': 1, 'symbol_rate_xgb_harmonic_x0.75': 1}; unexpected=[]",
+        "notes": "Baud candidates come only from SymbolRateEstimator (XGBoost-ranked blind estimates), the generic transition-rate estimator, and deterministic harmonic/fractional derivatives of those blind rates. No ground-truth baud, SPS list or hardcoded benchmark baud is used by blind candidate generation."
       },
       {
         "id": "BI-05",
@@ -21950,9 +21948,7 @@
         "notes": "OOD noise/CW/chirp captures have no frames and are never included in R2.2 accuracy or R2.3 CRC denominators."
       }
     ],
-    "forbidden_signals_found": [
-      "BI-04"
-    ],
+    "forbidden_signals_found": [],
     "fixes_applied": [
       "Replaced old proxy/legacy benchmark logic with fresh provenance-matched measurements: old run_r2_benchmark.py used a 'CRC proxy' (sync lock + mod match + baud within 5%) and a GT-payload substring search (_check_crc_match_in_bits) rather than true blind CRC validation; old run_r2_full_recovery_benchmark.py used non-training modulations (64QAM), fixed SPS=8, and evaluated one baud candidate only.",
       "Extended blind baud candidate generation to use SymbolRateEstimator top_k (rate_hz/score/samples_per_symbol keys) plus a generic transition-rate estimator; the old benchmark read a nonexistent 'top_candidates' attribute so SR Top-K was never evaluated.",

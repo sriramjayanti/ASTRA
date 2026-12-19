@@ -1,6 +1,6 @@
 # ASTRA Phase 2 — Requirement Verification (R1 & R2)
 
-Generated: `2026-12-19T15:14:11.811645+00:00`  
+Generated: `2026-12-19T15:26:29.795304+00:00`  
 Overall: **8 VERIFIED, 0 PARTIAL, 0 FAILED, 0 NOT TESTED**
 
 | ID | Requirement | Target | Actual measured result | Status | Evidence |

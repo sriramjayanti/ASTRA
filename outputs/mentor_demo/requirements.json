@@ -1,6 +1,6 @@
 {
   "schema_version": "astra.mentor.requirements.v1",
-  "generated_utc": "2026-12-19T15:14:11.811645+00:00",
+  "generated_utc": "2026-12-19T15:26:29.795304+00:00",
   "title": "ASTRA Phase 2 — R1/R2 Verification for Mentor Connect 02",
   "authority_note": "This file is the single authoritative verification table for the Mentor Demonstration workspace. Statuses derive from measured R1/R2 artifacts; no VERIFIED status is emitted without supporting evidence.",
   "overall": {

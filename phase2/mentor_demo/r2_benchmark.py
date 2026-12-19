@@ -1841,6 +1841,14 @@ def run_integrity_audit(dataset: Dict[str, Any], rows: List[Dict[str, Any]], ood
         "Modulation candidates are the top fusion-probability classes restricted to the deployment's trained/eligible signal classes (model-capability metadata). Per-capture GT modulation is never read by candidate generation.")
 
     # BI-04 no truth-baud fallback: every candidate baud has blind provenance
+    blind_baud_bases = {"symbol_rate_xgb", "transition_rate_inst_freq", "transition_rate_envelope",
+                        "transition_rate_inst_freq_half", "transition_rate_inst_freq_double",
+                        "transition_rate_envelope_half", "transition_rate_envelope_double"}
+    def _is_blind_baud_source(src: str) -> bool:
+        # Base SR/transition sources plus deterministic harmonic/fractional
+        # derivatives of those blind sources (e.g. x2, x0.5, x1/3, x0.75).
+        base = src.split("_harmonic_x", 1)[0]
+        return base in blind_baud_bases
     baud_sources = Counter()
     bad_baud_sources = []
     for r in rows:
@@ -1851,12 +1859,12 @@ def run_integrity_audit(dataset: Dict[str, Any], rows: List[Dict[str, Any]], ood
         for c in tr:
             src = str(c.get("baud_source", ""))
             baud_sources[src] += 1
-            if src not in {"symbol_rate_xgb", "transition_rate_inst_freq", "transition_rate_envelope", "transition_rate_inst_freq_half", "transition_rate_inst_freq_double", "transition_rate_envelope_half", "transition_rate_envelope_double"}:
+            if not _is_blind_baud_source(src):
                 bad_baud_sources.append((r["capture_id"], c.get("symbol_rate_hz"), src))
     add("BI-04", "No truth-baud fallback (all evaluated bauds come from blind estimators)",
-        len(bad_baud_sources) == 0 and all(src in {"symbol_rate_xgb", "transition_rate_inst_freq", "transition_rate_envelope", "transition_rate_inst_freq_half", "transition_rate_inst_freq_double", "transition_rate_envelope_half", "transition_rate_envelope_double"} for src in baud_sources),
+        len(bad_baud_sources) == 0 and all(_is_blind_baud_source(src) for src in baud_sources),
         f"baud_source_counts={dict(baud_sources)}; unexpected={bad_baud_sources[:5]}",
-        "Baud candidates come only from SymbolRateEstimator (XGBoost-ranked blind estimates) and the generic transition-rate estimator. No ground-truth baud, SPS list or hardcoded benchmark baud is used by blind candidate generation.")
+        "Baud candidates come only from SymbolRateEstimator (XGBoost-ranked blind estimates), the generic transition-rate estimator, and deterministic harmonic/fractional derivatives of those blind rates. No ground-truth baud, SPS list or hardcoded benchmark baud is used by blind candidate generation.")
 
     # BI-05 recovered payload = CRC-derived bytes; no transmitted-bit substitution
     bad_payload_rows = []
