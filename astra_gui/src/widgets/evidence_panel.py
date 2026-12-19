@@ -46,10 +46,10 @@ class EvidencePanel(QWidget):
 
         # 1. Active Stage Card
         self.stage_card = QFrame()
-        self.stage_card.setStyleSheet("background-color: #12161f; border: 1px solid #263043; border-radius: 6px; padding: 8px;")
+        self.stage_card.setStyleSheet("background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px;")
         sc_layout = QVBoxLayout(self.stage_card)
         self.stage_title_lbl = QLabel("Stage 1: Signal Ingestion")
-        self.stage_title_lbl.setStyleSheet("color: #00d2ff; font-weight: bold; font-size: 12px;")
+        self.stage_title_lbl.setStyleSheet("color: #1E293B; font-weight: bold; font-size: 12px;")
         sc_layout.addWidget(self.stage_title_lbl)
 
         self.status_badge = QLabel("WAITING")
@@ -63,13 +63,13 @@ class EvidencePanel(QWidget):
 
         # 2. Recovered RF Parameters Card
         self.params_card = QFrame()
-        self.params_card.setStyleSheet("background-color: #12161f; border: 1px solid #263043; border-radius: 6px; padding: 8px;")
+        self.params_card.setStyleSheet("background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px;")
         pc_layout = QVBoxLayout(self.params_card)
         pc_layout.setContentsMargins(6, 6, 6, 6)
         pc_layout.setSpacing(4)
 
         pc_title = QLabel("RECOVERED PARAMETERS")
-        pc_title.setStyleSheet("color: #00d2ff; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
+        pc_title.setStyleSheet("color: #64748B; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
         pc_layout.addWidget(pc_title)
 
         self.param_labels = {}
@@ -87,9 +87,9 @@ class EvidencePanel(QWidget):
             r_lay = QHBoxLayout(row_w)
             r_lay.setContentsMargins(2, 2, 2, 2)
             k_lbl = QLabel(f"{key}:")
-            k_lbl.setStyleSheet("color: #7b8ea8; font-size: 10px; font-weight: bold;")
+            k_lbl.setStyleSheet("color: #64748B; font-size: 10px; font-weight: bold;")
             v_lbl = QLabel(default_val)
-            v_lbl.setStyleSheet("color: #64dfdf; font-size: 11px; font-family: Consolas, monospace; font-weight: bold;")
+            v_lbl.setStyleSheet("color: #1E293B; font-size: 11px; font-family: Consolas, monospace; font-weight: bold;")
             v_lbl.setAlignment(Qt.AlignRight)
             r_lay.addWidget(k_lbl)
             r_lay.addStretch()
@@ -101,45 +101,45 @@ class EvidencePanel(QWidget):
 
         # 2. Supporting Evidence Box
         self.sup_card = QFrame()
-        self.sup_card.setStyleSheet("background-color: #12161f; border: 1px solid #263043; border-radius: 6px; padding: 8px;")
+        self.sup_card.setStyleSheet("background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px;")
         sup_layout = QVBoxLayout(self.sup_card)
         sup_title = QLabel("SUPPORTING EVIDENCE")
-        sup_title.setStyleSheet("color: #00f59b; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
+        sup_title.setStyleSheet("color: #2E6F40; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
         sup_layout.addWidget(sup_title)
 
         self.sup_text = QTextEdit()
         self.sup_text.setReadOnly(True)
-        self.sup_text.setStyleSheet("background-color: #0a0c10; color: #9bb0cf; border: 1px solid #263043; font-size: 11px;")
+        self.sup_text.setStyleSheet("background-color: #F7F8FA; color: #1E293B; border: 1px solid #E2E8F0; font-size: 11px;")
         self.sup_text.setFixedHeight(90)
         sup_layout.addWidget(self.sup_text)
         self.c_layout.addWidget(self.sup_card)
 
         # 3. Contradictions & Warnings Box
         self.contra_card = QFrame()
-        self.contra_card.setStyleSheet("background-color: #12161f; border: 1px solid #263043; border-radius: 6px; padding: 8px;")
+        self.contra_card.setStyleSheet("background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px;")
         contra_layout = QVBoxLayout(self.contra_card)
         contra_title = QLabel("CONTRADICTIONS & UNCERTAINTIES")
-        contra_title.setStyleSheet("color: #ff0055; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
+        contra_title.setStyleSheet("color: #9A3B36; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
         contra_layout.addWidget(contra_title)
 
         self.contra_text = QTextEdit()
         self.contra_text.setReadOnly(True)
-        self.contra_text.setStyleSheet("background-color: #0a0c10; color: #ff88a3; border: 1px solid #263043; font-size: 11px;")
+        self.contra_text.setStyleSheet("background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB; font-size: 11px;")
         self.contra_text.setFixedHeight(80)
         contra_layout.addWidget(self.contra_text)
         self.c_layout.addWidget(self.contra_card)
 
         # 4. Alternative Hypotheses
         self.alt_card = QFrame()
-        self.alt_card.setStyleSheet("background-color: #12161f; border: 1px solid #263043; border-radius: 6px; padding: 8px;")
+        self.alt_card.setStyleSheet("background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px;")
         alt_layout = QVBoxLayout(self.alt_card)
         alt_title = QLabel("COMPETING CANDIDATES")
-        alt_title.setStyleSheet("color: #9d4edd; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
+        alt_title.setStyleSheet("color: #64748B; font-weight: bold; font-size: 10px; letter-spacing: 1px;")
         alt_layout.addWidget(alt_title)
 
         self.alt_text = QTextEdit()
         self.alt_text.setReadOnly(True)
-        self.alt_text.setStyleSheet("background-color: #0a0c10; color: #9bb0cf; border: 1px solid #263043; font-size: 11px;")
+        self.alt_text.setStyleSheet("background-color: #F7F8FA; color: #334155; border: 1px solid #E2E8F0; font-size: 11px;")
         self.alt_text.setFixedHeight(80)
         alt_layout.addWidget(self.alt_text)
         self.c_layout.addWidget(self.alt_card)

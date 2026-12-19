@@ -43,7 +43,7 @@ class TopBarWidget(QWidget):
         title_label.setStyleSheet("""
             font-size: 18px;
             font-weight: 900;
-            color: #00d2ff;
+            color: #1E293B;
             letter-spacing: 2px;
         """)
         layout.addWidget(title_label)
@@ -60,9 +60,9 @@ class TopBarWidget(QWidget):
         open_menu = QMenu(self.btn_open)
         open_menu.setStyleSheet("""
             QMenu {
-                background-color: #10141d;
-                color: #f0f4fc;
-                border: 1px solid #263043;
+                background-color: #FFFFFF;
+                color: #1E293B;
+                border: 1px solid #E2E8F0;
                 padding: 4px;
             }
             QMenu::item {
@@ -70,8 +70,8 @@ class TopBarWidget(QWidget):
                 border-radius: 3px;
             }
             QMenu::item:selected {
-                background-color: #263043;
-                color: #00d2ff;
+                background-color: #F1F5F9;
+                color: #1E293B;
             }
         """)
         act_dataset = open_menu.addAction("Dataset / Capture File...")
@@ -85,19 +85,19 @@ class TopBarWidget(QWidget):
         self.sample_combo = QComboBox()
         self.sample_combo.setStyleSheet("""
             QComboBox {
-                background-color: #181e2b;
-                color: #64dfdf;
-                border: 1px solid #263043;
-                border-radius: 4px;
+                background-color: #FFFFFF;
+                color: #1E293B;
+                border: 1px solid #E2E8F0;
+                border-radius: 6px;
                 padding: 4px 10px;
                 font-size: 11px;
                 font-weight: 600;
             }
             QComboBox QAbstractItemView {
-                background-color: #10141d;
-                color: #f0f4fc;
-                selection-background-color: #263043;
-                selection-color: #00d2ff;
+                background-color: #FFFFFF;
+                color: #1E293B;
+                selection-background-color: #F1F5F9;
+                selection-color: #1E293B;
             }
         """)
         self.sample_combo.addItem("Select Test Signal...")
@@ -108,10 +108,10 @@ class TopBarWidget(QWidget):
         # Capture Name & Telemetry Badge
         self.capture_badge = QLabel("No Capture Loaded")
         self.capture_badge.setStyleSheet("""
-            background-color: #181e2b;
-            color: #9bb0cf;
-            border: 1px solid #263043;
-            border-radius: 4px;
+            background-color: #F1F5F9;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+            border-radius: 6px;
             padding: 4px 10px;
             font-size: 11px;
             font-weight: 600;
@@ -134,10 +134,10 @@ class TopBarWidget(QWidget):
         self.mode_combo.currentTextChanged.connect(self.mode_toggled.emit)
         self.mode_combo.setStyleSheet("""
             QComboBox {
-                background-color: #181e2b;
-                color: #00d2ff;
-                border: 1px solid #263043;
-                border-radius: 4px;
+                background-color: #FFFFFF;
+                color: #1E293B;
+                border: 1px solid #E2E8F0;
+                border-radius: 6px;
                 padding: 4px 10px;
                 font-weight: bold;
             }
@@ -241,7 +241,7 @@ class TopBarWidget(QWidget):
     def _create_separator(self) -> QFrame:
         sep = QFrame()
         sep.setFrameShape(QFrame.VLine)
-        sep.setStyleSheet("color: #263043;")
+        sep.setStyleSheet("color: #E2E8F0;")
         return sep
 
     def _populate_samples(self):

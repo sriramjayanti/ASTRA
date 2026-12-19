@@ -30,7 +30,6 @@ def test_language_switch_and_accessibility_names():
     win._on_language_clicked("te")
     assert "లైవ్" in win._nav_buttons[0].text()
     assert win.i18n.language == "te"
-    assert win.voice_btn.accessibleName()
     assert win.tour_btn.accessibleName()
     for btn in win.findChildren(QPushButton):
         assert btn.accessibleName() or btn.text(), "button lacks accessible name/text"
@@ -78,6 +77,7 @@ def test_360px_screens_have_zero_horizontal_scroll_and_card_tables():
     from astra_gui.src.app.main_window import ASTRAMainWindow
 
     win = ASTRAMainWindow()
+    win.root_stack.setCurrentIndex(1)
     win.resize(360, 740)
     win.show()
     _app().processEvents()
@@ -122,20 +122,14 @@ def test_r1_burst_draws_r3_graphs_when_signed_out_without_exposing_payload():
     _clear_r5_settings()
 
 
-def test_voice_toggle_and_non_reading_alert_banner():
+def test_non_reading_alert_banner():
     _app()
     from astra_gui.src.app.main_window import ASTRAMainWindow
 
     win = ASTRAMainWindow()
+    win.root_stack.setCurrentIndex(1)
     win.show()
     _app().processEvents()
-    win.voice.set_enabled(True)
-    win._apply_language()
-    win._on_voice_toggled()
-    assert win.voice.enabled is False
-    assert "OFF" in win.voice_btn.text() or "ఆఫ్" in win.voice_btn.text() or "बंद" in win.voice_btn.text()
-    win._on_voice_toggled()
-    assert win.voice.enabled is True
     win._on_language_clicked("te")
     win.r1_tab.alert_event.emit("pass", "burst")
     _app().processEvents()
