@@ -1,8 +1,14 @@
 """Tests for Phase-2 R1-R4 minimal UI screens, responsive 360px layout, and RBAC/403/429."""
 
 from pathlib import Path
+import os
 import numpy as np
 from PySide6.QtWidgets import QApplication
+
+# Tests run against the real R4 API; use test-only configuration if .env is absent.
+os.environ.setdefault("ASTRA_JWT_SECRET", "test-only-jwt-secret-not-for-production-0123456789")
+os.environ.setdefault("ASTRA_ANALYST_PASSWORD", "Analyst!2026")
+os.environ.setdefault("ASTRA_ADMIN_PASSWORD", "Admin!2026")
 
 from astra_gui.src.app.main_window import ASTRAMainWindow
 from astra_gui.src.widgets.r1_triage_tab import validate_capture_metadata
@@ -70,45 +76,56 @@ def test_r4_rbac_403_429_and_audit():
     win = ASTRAMainWindow()
     r4 = win.r4_tab
 
-    # Unauthorized login (empty/wrong password) -> 403 Forbidden
+    # Signed out by default: protected operations are unavailable.
+    assert not r4.session_active
+    assert not win.r1_tab.btn_live_cap.isEnabled()
+    assert not win.r3_tab.btn_batch.isEnabled()
+
+    # Wrong credentials -> 401 Unauthorized (API JWT/bcrypt), no session is created.
     r4.pass_input.setText("wrong_pass")
     assert not r4._attempt_login("admin")
-    assert "403 Forbidden" in r4.alert_banner.text()
-    assert r4.current_role == "analyst"
+    assert "401 Unauthorized" in r4.alert_banner.text()
+    assert not r4.session_active
 
-    # Analyst cannot perform admin action -> 403
+    # Analysts can sign in, but cannot view the admin audit log -> real API 403.
+    r4.pass_input.setText("Analyst!2026")
+    assert r4._attempt_login("analyst")
+    assert r4.current_role == "analyst"
+    assert "403 Forbidden" in r4.forbidden_banner.text()
+    assert r4.admin_card.isHidden()
+    assert not r4.audit_table.isVisible()
     assert not r4.check_permission("admin", "view_audit", "/admin/audit")
     assert "403 Forbidden" in r4.alert_banner.text()
-    assert not r4.audit_table.isVisible()
-    assert r4.admin_card.isHidden()
 
-    # Resource-level check: analyst01 can access CAP-001 (PROJ-A), denied on CAP-002 (PROJ-B)
-    r4.resource_combo.setCurrentIndex(1)  # CAP-001
+    # Resource-level check: analyst (PROJ-A fallback) can access CAP-001, denied CAP-002.
+    r4.resource_combo.setCurrentIndex(1)
     r4._test_resource_access()
     assert "permitted" in r4.alert_banner.text().lower()
-    r4.resource_combo.setCurrentIndex(2)  # CAP-002
+    r4.resource_combo.setCurrentIndex(2)
     r4._test_resource_access()
     assert "403 Forbidden" in r4.alert_banner.text()
 
-    # Authorized Admin login -> admin dashboard & audit log visible
-    r4.user_input.setText("admin01")
-    r4.pass_input.setText("admin123")
+    # Authorized admin login -> real admin dashboard and real audit rows.
+    r4._revoke_session()
+    r4.pass_input.setText("Admin!2026")
     assert r4._attempt_login("admin")
     assert r4.current_role == "admin"
     assert not r4.admin_card.isHidden()
     assert not r4.audit_table.isHidden()
     assert r4.forbidden_banner.isHidden()
-    assert r4.audit_table.rowCount() >= 4
+    assert r4.audit_table.rowCount() >= 1
+    assert r4.user_table.rowCount() >= 2
     assert r4.matrix_table.columnCount() == 8  # Action + 7 roles
 
-    # Student login -> restricted capture & batch disabled
-    r4.user_input.setText("student01")
+    # The UI's Student button is not a configured API role -> rejected, not privileged.
+    r4._revoke_session()
     r4.pass_input.setText("student123")
-    assert r4._attempt_login("student")
+    assert not r4._attempt_login("student")
+    assert "401 Unauthorized" in r4.alert_banner.text()
     assert not win.r1_tab.btn_live_cap.isEnabled()
     assert not win.r3_tab.btn_batch.isEnabled()
 
-    # Trigger 429 rate limit
+    # Trigger 429 rate limit on the real login limiter.
     r4._test_rate_limit()
     assert "429 Too Many Requests" in r4.alert_banner.text()
     win.close()

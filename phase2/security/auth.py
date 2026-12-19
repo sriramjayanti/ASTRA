@@ -26,7 +26,13 @@ def load_env_file(env_path: str | Path = ".env") -> None:
     """Loads key=value pairs from .env into os.environ without overwriting existing vars."""
     p = Path(env_path)
     if not p.exists():
-        return
+        # Fall back to the repository-root .env so the app works when launched
+        # from a different working directory.
+        root_env = Path(__file__).resolve().parents[2] / ".env"
+        if root_env.exists():
+            p = root_env
+        else:
+            return
     for raw_line in p.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:

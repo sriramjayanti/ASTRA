@@ -58,3 +58,6 @@ No login, user, audit row or rate-limit result is simulated in the widget.
 ```
 
 The script writes its own audit snapshot to `docs/r4_demo/audit_log.jsonl`.
+
+**Last local test run:** `4 passed` for the R3/R4 backend suite; `16 passed` for the
+GUI suite (including the real R4 login/403/429/audit UI test).
