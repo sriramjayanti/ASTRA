@@ -138,7 +138,9 @@ def run_full_pipeline(
     sample_rate: float = 192000.0,
     source_name: str = "capture",
     top_k: int = 5,
-    device: str = "cpu",
+    device: str = "auto",
+    fast_triage: bool = False,
+    max_downstream_seconds: float = 20.0,
 ) -> Dict[str, Any]:
     """
     Executes the full ASTRA multi-stage pipeline (Stages 1-14 + Explainability)
@@ -268,13 +270,27 @@ def run_full_pipeline(
         fec_engine = FECTestingEngine()
         val_engine = ValidationEngine()
 
-        for cand in candidates:
+        for cand in (candidates[:1] if fast_triage else candidates):
+            if (time.monotonic() - t0) > max_downstream_seconds:
+                break
             s_res = sync_engine.synchronize(iq_proc, cand, sample_rate_hz=float(sample_rate))
             if not getattr(s_res, "success", False):
                 continue
             d_res = demod_engine.demodulate(s_res)
             if not getattr(d_res, "success", False):
                 continue
+
+            if fast_triage:
+                best_sync = s_res
+                best_demod = d_res
+                raw_bits = getattr(d_res, "hard_bits", None)
+                if raw_bits is None:
+                    llrs = getattr(d_res, "soft_llrs", getattr(d_res, "llrs", None))
+                    if llrs is not None:
+                        raw_bits = (np.asarray(llrs) < 0).astype(np.uint8)
+                if raw_bits is not None:
+                    best_bits = np.asarray(raw_bits, dtype=np.uint8)
+                break
 
             variants = [d_res] + (list(d_res.phase_variants) if getattr(d_res, "phase_variants", None) else [])
             for var in variants[:2]:
@@ -405,7 +421,7 @@ def analyze_signal(
         sample_rate=resolved_fs,
         source_name=path.name,
         top_k=top_k,
-        device="cpu",
+        device="auto",
     )
 
     if output_dir:
