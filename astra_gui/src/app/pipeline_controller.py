@@ -207,7 +207,7 @@ class ASTRAPipelineController(QObject):
         fname = self.state.capture_name or "LOADED_CAPTURE"
         dur = float(len(iq_data) / fs) if fs > 0 else 0.1
 
-        res = run_full_pipeline(iq_data=iq_data, sample_rate=fs, source_name=fname, top_k=5, device="auto")
+        res = run_full_pipeline(iq_data=iq_data, sample_rate=fs, source_name=fname, top_k=5, device="auto", max_downstream_seconds=6.0)
         stages = res.get("stages", {})
         summary = res.get("summary", {})
 
@@ -240,6 +240,7 @@ class ASTRAPipelineController(QObject):
 
         hex_str = summary.get("payload_hex", "") or pay_s.get("hex_preview", "")
         raw_bytes = bytes.fromhex(hex_str) if hex_str else b""
+        ascii_text = summary.get("payload_text", "") or pay_s.get("ascii_preview", "") or (raw_bytes.decode("ascii", errors="replace") if raw_bytes else "")
         crc_passed = bool(val_s.get("crc_valid", False) or val_s.get("passed", False))
         flen = int(bs_s.get("frame_length_bits", 0) or 512)
         if raw_bytes:

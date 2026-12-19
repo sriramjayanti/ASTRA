@@ -147,6 +147,7 @@ def run_full_pipeline(
     device: str = "auto",
     fast_triage: bool = False,
     max_downstream_seconds: float = 20.0,
+    config_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Executes the full ASTRA multi-stage pipeline (Stages 1-14 + Explainability)
