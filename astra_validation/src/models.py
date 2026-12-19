@@ -251,6 +251,25 @@ class ValidationResult:
     failure_reason: Optional[str] = None
     decoded_bits_hash: str = ""
 
+    @property
+    def crc_passed(self) -> bool:
+        """True only when at least one CRC check actually passed (never inferred)."""
+        return any(r.check_state == EvidenceCheckState.PASS for r in self.crc_results)
+
+    @property
+    def passed(self) -> bool:
+        """Backward-compatible validation pass for callers that use CRC as the verdict."""
+        return self.crc_passed
+
+    @property
+    def overall_confidence(self) -> float:
+        """Compatibility alias for the Stage-10 validation score."""
+        return float(self.overall_validation_score)
+
+    @property
+    def validation_score(self) -> float:
+        return float(self.overall_validation_score)
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "pipeline_path_id": str(self.pipeline_path_id),

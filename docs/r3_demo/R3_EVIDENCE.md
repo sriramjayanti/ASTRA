@@ -67,7 +67,15 @@ analyst. The white `R1–R4` workstation exposes this in the **R3 Reports** scre
   demonstrated on the verified R2 capture, not fabricated for the live capture.
 - The **50-capture batch** uses real OTA slices; those captures are continuous and
   unframed, so CRC recovery is 0/50. Batch mode is about processing and a summary table;
-  the 0/50 result is reported rather than hidden.
+  the 0/50 result is reported rather than hidden. **Important correction:** the original
+  R3 run also used `fast_triage=True`, which at the time skipped Stage-10 validation and
+  used wrong validation-result attributes, so the earlier "CRC FAIL" was partly a real
+  bug. That bug is diagnosed and fixed in
+  [`CRC_DIAGNOSIS.md`](CRC_DIAGNOSIS.md); the unframed OTA slices now report
+  `FRAME_NOT_FOUND` / `CRC_UNAVAILABLE`, while framed captures (`cap_0001` and the clean
+  synthetic QPSK test) report `CRC_PASS`. A post-fix 10-slice sample of the same real OTA
+  folder was re-run: **10/10 `FRAME_NOT_FOUND`, 0 CRC passes** — direct evidence that
+  those slices contain no ASTRA frame rather than a CRC-calculation fault.
 - The live capture uses a remote public KiwiSDR over the network (receive-only); no
   local RTL-SDR exists. KiwiSDR availability depends on the third-party receiver and
   internet.

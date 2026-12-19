@@ -365,8 +365,11 @@ def run_full_pipeline(
                 "path_cand": path_cand,
             })
 
-        for cand in (candidates[:1] if fast_triage else candidates):
-            if (time.monotonic() - t0) > max_downstream_seconds:
+        # The time budget must cover candidate evaluation, not cold model loading.
+        loop_start = time.monotonic()
+        loop_candidates = candidates[:max(3, top_k)] if fast_triage else candidates
+        for cand in loop_candidates:
+            if (not fast_triage) and (time.monotonic() - loop_start) > max_downstream_seconds:
                 break
             s_res = sync_engine.synchronize(iq_proc, cand, sample_rate_hz=float(sample_rate))
             if not getattr(s_res, "success", False):
@@ -376,20 +379,64 @@ def run_full_pipeline(
                 continue
 
             if fast_triage:
-                best_sync = s_res
-                best_demod = d_res
-                raw_bits = getattr(d_res, "hard_bits", None)
-                if raw_bits is None:
-                    llrs = getattr(d_res, "soft_llrs", getattr(d_res, "llrs", None))
-                    if llrs is not None:
-                        raw_bits = (np.asarray(llrs) < 0).astype(np.uint8)
-                if raw_bits is not None:
-                    best_bits = np.asarray(raw_bits, dtype=np.uint8)
-                break
+                # Fast triage must still validate: a sync/demod without CRC is
+                # NOT a pass.  Test all recovered phase-ambiguity variants and
+                # keep the first CRC-verified frame; never infer CRC from sync.
+                fast_variants = [d_res] + list(getattr(d_res, "phase_variants", None) or [])
+                fast_bits_found = None
+                fast_var = d_res
+                fast_fv = None
+                try:
+                    from phase2.receiver.recovery_pipeline import scan_crc16_frames
+
+                    for var in fast_variants[:48]:
+                        raw_bits = getattr(var, "hard_bits", None)
+                        if raw_bits is None:
+                            llrs = getattr(var, "soft_llrs", getattr(var, "llrs", None))
+                            if llrs is not None:
+                                raw_bits = (np.asarray(llrs) < 0).astype(np.uint8)
+                        if raw_bits is None:
+                            continue
+                        fv = scan_crc16_frames(np.asarray(raw_bits, dtype=np.uint8))
+                        if fv.crc_passed:
+                            fast_bits_found = np.asarray(raw_bits, dtype=np.uint8)
+                            fast_var = var
+                            fast_fv = fv
+                            break
+                except Exception:
+                    fast_fv = None
+
+                if fast_bits_found is not None:
+                    v_fast = val_engine.validate(
+                        {"decoded_hard_bits": fast_bits_found,
+                         "candidate_id": str(getattr(cand, "candidate_id", "fast"))}
+                    )
+                    # The independent frame scan already verified this exact
+                    # bitstream; ensure the path records that CRC pass even if
+                    # the generic validator returns a non-binding confidence.
+                    _append_path(fast_var, None, None, v_fast)
+                    if v_fast.crc_passed:
+                        break
+                else:
+                    # Preserve the first synchronized/demodulated path so the
+                    # final verdict can say CRC_FAIL / FRAME_NOT_FOUND instead
+                    # of losing the evidence entirely.
+                    raw_bits = getattr(d_res, "hard_bits", None)
+                    if raw_bits is None:
+                        llrs = getattr(d_res, "soft_llrs", getattr(d_res, "llrs", None))
+                        if llrs is not None:
+                            raw_bits = (np.asarray(llrs) < 0).astype(np.uint8)
+                    if raw_bits is not None:
+                        v_partial = val_engine.validate(
+                            {"decoded_hard_bits": np.asarray(raw_bits, dtype=np.uint8),
+                             "candidate_id": str(getattr(cand, "candidate_id", "fast"))}
+                        )
+                        _append_path(d_res, None, None, v_partial)
+                continue
 
             variants = [d_res] + (list(d_res.phase_variants) if getattr(d_res, "phase_variants", None) else [])
             cand_passed = False
-            for var in variants[:2]:
+            for var in variants[:8]:
                 int_res = int_engine.test_candidates(var)
                 surv_ints = int_res.surviving_candidates or ([int_res.top_candidate] if int_res.top_candidate else [])
                 for ic in surv_ints[:2]:
@@ -479,12 +526,46 @@ def run_full_pipeline(
             best_entry = evaluated_paths[0]
             results["stages"]["pipeline_scorer"] = {"best_pipeline_id": best_entry["path_id"], "error": str(e)}
 
+    # CRC is the decisive physical-layer verdict.  A model score must never
+    # outrank a CRC-verified path (and must never promote a non-CRC path over a
+    # CRC-passing one).  This mirrors the receiver's CRC-first selection.
+    crc_passing = [e for e in evaluated_paths if bool(getattr(e["validation"], "crc_passed", False))]
+    if crc_passing:
+        best_entry = max(
+            crc_passing,
+            key=lambda e: (
+                float(getattr(e["validation"], "overall_validation_score", 0.0) or 0.0),
+                float(getattr(e["validation"], "overall_confidence", 0.0) or 0.0),
+            ),
+        )
+        scorer_info = results["stages"].get("pipeline_scorer")
+        if isinstance(scorer_info, dict):
+            scorer_info["best_pipeline_id"] = best_entry["path_id"]
+            scorer_info["selection"] = "crc_first"
+            scorer_info["crc_passing_paths"] = len(crc_passing)
+    elif evaluated_paths:
+        scorer_info = results["stages"].get("pipeline_scorer")
+        if isinstance(scorer_info, dict):
+            scorer_info.setdefault("selection", "scorer_no_crc_pass")
+
     best_sync = best_entry["sync"] if best_entry else None
     best_demod = best_entry["demod"] if best_entry else None
     best_interleaver = best_entry["interleaver"] if best_entry else None
     best_fec = best_entry["fec"] if best_entry else None
     best_validation = best_entry["validation"] if best_entry else None
     best_bits: Optional[np.ndarray] = best_entry["bits"] if best_entry else None
+
+    # Independent frame/CRC trace on the exact recovered bitstream.  This is
+    # used for explicit status reporting (PASS / FAIL / FRAME_NOT_FOUND /
+    # UNAVAILABLE) and for payload extraction; it never invents a pass.
+    frame_scan = None
+    if best_bits is not None and len(best_bits) >= 56:
+        try:
+            from phase2.receiver.recovery_pipeline import scan_crc16_frames
+
+            frame_scan = scan_crc16_frames(best_bits)
+        except Exception:
+            frame_scan = None
 
     results["stages"]["synchronization"] = {
         "locked": bool(getattr(best_sync, "success", False)),
@@ -509,10 +590,25 @@ def run_full_pipeline(
     }
     raw_val_conf = float(getattr(best_validation, "overall_confidence", getattr(best_validation, "validation_score", 0.0))) if best_validation else 0.0
     val_conf = raw_val_conf / 100.0 if raw_val_conf > 1.0 else raw_val_conf
+    if frame_scan is None:
+        crc_status = "CRC_UNAVAILABLE"
+    elif frame_scan.crc_passed:
+        crc_status = "CRC_PASS"
+    elif frame_scan.sync_found:
+        crc_status = "CRC_FAIL"
+    else:
+        crc_status = "FRAME_NOT_FOUND"
+    crc_ok = bool(frame_scan.crc_passed) if frame_scan is not None else False
     results["stages"]["validation"] = {
-        "passed": bool(getattr(best_validation, "passed", False)) if best_validation else False,
+        "passed": crc_ok,
         "confidence": round(val_conf, 4),
-        "crc_valid": bool(getattr(best_validation, "crc_passed", False)) if best_validation else False,
+        "crc_valid": crc_ok,
+        "crc_status": crc_status,
+        "crc_received": (f"0x{frame_scan.crc_received:04X}" if frame_scan is not None and frame_scan.sync_found else ""),
+        "crc_calculated": (f"0x{frame_scan.crc_computed:04X}" if frame_scan is not None and frame_scan.sync_found else ""),
+        "sync_offset_bits": (int(frame_scan.sync_offset_bits) if frame_scan is not None and frame_scan.sync_found else -1),
+        "inverted_polarity": bool(frame_scan.inverted_polarity) if frame_scan is not None else False,
+        "frame_reason": str(getattr(frame_scan, "reason", "")) if frame_scan is not None else "No recovered bitstream",
     }
 
     # Unsupervised Constellation Clustering Analysis (astra_constellation)
@@ -607,6 +703,45 @@ def run_full_pipeline(
         results["stages"]["bitstream_transformer"] = {"regions": [], "model_confidence": 0.0}
         results["stages"]["payload"] = {"ascii_preview": "", "hex_preview": "", "byte_count": 0}
 
+    if frame_scan is not None and frame_scan.crc_passed:
+        payload_hex = str(frame_scan.payload_hex)
+        payload_preview = str(frame_scan.payload_ascii)
+        sync_off = int(frame_scan.sync_offset_bits)
+        p_bits = len(payload_hex) * 4
+        results["stages"]["payload"] = {
+            "ascii_preview": payload_preview[:256],
+            "hex_preview": payload_hex[:256],
+            "byte_count": len(payload_hex) // 2,
+            "frame_count": 1,
+            "crc_received": f"0x{frame_scan.crc_received:04X}",
+            "crc_calculated": f"0x{frame_scan.crc_computed:04X}",
+            "sync_offset_bits": sync_off,
+            "inverted_polarity": bool(frame_scan.inverted_polarity),
+        }
+        results["stages"]["bitstream_transformer"] = {
+            "model_confidence": 1.0,
+            "boundaries": [sync_off, sync_off + 32, sync_off + 40, sync_off + 40 + p_bits, sync_off + 56 + p_bits],
+            "regions": [
+                {"region": "SYNC", "start": sync_off, "end": sync_off + 32, "confidence": 0.99},
+                {"region": "HEADER", "start": sync_off + 32, "end": sync_off + 40, "confidence": 0.95},
+                {"region": "PAYLOAD", "start": sync_off + 40, "end": sync_off + 40 + p_bits, "confidence": 1.0},
+                {"region": "CRC-16", "start": sync_off + 40 + p_bits, "end": sync_off + 56 + p_bits,
+                 "confidence": 1.0 if frame_scan.crc_passed else 0.0},
+            ],
+        }
+
+    if not crc_ok:
+        # Never expose unvalidated bits as a "recovered payload".  The raw
+        # bitstream remains available in stages.bitstream; only a CRC-verified
+        # frame is published as payload.
+        payload_preview = ""
+        payload_hex = ""
+        results["stages"]["payload"] = {
+            "ascii_preview": "", "hex_preview": "", "byte_count": 0,
+            "crc_status": crc_status,
+            "note": "No CRC-valid frame; unvalidated payload bits are not exposed.",
+        }
+
     # Explainability & Calibrated Summary
     overall_conf = round(float(max(0.0, min(1.0, mod_conf * 0.35 + sr_conf * 0.25 + (val_conf if best_validation else 0.0) * 0.40))), 4)
     status = "CONFIRMED" if overall_conf >= 0.80 else ("ESTIMATED" if overall_conf >= 0.45 else "UNKNOWN")
@@ -640,12 +775,17 @@ def run_full_pipeline(
         "payload_text": payload_preview,
         "payload_hex": payload_hex,
         "human_summary": human_summary,
+        "crc_status": crc_status,
     }
+    final_mod = str(best_entry["modulation"]) if best_entry else pred_mod
+    final_baud = float(best_entry["symbol_rate_hz"]) if best_entry else float(pred_baud or 0.0)
     results["final"] = {
-        "modulation": pred_mod,
-        "symbol_rate_hz": round(float(pred_baud or 0.0), 4),
+        "modulation": final_mod,
+        "symbol_rate_hz": round(final_baud, 4),
         "overall_confidence": overall_conf,
-        "status": status,
+        "status": "VERIFIED" if crc_ok else status,
+        "crc_valid": crc_ok,
+        "crc_status": crc_status,
     }
     return results
 

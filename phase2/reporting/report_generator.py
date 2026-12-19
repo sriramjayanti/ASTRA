@@ -65,7 +65,7 @@ _HTML_TEMPLATE = Template("""<!DOCTYPE html>
     <div class="card"><div class="k">Symbol Rate</div><div class="v">{{ symbol_rate_hz }} Bd</div></div>
     <div class="card"><div class="k">Carrier CFO</div><div class="v">{{ cfo_hz }} Hz</div></div>
     <div class="card"><div class="k">SNR / Status</div><div class="v">{{ snr_db }} dB | {{ status }}</div></div>
-    <div class="card"><div class="k">CRC-16 Validation</div><div class="v {{ 'pass' if crc_passed else 'fail' }}">{{ 'PASS' if crc_passed else 'FAIL' }}</div></div>
+    <div class="card"><div class="k">CRC-16 Validation</div><div class="v {{ 'pass' if crc_passed else 'fail' }}">{{ crc_status_label }}</div></div>
     <div class="card"><div class="k">Overall Confidence</div><div class="v">{{ overall_conf_pct }}%</div></div>
   </div>
 
@@ -194,6 +194,11 @@ def _extract_report_context(iq_data: np.ndarray, sample_rate: float, pipeline_re
     mod_conf = float(mod_stage.get("confidence", 0.0) or 0.0)
     overall_conf = float(final.get("overall_confidence", 0.0) or 0.0)
     crc_passed = bool(val_stage.get("passed", False))
+    crc_status = str(val_stage.get("crc_status") or ("CRC_PASS" if crc_passed else "CRC_FAIL"))
+    crc_status_label = {
+        "CRC_PASS": "PASS", "CRC_FAIL": "FAIL",
+        "FRAME_NOT_FOUND": "FRAME NOT FOUND", "CRC_UNAVAILABLE": "CRC UNAVAILABLE",
+    }.get(crc_status, crc_status)
 
     # Candidate beam + explicit rejection reasons
     raw_cands = scorer_stage.get("candidates") or []
@@ -274,6 +279,8 @@ def _extract_report_context(iq_data: np.ndarray, sample_rate: float, pipeline_re
         "snr_db": f"{float(ing_stage.get('snr_est_db', 0.0) or 0.0):.1f}",
         "status": str(final.get("status", "UNKNOWN")),
         "crc_passed": crc_passed,
+        "crc_status": crc_status,
+        "crc_status_label": crc_status_label,
         "overall_conf_pct": f"{overall_conf * 100.0:.1f}",
         "candidates": cand_rows,
         "ascii_preview": str(pay_stage.get("ascii_preview", "")),
@@ -332,7 +339,7 @@ def export_analyst_report(
         param_table = Table([
             ["Modulation", f"{ctx['modulation']} ({ctx['mod_conf_pct']}%)", "Symbol Rate", f"{ctx['symbol_rate_hz']} Bd"],
             ["Carrier CFO", f"{ctx['cfo_hz']} Hz", "SNR / Status", f"{ctx['snr_db']} dB | {ctx['status']}"],
-            ["CRC-16 Validation", "PASS" if ctx["crc_passed"] else "FAIL", "Overall Confidence", f"{ctx['overall_conf_pct']}%"],
+            ["CRC-16 Validation", ctx["crc_status_label"], "Overall Confidence", f"{ctx['overall_conf_pct']}%"],
         ], colWidths=[3.5 * cm, 5.2 * cm, 3.5 * cm, 5.2 * cm])
         param_table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#e8f1f8")),

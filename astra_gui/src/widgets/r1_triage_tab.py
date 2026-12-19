@@ -230,7 +230,8 @@ def _demo_preset_result(item: Dict[str, Any], capture_id: str, latency_s: float)
                            "top_k": [{"class": k, "probability": v} for k, v in mod_probs.items()]},
             "symbol_rate": {"estimated_hz": baud},
             "synchronization": {"cfo_hz": 0.0, "evm_percent": float(winner.get("evm_percent", 0.0) or 0.0)},
-            "validation": {"passed": crc_ok, "crc_valid": crc_ok},
+            "validation": {"passed": crc_ok, "crc_valid": crc_ok,
+                           "crc_status": "CRC_PASS" if crc_ok else "CRC_FAIL"},
             "pipeline_scorer": {"best_pipeline_id": winner_id, "candidates": pipe_cands},
             "bitstream_transformer": {"regions": regions},
             "payload": {"ascii_preview": payload_text, "hex_preview": payload_hex,
@@ -324,12 +325,14 @@ class BurstTriageWorker(QThread):
             payload_hex = ""
             crc_valid = False
             frame_regions = []
+            crc_status = ""
             if isinstance(res, dict):
                 st = res.get("stages", {}) or {}
                 pay = st.get("payload", {}) or {}
                 payload_text = str(pay.get("ascii_preview", "") or "")
                 payload_hex = str(pay.get("hex_preview", "") or "")
                 crc_valid = bool((st.get("validation", {}) or {}).get("crc_valid", False))
+                crc_status = str((st.get("validation", {}) or {}).get("crc_status", "") or "")
                 frame_regions = list((st.get("bitstream_transformer", {}) or {}).get("regions", []) or [])
             self.burst_triaged.emit({
                 "burst_id": bid,
@@ -349,6 +352,7 @@ class BurstTriageWorker(QThread):
                 "payload_hex": payload_hex,
                 "crc_passed": crc_valid,
                 "crc_valid": crc_valid,
+                "crc_status": crc_status or ("CRC_PASS" if crc_valid else "CRC_UNAVAILABLE"),
                 "frame_regions": frame_regions,
                 "pipeline_result": res,
             })

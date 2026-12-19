@@ -149,6 +149,32 @@ class ValidationEngine:
             except Exception as e:
                 crc_results = []
 
+            # ASTRA's framed recovery carries [SYNC(32b)][LEN(8b)][PAYLOAD][CRC-16].
+            # The fixed-size generic search above cannot see these variable-length
+            # frames (and must test inverted polarity).  Fall back to the public
+            # sync-framed scanner and record its real verdict — pass or fail.
+            if not any(r.check_state == EvidenceCheckState.PASS for r in crc_results):
+                try:
+                    from phase2.receiver.recovery_pipeline import scan_crc16_frames
+
+                    fv = scan_crc16_frames(bits)
+                    if fv.sync_found:
+                        crc_results.append(
+                            CRCResult(
+                                profile_name="crc16_ccitt_false_sync_framed",
+                                width=16,
+                                checked_frames=1,
+                                passed_frames=1 if fv.crc_passed else 0,
+                                pass_rate=1.0 if fv.crc_passed else 0.0,
+                                calculated_crc=fv.crc_computed,
+                                observed_crc=fv.crc_received,
+                                check_state=EvidenceCheckState.PASS if fv.crc_passed else EvidenceCheckState.FAIL,
+                                confidence=1.0 if fv.crc_passed else 0.0,
+                            )
+                        )
+                except Exception:
+                    pass
+
         # 2. Parity Checks
         parity_results = []
         if self.config.get("parity", {}).get("enabled", True):

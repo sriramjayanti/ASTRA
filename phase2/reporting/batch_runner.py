@@ -42,7 +42,7 @@ _BATCH_HTML = Template("""<!DOCTYPE html>
     <thead>
       <tr>
         <th>#</th><th>File</th><th>Modulation</th><th>Conf</th><th>Symbol Rate (Hz)</th>
-        <th>CFO (Hz)</th><th>SNR (dB)</th><th>CRC</th><th>Status</th><th>Latency (s)</th>
+        <th>CFO (Hz)</th><th>SNR (dB)</th><th>CRC Status</th><th>Status</th><th>Latency (s)</th>
       </tr>
     </thead>
     <tbody>
@@ -55,7 +55,7 @@ _BATCH_HTML = Template("""<!DOCTYPE html>
         <td>{{ r.symbol_rate_hz }}</td>
         <td>{{ r.cfo_hz }}</td>
         <td>{{ r.snr_db }}</td>
-        <td class="{{ 'pass' if r.crc_passed else 'fail' }}">{{ 'PASS' if r.crc_passed else 'FAIL' }}</td>
+        <td class="{{ 'pass' if r.crc_passed else 'fail' }}">{{ r.crc_status.replace('_', ' ') }}</td>
         <td>{{ r.status }}</td>
         <td>{{ r.elapsed_s }}</td>
       </tr>
@@ -127,6 +127,7 @@ def run_batch_folder(
                 except Exception:
                     snr = 0.0
             crc_ok = bool(stages.get("validation", {}).get("passed", False))
+            crc_status = str(stages.get("validation", {}).get("crc_status") or ("CRC_PASS" if crc_ok else "CRC_FAIL"))
             status = str(final.get("status", "UNKNOWN"))
 
             sigmf_paths = {}
@@ -144,6 +145,7 @@ def run_batch_folder(
                 "cfo_hz": round(cfo, 2),
                 "snr_db": round(snr, 2),
                 "crc_passed": crc_ok,
+                "crc_status": crc_status,
                 "status": status,
                 "elapsed_s": round(time.perf_counter() - t0, 3),
                 "sigmf_meta": sigmf_paths.get("sigmf_meta", ""),
@@ -164,6 +166,7 @@ def run_batch_folder(
                 "cfo_hz": 0.0,
                 "snr_db": 0.0,
                 "crc_passed": False,
+                "crc_status": "CRC_UNAVAILABLE",
                 "status": "ERROR",
                 "elapsed_s": round(time.perf_counter() - t0, 3),
                 "sigmf_meta": "",
@@ -179,7 +182,7 @@ def run_batch_folder(
     crc_pass_count = sum(1 for r in rows if r["crc_passed"])
 
     csv_file = out_path / "batch_summary.csv"
-    fieldnames = ["index", "filename", "modulation", "confidence", "symbol_rate_hz", "cfo_hz", "snr_db", "crc_passed", "status", "elapsed_s", "sigmf_meta", "error"]
+    fieldnames = ["index", "filename", "modulation", "confidence", "symbol_rate_hz", "cfo_hz", "snr_db", "crc_passed", "crc_status", "status", "elapsed_s", "sigmf_meta", "error"]
     with csv_file.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()

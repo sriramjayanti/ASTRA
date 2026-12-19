@@ -57,7 +57,11 @@ class Batch50Worker(QThread):
             "modulation": str(row.get("modulation", "UNKNOWN")),
             "symbol_rate": f"{float(row.get('symbol_rate_hz', 0.0) or 0.0):,.0f} baud",
             "snr": f"{float(row.get('snr_db', 0.0) or 0.0):.1f} dB",
-            "crc": "Pass" if row.get("crc_passed") else ("Error" if row.get("error") else "Fail"),
+            "crc": ({
+                "CRC_PASS": "Pass", "CRC_FAIL": "CRC Fail",
+                "FRAME_NOT_FOUND": "Frame Not Found", "CRC_UNAVAILABLE": "CRC Unavailable",
+            }.get(str(row.get("crc_status", "")), "Pass" if row.get("crc_passed") else
+                   ("Error" if row.get("error") else "Fail"))),
         })
 
     def run(self) -> None:
@@ -215,7 +219,8 @@ class R3AnalystReportsTab(QWidget):
                                    "top_k": fusion_top},
                     "symbol_rate": {"estimated_hz": baud},
                     "synchronization": {"cfo_hz": cfo, "evm_percent": evm},
-                    "validation": {"passed": bool(winner.get("crc_passed")), "crc_valid": bool(winner.get("crc_passed"))},
+                    "validation": {"passed": bool(winner.get("crc_passed")), "crc_valid": bool(winner.get("crc_passed")),
+                                   "crc_status": "CRC_PASS" if winner.get("crc_passed") else "CRC_FAIL"},
                     "pipeline_scorer": {"best_pipeline_id": winner_id, "candidates": pipe_candidates},
                     "bitstream_transformer": {"regions": regions},
                     "payload": {"ascii_preview": payload_text, "hex_preview": payload_hex,
@@ -235,6 +240,7 @@ class R3AnalystReportsTab(QWidget):
                 "evm_percent": evm,
                 "crc_passed": bool(winner.get("crc_passed")),
                 "crc_valid": bool(winner.get("crc_passed")),
+                "crc_status": "CRC_PASS" if winner.get("crc_passed") else "CRC_FAIL",
                 "payload_text": payload_text,
                 "payload_hex": payload_hex,
                 "top_candidates": ui_cands,
@@ -280,7 +286,8 @@ class R3AnalystReportsTab(QWidget):
                                "top_k": [{"class": c.get("class", c.get("modulation", "UNKNOWN")), "probability": float(c.get("probability", 0.0) or 0.0)} for c in (d.get("top_candidates") or [])]},
                 "symbol_rate": {"estimated_hz": baud},
                 "synchronization": {"cfo_hz": float(d.get("cfo_hz", 0.0) or 0.0), "evm_percent": float(d.get("evm_percent", 0.0) or 0.0)},
-                "validation": {"passed": bool(d.get("crc_passed")), "crc_valid": bool(d.get("crc_passed"))},
+                "validation": {"passed": bool(d.get("crc_passed")), "crc_valid": bool(d.get("crc_passed")),
+                               "crc_status": str(d.get("crc_status") or ("CRC_PASS" if d.get("crc_passed") else "CRC_UNAVAILABLE"))},
                 "pipeline_scorer": {"best_pipeline_id": cands[0]["pipeline_id"] if cands else "", "candidates": cands},
                 "bitstream_transformer": {"regions": regions},
                 "payload": {"ascii_preview": str(d.get("payload_text", "")), "hex_preview": payload_hex,
@@ -292,8 +299,17 @@ class R3AnalystReportsTab(QWidget):
         vals = self._active_data.get("frame_segments") or {}
         for key, label in getattr(self, "_seg_labels", {}).items():
             label.setText(str(vals.get(key, "—")))
-        self.crc_badge.setText("CRC-16 Pass" if self._active_data.get("crc_passed") else "CRC-16 Not Verified")
-        self.crc_badge.setStyleSheet(make_badge("CRC-16 Pass" if self._active_data.get("crc_passed") else "CRC-16 Not Verified", "pass" if self._active_data.get("crc_passed") else "neutral").styleSheet())
+        status = str(self._active_data.get("crc_status") or (
+            "CRC_PASS" if self._active_data.get("crc_passed") else "CRC_UNAVAILABLE"))
+        text = {
+            "CRC_PASS": "CRC-16 Pass",
+            "CRC_FAIL": "CRC-16 Fail",
+            "FRAME_NOT_FOUND": "Frame Not Found",
+            "CRC_UNAVAILABLE": "CRC Unavailable",
+        }.get(status, status)
+        kind = "pass" if status == "CRC_PASS" else ("fail" if status in ("CRC_FAIL", "FRAME_NOT_FOUND") else "neutral")
+        self.crc_badge.setText(text)
+        self.crc_badge.setStyleSheet(make_badge(text, kind).styleSheet())
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
