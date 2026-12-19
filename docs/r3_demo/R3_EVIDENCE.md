@@ -28,6 +28,20 @@ analyst. The white `R1–R4` workstation exposes this in the **R3 Reports** scre
 | [`docs/r3_demo/ui_r3_frame_structure.png`](ui_r3_frame_structure.png) | White R3 screen showing payload, SYNC/LEN/PAYLOAD/CRC segments, accepted/rejected candidates |
 | [`docs/r4_demo/ui_r4_access.png`](../r4_demo/ui_r4_access.png) | White R4 screen after admin sign-in: real users table + session state |
 
+## Graph captions and easy demo presets
+
+- Every R3 plot has a **"How to read"** caption directly below it (waveform envelope, Welch PSD,
+  waterfall/spectrogram, constellation, eye diagram, and frame structure). The exported HTML and
+  PDF reports carry the same explanatory captions under the spectrum and constellation.
+- The R1 source dropdown now includes **3 bundled verified demo presets** (in addition to the 3 real
+  OTA recordings):
+  - `Preset A (cap_0001): QPSK framed telemetry` → payload `39574c4171386545`, CRC `0xB33A` OK
+  - `Preset B (cap_0004): 4-ASK framed telemetry` → payload `604b71405c5f716f`, CRC `0xD575` OK
+  - `Preset C (cap_0006): OOK framed beacon` → payload `7051323e71634b4a`, CRC `0x7ABF` OK
+  These are bundled, explicitly labelled demo captures analysed with the real R2 blind-recovery beam
+  (no ground truth used). Select one in R1, press Start Replay, then open R3 Reports to see the
+  payload, SYNC/HEADER/PAYLOAD/CRC structure and export the report/SigMF.
+
 ## How to run the UI
 
 1. Start the new white workstation: `.\.venv\Scripts\python.exe -m astra_gui.main`.

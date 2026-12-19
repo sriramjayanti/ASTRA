@@ -78,7 +78,10 @@ def test_r4_rbac_403_429_and_audit():
 
     # Signed out by default: protected operations are unavailable.
     assert not r4.session_active
-    assert not win.r1_tab.btn_live_cap.isEnabled()
+    # The live button stays clickable so it can show the 403 sign-in gate;
+    # the R1 tab itself refuses capture without an authenticated role.
+    assert win.r1_tab.btn_live_cap.isEnabled()
+    assert win.r1_tab._access_role == ""
     assert not win.r3_tab.btn_batch.isEnabled()
 
     # Wrong credentials -> 401 Unauthorized (API JWT/bcrypt), no session is created.
@@ -122,7 +125,8 @@ def test_r4_rbac_403_429_and_audit():
     r4.pass_input.setText("student123")
     assert not r4._attempt_login("student")
     assert "401 Unauthorized" in r4.alert_banner.text()
-    assert not win.r1_tab.btn_live_cap.isEnabled()
+    assert win.r1_tab.btn_live_cap.isEnabled()
+    assert win.r1_tab._access_role == ""
     assert not win.r3_tab.btn_batch.isEnabled()
 
     # Trigger 429 rate limit on the real login limiter.

@@ -347,6 +347,11 @@ class R3AnalystReportsTab(QWidget):
         self.time_curve_i = self.time_plot.plot(pen=pg.mkPen("#334155", width=1.4), name="I")
         self.time_curve_env = self.time_plot.plot(pen=pg.mkPen("#2E6F40", width=1.3), name="|x|")
         time_lay.addWidget(self.time_plot)
+        time_lay.addWidget(self._caption(
+            "How to read: each point is one baseband sample. The dark I trace is the in-phase component; "
+            "the green envelope |x| shows total signal energy. A low, flat region is noise; a raised plateau "
+            "is a transmission burst. The burst's width and edges show where the signal starts and ends, "
+            "which is what the burst detector and triage queue use."))
 
         self.psd_badge = make_badge("95% OBW: — · SNR: 15.4 dB", "neutral")
         psd_card, psd_lay = make_card("2. Spectrum / Welch PSD", self.psd_badge)
@@ -360,6 +365,11 @@ class R3AnalystReportsTab(QWidget):
         self.cfo_line = pg.InfiniteLine(pos=0.0, angle=90, movable=False, pen=pg.mkPen("#9A3B36", width=1.4, style=Qt.DashLine))
         self.psd_plot.addItem(self.cfo_line)
         psd_lay.addWidget(self.psd_plot)
+        psd_lay.addWidget(self._caption(
+            "How to read: power (dB) is plotted against frequency offset around the tuned centre. The flat "
+            "baseline is the noise floor; a raised hump is a real carrier/transmission. The wider the hump, "
+            "the wider the occupied bandwidth. The red dashed line marks the estimated carrier frequency "
+            "offset (CFO). A taller, narrower peak above the noise floor means a cleaner SNR."))
         lay.addWidget(ResponsivePair(time_card, psd_card))
 
         # 3) Waterfall (STFT Spectrogram) & 4) Constellation (2D)
@@ -373,6 +383,11 @@ class R3AnalystReportsTab(QWidget):
         self.wf_img.setColorMap(pg.colormap.get("viridis"))
         self.wf_plot.addItem(self.wf_img)
         wf_lay.addWidget(self.wf_plot)
+        wf_lay.addWidget(self._caption(
+            "How to read: this is a spectrogram - time runs down the vertical axis and frequency across the "
+            "horizontal axis. Colour is power (bright/yellow = strong, dark/blue = weak). A vertical bright "
+            "line is a steady carrier; a horizontal bright patch is a burst that starts, lasts, then stops. "
+            "Use it to see when a transmission is active and how wide it is in frequency."))
 
         self.const_badge = make_badge("EVM: 6.4%", "pass")
         const_card, const_lay = make_card("4. Constellation Plot (I vs. Q)", self.const_badge)
@@ -385,6 +400,11 @@ class R3AnalystReportsTab(QWidget):
         self.const_scatter = pg.ScatterPlotItem(size=5, brush=pg.mkBrush("#2E6F40"), pen=None)
         self.const_plot.addItem(self.const_scatter)
         const_lay.addWidget(self.const_plot)
+        const_lay.addWidget(self._caption(
+            "How to read: each dot is one demodulated symbol drawn at its in-phase (I) and quadrature (Q) "
+            "value. Tight clusters at the expected symbol points mean clean demodulation; smeared clusters "
+            "mean noise or interference; a rotated ring indicates CFO/phase error. For QPSK you expect four "
+            "clusters, for 8PSK eight, for 16-QAM a 4x4 grid. EVM quantifies how far dots sit from the ideal points."))
         lay.addWidget(ResponsivePair(wf_card, const_card))
 
         # 5) Eye Diagram
@@ -397,6 +417,10 @@ class R3AnalystReportsTab(QWidget):
         self.eye_plot.setLabel("bottom", "Symbol Phase (samples)")
         self._eye_curves: List[Any] = []
         eye_lay.addWidget(self.eye_plot)
+        eye_lay.addWidget(self._caption(
+            "How to read: many symbol transitions are overlaid on one symbol period. The open gaps ('eyes') "
+            "show the best sampling instants; a wide-open eye means timing recovery is locked and symbols can "
+            "be sliced reliably. Closed or blurred eyes indicate timing error, ISI, noise, or the wrong symbol rate."))
         lay.addWidget(eye_card)
 
         # Frame Structure + Decision & Rejection Reasoning
@@ -430,6 +454,11 @@ class R3AnalystReportsTab(QWidget):
             self._seg_labels[s_title] = vl
         frame_lay.addLayout(seg_row)
 
+        frame_lay.addWidget(self._caption(
+            "How to read: these are the recovered bit regions of one frame. SYNC is the known start word; "
+            "HEADER/LEN gives the payload length; PAYLOAD is the extracted bytes (ASCII and hex are shown "
+            "in the report); CRC-16 is the integrity check. CRC-16 PASS means the frame is mathematically "
+            "verified. 'Not verified' means no valid frame was found — nothing is invented."))
         self.reasoning_lbl = QLabel("")
         self.reasoning_lbl.setWordWrap(True)
         self.reasoning_lbl.setStyleSheet("color: #334155; font-size: 13px; padding-top: 4px;")
@@ -469,6 +498,13 @@ class R3AnalystReportsTab(QWidget):
         self._render_active_plots()
         self._update_reasoning_text()
         self._update_frame_segments()
+
+    @staticmethod
+    def _caption(text: str) -> QLabel:
+        lbl = QLabel(text)
+        lbl.setWordWrap(True)
+        lbl.setStyleSheet("color: #64748B; font-size: 11px; line-height: 1.35; padding-top: 2px;")
+        return lbl
 
     def _render_active_plots(self) -> None:
         samples = self._active_data.get("samples")

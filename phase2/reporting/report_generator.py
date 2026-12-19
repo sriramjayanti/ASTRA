@@ -46,6 +46,8 @@ _HTML_TEMPLATE = Template("""<!DOCTYPE html>
   .fail { color: #9A3B36; }
   .plots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
   .plots img { width: 100%; border-radius: 8px; border: 1px solid #E2E8F0; background: #FFFFFF; }
+  .caption { color: #64748B; font-size: 12px; line-height: 1.45; margin-top: 6px; }
+  .caption b { color: #334155; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
   th, td { border: 1px solid #E2E8F0; padding: 8px 10px; text-align: left; }
   th { background: #E8F1F8; color: #1E4E79; }
@@ -69,8 +71,21 @@ _HTML_TEMPLATE = Template("""<!DOCTYPE html>
 
   <h2>2. Signal Evidence (Spectrum &amp; Constellation)</h2>
   <div class="plots">
-    <img src="data:image/png;base64,{{ spectrum_b64 }}" alt="Power Spectral Density"/>
-    <img src="data:image/png;base64,{{ constellation_b64 }}" alt="Baseband Constellation"/>
+    <div>
+      <img src="data:image/png;base64,{{ spectrum_b64 }}" alt="Power Spectral Density"/>
+      <div class="caption"><b>How to read the spectrum:</b> power (dB) is shown against frequency offset
+      around the tuned centre. The flat baseline is the noise floor; a raised hump is a real
+      carrier/transmission and its width is the occupied bandwidth. The red dashed line marks the estimated
+      carrier frequency offset (CFO). A taller peak above the noise floor means a cleaner SNR.</div>
+    </div>
+    <div>
+      <img src="data:image/png;base64,{{ constellation_b64 }}" alt="Baseband Constellation"/>
+      <div class="caption"><b>How to read the constellation:</b> each dot is one demodulated symbol drawn at
+      its in-phase (I) and quadrature (Q) value. Tight clusters at the expected symbol points mean clean
+      demodulation; smeared clusters mean noise/interference; a rotated ring indicates CFO/phase error.
+      QPSK should show four clusters, 8PSK eight, 16-QAM a 4x4 grid. EVM measures how far dots sit from
+      the ideal points.</div>
+    </div>
   </div>
 
   <h2>3. Candidate Beam &amp; Why Other Candidates Were Rejected</h2>
@@ -304,6 +319,8 @@ def export_analyst_report(
         h2 = ParagraphStyle("ASTRAH2", parent=styles["Heading2"], textColor=colors.HexColor("#0b3d60"), fontSize=12, spaceBefore=10, spaceAfter=4)
         body = styles["BodyText"]
         small = ParagraphStyle("ASTRASmall", parent=styles["BodyText"], fontSize=8.5, leading=11)
+        caption = ParagraphStyle("ASTRACaption", parent=styles["BodyText"], fontSize=8, leading=10.5,
+                                 textColor=colors.HexColor("#475569"), spaceBefore=2, spaceAfter=4)
 
         story: List[Any] = [
             Paragraph(f"ASTRA Analyst Report — {ctx['title']}", h1),
@@ -329,7 +346,14 @@ def export_analyst_report(
             RLImage(io.BytesIO(spec_png), width=8.6 * cm, height=5.1 * cm),
             RLImage(io.BytesIO(const_png), width=8.6 * cm, height=5.1 * cm),
         ]])
-        story.extend([plot_tbl, Spacer(1, 8), Paragraph("3. Candidate Comparison & Rejection Reasons", h2)])
+        story.extend([plot_tbl,
+                      Paragraph("<b>How to read the spectrum:</b> power (dB) vs frequency offset around the tuned "
+                                "centre. The flat baseline is the noise floor; a raised hump is a real transmission "
+                                "and its width is occupied bandwidth. The red dashed line marks estimated CFO.", caption),
+                      Paragraph("<b>How to read the constellation:</b> each dot is one demodulated symbol (I vs Q). "
+                                "Tight clusters at expected points mean clean demodulation; spread means noise/EVM; "
+                                "a rotated ring indicates CFO/phase error. QPSK = 4 clusters, 8PSK = 8, 16-QAM = 4x4.", caption),
+                      Spacer(1, 8), Paragraph("3. Candidate Comparison & Rejection Reasons", h2)])
 
         cand_data = [["Rank", "Candidate", "Mod", "Baud", "Score", "Decision / Rejection Reason"]]
         for c in ctx["candidates"]:

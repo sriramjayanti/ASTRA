@@ -252,7 +252,10 @@ class ASTRAMainWindow(QMainWindow):
         if not role:
             self.role_pill.setText("Role: Not signed in")
             self.role_pill.setStyleSheet(get_semantic_badge_style("neutral"))
-            self.r1_tab.btn_live_cap.setEnabled(False)
+            # Keep the button clickable so it can explain the 403 sign-in gate
+            # instead of silently doing nothing.
+            self.r1_tab.btn_live_cap.setEnabled(True)
+            self.r1_tab.set_access("")
             self.r3_tab.btn_batch.setEnabled(False)
             self.r3_tab.set_access("")
             return
@@ -261,7 +264,8 @@ class ASTRAMainWindow(QMainWindow):
         self.role_pill.setStyleSheet(get_semantic_badge_style("pass" if role == "admin" else ("warn" if role == "student" else "neutral")))
         can_cap, _ = has_role_permission(role, "capture_rf")
         can_rep, level_rep = has_role_permission(role, "generate_reports")
-        self.r1_tab.btn_live_cap.setEnabled(can_cap)
+        self.r1_tab.btn_live_cap.setEnabled(True)
+        self.r1_tab.set_access(role if can_cap else "")
         self.r3_tab.btn_batch.setEnabled(can_rep and level_rep != "sample")
         self.r3_tab.set_access(role)
 

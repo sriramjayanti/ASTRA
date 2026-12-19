@@ -157,7 +157,8 @@ class LiveCaptureWorker(QThread):
             triage_summary: Optional[Dict[str, Any]] = None
             burst_queue: List[Dict[str, Any]] = []
             if bursts:
-                self.status_updated.emit(f"Triaging {len(bursts)} detected burst(s) (Path A)...")
+                self.status_updated.emit(
+                    f"Triaging {len(bursts)} detected burst(s) (Path A) - first run loads models, up to ~15 s...")
                 triage_eng = RapidTriageEngine(device="auto", top_k=3)
                 for idx, b in enumerate(bursts[:25]):
                     if self._cancelled:
@@ -286,7 +287,7 @@ class LiveCaptureDialog(QDialog):
         self.duration_spin.setRange(0.5, 60.0)
         self.duration_spin.setDecimals(1)
         self.duration_spin.setSuffix(" s")
-        self.duration_spin.setValue(5.0)
+        self.duration_spin.setValue(3.0)
         form.addRow("Capture Time (seconds):", self.duration_spin)
 
         self.fs_spin = QDoubleSpinBox()
