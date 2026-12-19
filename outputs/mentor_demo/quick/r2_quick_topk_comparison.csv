@@ -1,0 +1,12 @@
+scope,modulation,evaluated,top1_passed,top1_crc_rate_pct,topk_passed,topk_crc_rate_pct,delta_pp,top1_payload_exact_pct,topk_payload_exact_pct,top1_false_positive,topk_false_positive,top1_payload_exact,topk_payload_exact,absolute_improvement_pp,relative_improvement_pct,top1_successes,topk_successes
+per_mod_snr_ge_12,BPSK,1,0,0.0,1,100.0,100.0,0.0,100.0,0,0,,,,,,
+per_mod_snr_ge_12,QPSK,1,1,100.0,1,100.0,0.0,100.0,100.0,0,0,,,,,,
+per_mod_snr_ge_12,8PSK,1,0,0.0,0,0.0,0.0,0.0,0.0,0,0,,,,,,
+per_mod_snr_ge_12,2-FSK,1,0,0.0,0,0.0,0.0,0.0,0.0,0,0,,,,,,
+per_mod_snr_ge_12,4-FSK,1,0,0.0,0,0.0,0.0,0.0,0.0,0,0,,,,,,
+per_mod_snr_ge_12,MSK,1,0,0.0,1,100.0,100.0,0.0,100.0,0,0,,,,,,
+per_mod_snr_ge_12,16QAM,1,0,0.0,0,0.0,0.0,0.0,0.0,0,0,,,,,,
+per_mod_snr_ge_12,OOK,1,0,0.0,0,0.0,0.0,0.0,0.0,0,0,,,,,,
+per_mod_snr_ge_12,4-ASK,1,0,0.0,1,100.0,100.0,0.0,100.0,0,0,,,,,,
+snr_ge_12,,9,1,11.11,4,44.44,,11.11,44.44,0,0,1,4,33.33,300.0,1,4
+overall_all_snr,,27,3,11.11,8,29.63,,11.11,29.63,0,0,3,8,18.52,166.7,3,8

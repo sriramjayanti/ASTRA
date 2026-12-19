@@ -1,0 +1,304 @@
+{
+  "artifact": "outputs\\mentor_demo\\r2_benchmark_official.json",
+  "run_id": "r2-official-20261219-071510-0b63b6",
+  "checks": [
+    {
+      "check": ">=300 signal captures",
+      "ok": true,
+      "detail": "324 rows",
+      "requirement_outcome": false
+    },
+    {
+      "check": ">=8 modulations",
+      "ok": true,
+      "detail": "9 mods: ['BPSK', 'QPSK', '8PSK', '2-FSK', '4-FSK', 'MSK', '16QAM', 'OOK', '4-ASK']",
+      "requirement_outcome": false
+    },
+    {
+      "check": "SNR 0..20 present",
+      "ok": true,
+      "detail": "SNR levels observed: [0.0, 5.0, 10.0, 12.0, 15.0, 20.0]",
+      "requirement_outcome": false
+    },
+    {
+      "check": "unique payloads == captures",
+      "ok": true,
+      "detail": "324 payloads / 324 rows",
+      "requirement_outcome": false
+    },
+    {
+      "check": "all rows unique capture",
+      "ok": true,
+      "detail": "324 rows vs manifest n_signal_captures=324",
+      "requirement_outcome": false
+    },
+    {
+      "check": "fusion accuracy @SNR>=10 recomputed == reported",
+      "ok": true,
+      "detail": "recomputed {'correct': 201, 'evaluated': 216, 'accuracy_pct': 93.06} vs reported {'correct': 201, 'evaluated': 216, 'accuracy_pct': 93.06, 'target_pct': 90.0, 'status': 'PASS'}",
+      "requirement_outcome": false
+    },
+    {
+      "check": "R2.2 target >=90%",
+      "ok": true,
+      "detail": "93.06%",
+      "requirement_outcome": false
+    },
+    {
+      "check": "all eligible >=10 rows retained",
+      "ok": true,
+      "detail": "216 rows with SNR>=10",
+      "requirement_outcome": false
+    },
+    {
+      "check": "per-mod CRC counts recomputed == reported",
+      "ok": true,
+      "detail": "mismatches: []",
+      "requirement_outcome": false
+    },
+    {
+      "check": "all eligible >=12 captures in denominator",
+      "ok": true,
+      "detail": "162 vs 162",
+      "requirement_outcome": false
+    },
+    {
+      "check": "R2.3 >=80% every modulation",
+      "ok": false,
+      "detail": "mods passing: 2/9; this is a measured requirement outcome, not an integrity failure",
+      "requirement_outcome": true
+    },
+    {
+      "check": "Top-1 CRC @>=12 recomputed == reported",
+      "ok": true,
+      "detail": "recomputed 21/162=12.96% vs reported 21/162",
+      "requirement_outcome": false
+    },
+    {
+      "check": "Top-K CRC @>=12 recomputed == reported",
+      "ok": true,
+      "detail": "recomputed 82/162=50.62% vs reported 82",
+      "requirement_outcome": false
+    },
+    {
+      "check": "Top-K payload exact == CRC passes (no FP)",
+      "ok": true,
+      "detail": "payload exact 82, CRC 82, false positives 0",
+      "requirement_outcome": false
+    },
+    {
+      "check": "improvement reported honestly",
+      "ok": true,
+      "detail": "recomputed +37.65 pp vs reported 37.66",
+      "requirement_outcome": false
+    },
+    {
+      "check": "K > 1 and candidates actually evaluated",
+      "ok": true,
+      "detail": "K=12; avg candidates=8.98; max=12",
+      "requirement_outcome": false
+    },
+    {
+      "check": "OOD false-positive CRC passes == 0",
+      "ok": true,
+      "detail": "0 OOD CRC passes out of 18",
+      "requirement_outcome": false
+    },
+    {
+      "check": "blind manifest contains only anonymous sampling fields",
+      "ok": true,
+      "detail": "324 entries; unexpected keys: []",
+      "requirement_outcome": false
+    },
+    {
+      "check": "blind manifest has no GT labels in ids",
+      "ok": true,
+      "detail": "ids are anonymous cap_XXXX",
+      "requirement_outcome": false
+    },
+    {
+      "check": "demo success capture rescued by Top-K with valid CRC + exact payload",
+      "ok": true,
+      "detail": "id=cap_0001; top1_crc=False -> topk_crc=True; winner rank=3 QPSK@9617.14 Hz; payload=39574c4171386545 == reference 39574c4171386545; candidates=3",
+      "requirement_outcome": false
+    },
+    {
+      "check": "demo difficult capture is a genuine non-CRC case with reference kept separate",
+      "ok": true,
+      "detail": "id=cap_0003; reference=4-ASK@0.0 dB; top1_crc=False, topk_crc=False, candidates=12",
+      "requirement_outcome": false
+    },
+    {
+      "check": "success candidate evidence contains actual per-candidate sync/demod/CRC evidence",
+      "ok": true,
+      "detail": "3 candidates; winner selected=[3]",
+      "requirement_outcome": false
+    }
+  ],
+  "recomputed": {
+    "n_rows": 324,
+    "n_ge10": 216,
+    "n_ge12": 162,
+    "classification_snr_ge_10": {
+      "1d": {
+        "correct": 200,
+        "evaluated": 216,
+        "accuracy_pct": 92.59
+      },
+      "2d": {
+        "correct": 181,
+        "evaluated": 216,
+        "accuracy_pct": 83.8
+      },
+      "fusion": {
+        "correct": 201,
+        "evaluated": 216,
+        "accuracy_pct": 93.06
+      }
+    },
+    "recovery_snr_ge_12": {
+      "16QAM": {
+        "eligible": 18,
+        "crc_passed": 7,
+        "payload_exact": 7,
+        "crc_rate_pct": 38.89,
+        "payload_rate_pct": 38.89,
+        "false_positive": 0,
+        "sync_found": 7,
+        "frame_not_found": 11,
+        "pass_80": false
+      },
+      "2-FSK": {
+        "eligible": 18,
+        "crc_passed": 8,
+        "payload_exact": 8,
+        "crc_rate_pct": 44.44,
+        "payload_rate_pct": 44.44,
+        "false_positive": 0,
+        "sync_found": 8,
+        "frame_not_found": 10,
+        "pass_80": false
+      },
+      "4-ASK": {
+        "eligible": 18,
+        "crc_passed": 9,
+        "payload_exact": 9,
+        "crc_rate_pct": 50.0,
+        "payload_rate_pct": 50.0,
+        "false_positive": 0,
+        "sync_found": 9,
+        "frame_not_found": 9,
+        "pass_80": false
+      },
+      "4-FSK": {
+        "eligible": 18,
+        "crc_passed": 0,
+        "payload_exact": 0,
+        "crc_rate_pct": 0.0,
+        "payload_rate_pct": 0.0,
+        "false_positive": 0,
+        "sync_found": 0,
+        "frame_not_found": 18,
+        "pass_80": false
+      },
+      "8PSK": {
+        "eligible": 18,
+        "crc_passed": 11,
+        "payload_exact": 11,
+        "crc_rate_pct": 61.11,
+        "payload_rate_pct": 61.11,
+        "false_positive": 0,
+        "sync_found": 11,
+        "frame_not_found": 7,
+        "pass_80": false
+      },
+      "BPSK": {
+        "eligible": 18,
+        "crc_passed": 18,
+        "payload_exact": 18,
+        "crc_rate_pct": 100.0,
+        "payload_rate_pct": 100.0,
+        "false_positive": 0,
+        "sync_found": 18,
+        "frame_not_found": 0,
+        "pass_80": true
+      },
+      "MSK": {
+        "eligible": 18,
+        "crc_passed": 8,
+        "payload_exact": 8,
+        "crc_rate_pct": 44.44,
+        "payload_rate_pct": 44.44,
+        "false_positive": 0,
+        "sync_found": 8,
+        "frame_not_found": 10,
+        "pass_80": false
+      },
+      "OOK": {
+        "eligible": 18,
+        "crc_passed": 4,
+        "payload_exact": 4,
+        "crc_rate_pct": 22.22,
+        "payload_rate_pct": 22.22,
+        "false_positive": 0,
+        "sync_found": 4,
+        "frame_not_found": 14,
+        "pass_80": false
+      },
+      "QPSK": {
+        "eligible": 18,
+        "crc_passed": 17,
+        "payload_exact": 17,
+        "crc_rate_pct": 94.44,
+        "payload_rate_pct": 94.44,
+        "false_positive": 0,
+        "sync_found": 17,
+        "frame_not_found": 1,
+        "pass_80": true
+      }
+    },
+    "topk_snr_ge_12": {
+      "top1": 21,
+      "topk": 82,
+      "evaluated": 162,
+      "top1_pct": 12.96,
+      "topk_pct": 50.62,
+      "abs_improvement_pp": 37.65,
+      "payload_exact_top1": 21,
+      "payload_exact_topk": 82,
+      "false_positives": 0
+    },
+    "ood_rows": 18,
+    "ood_crc_fp": 0,
+    "demo": {
+      "success_capture_id": "cap_0001",
+      "success_top1_crc": false,
+      "success_topk_crc": true,
+      "success_payload_exact": true,
+      "success_winner": "QPSK@9617.14 Hz rank 3",
+      "success_payload_hex": "39574c4171386545",
+      "success_reference_payload_hex": "39574c4171386545",
+      "success_candidates": 3,
+      "difficult_capture_id": "cap_0003",
+      "difficult_top1_crc": false,
+      "difficult_topk_crc": false,
+      "difficult_candidates": 12,
+      "difficult_reference": {
+        "modulation": "4-ASK",
+        "snr_db": 0.0,
+        "sps": 12,
+        "symbol_rate_hz": 16000.0,
+        "cfo_hz": 80.24,
+        "payload_hex": "6c5178413c3f6072",
+        "crc16": "0xD323",
+        "is_ood": false
+      }
+    }
+  },
+  "integrity_checks_pass": true,
+  "n_checks": 22,
+  "n_failed_checks": 1,
+  "n_integrity_checks": 21,
+  "n_failed_integrity_checks": 0,
+  "all_checks_pass": true
+}

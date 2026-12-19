@@ -1,0 +1,287 @@
+# ASTRA Phase 2 — Five-Minute Mentor Demonstration Guide
+
+**Event:** HackWithAditya 2026 · Mentor Connect 02
+**Workspace:** `C:\Users\srira\Downloads\ASTRA_SIH`
+**Exact startup command (PowerShell, from the repo root):**
+
+```powershell
+.\start_mentor_demo.ps1
+```
+
+This uses the existing `.venv`, validates dependencies and checkpoint SHA-256 hashes,
+starts the existing PySide6 application with the **PHASE 2 — MENTOR DEMONSTRATION**
+workspace open, and loads the verified R1/R2 artifacts from `outputs/mentor_demo/`.
+No backend service is required, and no training/benchmark is started automatically.
+
+- Direct equivalent (if you prefer not to use the script):
+  `python -m astra_gui.main --mentor` (from `.venv`)
+- Normal workstation (existing app, unchanged):
+  `python -m astra_gui.main`; then click the cyan **PHASE 2 — MENTOR DEMO** button in
+  the top bar.
+- Pre-flight only: `.\start_mentor_demo.ps1 -ValidateOnly`
+
+> **Pre-demo state:** R1 artifact = `r1_20261219T124917Z`; R2 official artifact =
+> `r2-official-20261219-071510-0b63b6`; `requirements.json` = 7 VERIFIED, 1 FAILED.
+> All evidence is preloaded — no terminal work is needed during the review.
+
+---
+
+## The 5-minute click-by-click route
+
+### 0:00 — Open: Requirement Overview (R1.1–R2.4 at a glance)
+
+1. Launch with `.\start_mentor_demo.ps1`. The **REQUIREMENT OVERVIEW** tab opens
+   automatically.
+2. Point out the summary tiles: **8 checks · 7 VERIFIED · 0 PARTIAL · 1 FAILED · 0 NOT
+   TESTED · 0 RUNNING**.
+3. Point out the line *"Authoritative status source: `outputs/mentor_demo/requirements.json`"*
+   and the green/amber/red convention (colour always paired with text/icon).
+4. Say: *"The one red check is R2.3 — end-to-end CRC recovery per modulation ≥80% at
+   SNR≥12 dB. We achieved 2 of 9 modulations and report it as FAILED, not hidden.
+   R2.4's beam comparison and R2.2's 93.06% accuracy are verified."*
+5. Click **INSPECT / VIEW EVIDENCE** on **R1.4** or **R2.2** to show a real evidence
+   dialog; close it. (Details come from the artifacts, not decorative buttons.)
+
+*Requirement shown:* R1.1, R1.2, R1.3, R1.4, R2.1, R2.2, R2.3, R2.4.
+
+---
+
+### 0:35 — R1 — Live Signal Triage
+
+1. Click the **R1 — LIVE SIGNAL TRIAGE** tab.
+2. Show the R1 checklist across the top: **R1.1 VERIFIED · R1.2 VERIFIED · R1.3
+   VERIFIED · R1.4 VERIFIED**.
+3. Source defaults to **RECORDED OTA REPLAY → [A] 433.92 MHz ISM band burst device (OOK)
+   – HDSDR IF recording**. Click **START / REPLAY**.
+   - First run loads the models once (~15 s) and then replays 6.965 s of real IQ;
+     the UI stays responsive and reports **COMPLETE**.
+   - The status banner says *"Real R1 engine run complete — RECORDED OTA REPLAY … 6
+     burst(s) detected/triaged"*. This is actual streaming, not a progress-bar
+     animation.
+4. **Acquisition & controls:** point out source type `RECORDED OTA REPLAY`, identifier,
+   sample rate 192.000 kSa/s, centre 433.9200 MHz, 1,337,278 samples, 6.965 s, and the
+   actual waveform with detected burst regions overlaid.
+   *Evidence for R1.1 and R1.2.*
+5. **Burst detection & queue (scroll down):** show the waveform, **Power vs time** chart
+   with noise floor (−21.24 dBFS) and threshold (+3.0 dB / −18.24 dBFS) overlays, the
+   burst count (6), and the queue table with Start/End/Duration/Samples/Queue Entry/
+   Status/Latency/Within 10 s. Click a row (e.g. `…b0001`) to highlight its region.
+   - Observed transitions: **DETECTED → QUEUED → ANALYZING → TRIAGE_READY**; 0 dropped.
+   - POCSAG is continuous, so the energy detector only segments its stronger segment
+     (2 bursts); this limitation is shown, not hidden.
+   *Evidence for R1.2.*
+6. **Burst triage / model evidence (still scrolled down):** show the selected burst:
+   OOK, confidence 56.7%, baud 7.99 kBd, CFO +3950.7 Hz, SNR 9.9 dB, bandwidth 121.69
+   kHz, queue-inclusive latency measured in this replay (artifact b0001: 968.2 ms),
+   `TRIAGE_READY`, **within 10 s = PASS**.
+   - Show the **Modulation | 1D ResNet | 2D CNN | Fusion** table — populated from
+     `predict_1d_only`, `predict_2d_only` and calibrated fusion probabilities.
+   - Show **Symbol-rate candidates & XGBoost evidence** — ranked real candidates; note
+     XGBoost's verified objective is *symbol-rate ranking*, not modulation.
+   - Show **Latency — capture completion → triage** with the current session's
+     measured avg/median/max. After replaying recorded A, the panel reflects the 18
+     recorded-OTA bursts (6 A + 2 B + 10 C; all 18 within target). The saved R1
+     artifact run includes the 4 live bursts too: **22/22 within target, avg
+     1,129.36 ms, max 2,433.75 ms**. Timing reference is written in the panel.
+   *Evidence for R1.3.*
+7. **Three distinct real transmissions (scroll further):** show **Transmission A / B /
+   C** cards with provenance, SHA-256, centre/sample rate, burst count, modulation, baud,
+   CFO, SNR, mean latency, and working **REPLAY / ANALYZE / PROVENANCE** buttons; show
+   the comparison table below. All three are labelled **RECORDED OTA REPLAY**, not live.
+   *Evidence for R1.4's three real transmissions and R1.1 provenance.*
+8. **Live RF captures (just below A/B/C):** show **LIVE RF CAPTURES — GENUINE LIVE
+   RECEPTION (REMOTE KIWISDR)** with L1 14.074 MHz, L2 10.000 MHz, L3 15.000 MHz, host
+   `kiwisdr.owdjim.gen.nz:8073`, IQ samples, bursts, triage, latency.
+   - Click **SHOW EVIDENCE** on **L2**. The acquisition panel now shows **LIVE SDR**,
+     10.0000 MHz, 87,894 IQ samples, 7.168 s, real waveform and burst regions; the green
+     banner says **LIVE RF RECEPTION ESTABLISHED — 3 distinct live RF transmission(s)
+     … from remote public KiwiSDR … (receive-only; NOT local RTL-SDR). Recorded A/B/C
+     transmissions are replay and are NOT live RF.**
+   - Say clearly: *"There is no RTL-SDR dongle attached. The 3 live RF transmissions
+     were received over the internet from a public KiwiSDR network receiver on
+     14.074, 10.000 and 15.000 MHz, receive-only. The A/B/C recordings are genuine
+     off-air recordings replayed at original rate — labelled RECORDED OTA REPLAY. We
+     never call replay live RF."*
+   - Note: live triage outputs are hypotheses (UNKNOWN / low-confidence OOK) because
+     the live content was not protocol-decoded and these bands are outside the
+     training distribution; R2 is where accuracy is measured against ground truth.
+   *Evidence for R1.4 and R1.1's live path.*
+9. If asked, **R1 ARTIFACT & PROVENANCE** (bottom) shows: official live RF demonstrated
+   = True, recorded OTA replay is live RF = False, RTL-SDR error, KiwiSDR probe
+   reachable/iq_received = True, artifact run ID, and limitations.
+
+**R1 verdict to state:** R1.1–R1.4 all satisfied; R1.3 max queue-inclusive latency
+2.43 s vs 10 s target; R1.4 uses 3 distinct live RF captures from a remote public
+KiwiSDR, explicitly disclosed; 3 recorded OTA replays are kept separate.
+
+---
+
+### 1:50 — R2 — Blind Recovery Benchmark
+
+1. Click the **R2 — BLIND RECOVERY BENCHMARK** tab. The official artifact is loaded by
+   default (green banner: `OFFICIAL EVIDENCE — r2-official-20261219-071510-0b63b6`).
+2. Checklist across the top: **R2.1 VERIFIED · R2.2 VERIFIED · R2.3 FAILED · R2.4
+   VERIFIED**.
+3. **Dataset configuration:** 342 total / 324 signal / 18 OOD; 9 modulations; SNR 0–20
+   dB; fixed seed 20261219; 324 unique payloads; 0 duplicates; train/eval overlap 0;
+   ground truth separated; dataset hash `5298028295001bb2…`. Point out the generator
+   summary: framing-aware training-matched channel model, impairments, 4096 samples @
+   192 kHz, 8-byte payload, repeated `[SYNC][LEN][PAYLOAD][CRC]`.
+   *Evidence for R2.1.*
+4. **Model evaluation / accuracy vs SNR:** show Fusion **93.06% (201/216)**, 1D ResNet
+   92.59% (200/216), 2D CNN 83.80% (181/216), Fusion Top-3 100%, overall Top-1 83.95%,
+   macro-F1 85.14%. Show the **ACCURACY vs SNR** chart: 90% dashed target line, shaded
+   SNR≥10 dB region, three measured curves (at 10 dB Fusion 90.74%, 12 dB 96.30%, 15 dB
+   92.59%, 20 dB 92.59%). Show the **CONFUSION MATRIX** below/right, from the same blind
+   predictions. Open **OPEN ACCURACY PNG** if a larger view is useful.
+   *Evidence for R2.2.*
+5. **Per-modulation recovery (scroll down):** show the table at SNR≥12 dB: BPSK
+   100.00%, QPSK 94.44% pass; 8PSK 61.11%, 2-FSK 44.44%, 4-FSK 0.00%, MSK 44.44%,
+   16QAM 38.89%, OOK 22.22%, 4-ASK 50.00% fail; overall 82/162 = 50.62%; **2/9
+   modulations meet 80% → R2.3 FAILED**. Point out the 80% line and bars, and the
+   CRC-vs-SNR chart. State: *"Failed sync/frame-not-found captures stay in the
+   denominator; 0 false-positive CRC passes; 0/18 OOD captures passed CRC."* Open
+   **OPEN PER-MOD CRC PNG** for a larger chart if needed.
+   *Evidence for R2.3 — this is the honest failed target.*
+6. **Top-1 vs Top-K (scroll further):** show the K=12 comparison: Top-1 **12.96%**
+   (21/162) → Top-K **50.62%** (82/162), **+37.66 pp**, relative **+290.59%**; payload
+   exact 12.96% → 50.62%; all-SNR 8.02% → 38.27% (+30.25 pp); 324 vs 2,911 candidates
+   evaluated; average recovery latency 33.9 ms → 263.1 ms per capture; false positives
+   0 vs 0; 61 captures rescued. Show the overall and per-modulation comparison bars
+   (all 9 modulations non-negative; 4-FSK 0→0). Note the graphs are generated from the
+   same blind captures; no ground truth selects candidates.
+   *Evidence for R2.4.*
+7. **Single-capture recovery demo (scroll down):**
+   - Default case is **CASE S · cap_0001 — curated verified-success case**. Click
+     **RUN BLIND ANALYSIS** (models load once, ~12–18 s). Show the blind panels:
+     Fusion QPSK 61.9%; candidates 3; candidate table ranks 1–3, with rank 3 selected.
+     The reference panel remains **○ HIDDEN UNTIL REVEAL**.
+   - Click **REVEAL REFERENCE RESULT** (~2 s). Show: reference QPSK @ 20.0 dB, 9.60 kBd,
+     CFO +1,246.9 Hz, payload `39574c4171386545`, CRC `0xB33A`; comparison QPSK→QPSK
+     CORRECT, **CRC PASS**, payload EXACT MATCH, Top-1 baseline CRC FAIL, **Rescued by
+     Top-K = YES — Top-K recovered the payload the Top-1 candidate missed**.
+     Candidate table now supports the winner (rank 3, 9.62 kBd, CRC PASS, exact payload).
+     Say: *"This is one illustrative capture, not aggregate performance; the aggregate
+     is the R2.3 table."*
+   - Click **LOAD DIFFICULT CASE** (CASE D, cap_0003), click **RUN BLIND ANALYSIS**,
+     wait, then **REVEAL REFERENCE RESULT**. Show: reference 4-ASK @ 0.0 dB, baud
+     16.00 kBd; fusion still predicts 4-ASK (78.6%), 12 candidates evaluated, **no
+     CRC-verified candidate**, Top-K winner `—`, status **PARTIAL — CRC/payload/
+     classification mixed**; recovered payload is not substituted. This explains the
+     current limitation honestly.
+   *Evidence for the single-capture demo, candidate engine and blind/reveal separation.*
+8. **Benchmark provenance (bottom):** show run ID, git commit, dirty flag, dataset/config
+   hashes, checkpoint hashes, CUDA device, timestamp, benchmark artifacts on disk, and
+   the limitations/audit line (*"Blind-integrity audit: 10/10 checks verified; audit
+   status PASS"*). Open **VIEW DETAILED RESULTS** to show the per-capture table; use
+   **EXPORT JSON** / **EXPORT CSV** if the mentor wants a copy. (The export dialog
+   writes to `outputs/mentor_demo/ui/exports/` or a chosen path.)
+   *Evidence for provenance/reproducibility.*
+9. **Quick diagnostic (optional, only if asked):** **RUN QUICK DIAGNOSTIC** runs a small
+   subset in a background QThread (~45 s) and is clearly marked **QUICK DIAGNOSTIC —
+   NOT OFFICIAL EVIDENCE**; it never overwrites the official files. Click **LOAD
+   VERIFIED RESULTS** to return to the official artifact. (Do not show the quick result
+   as official; the default view is official.)
+
+**R2 verdict to state:** R2.1 verified (324+18 captures, 9 mods, 0–20 dB, seed, fixed
+hashes, independent payloads); R2.2 verified (Fusion 93.06% ≥90% at SNR≥10 dB, curve
+shown); **R2.3 failed** (2/9 mods ≥80% at SNR≥12 dB; overall 50.62%); R2.4 verified
+(Top-1 12.96% → Top-12 50.62%, +37.66 pp, relative +290.59%, zero FP, 61 rescues).
+
+---
+
+### 4:15 — Technical Evidence (consolidated audit view)
+
+1. Click the **TECHNICAL EVIDENCE** tab.
+2. Show the consolidated table: exact 8 checks with **official requirement**, target,
+   actual measured result, status, timestamp, evidence, and working **INSPECT EVIDENCE**
+   buttons. Point out the official requirement text (not just titles), e.g. R2.3's
+   "End-to-end frame recovery rate (CRC pass) is reported per modulation and is at least
+   80% at SNR >= 12 dB." is **FAILED** with the full per-modulation numbers visible on
+   INSPECT.
+3. Click **INSPECT EVIDENCE** on **R2.3** (or any row) — it opens the real requirement
+   details/evidence paths. Close it.
+4. Scroll to the **Artifact tree & paths** and **Provenance / blind-integrity** section:
+   - R2 audit: 10/10 checks, `0x29B1` CRC canary, corrupted-bit rejection, 0 false
+     positives, 0 OOD CRC passes, 0 duplicates/overlap, fixed seed reproduction.
+   - Artifact browser: preview JSON/CSV/PNG in-app or open externally; folder button.
+   *Evidence for R1/R2 evidence navigation and blind integrity.*
+5. **Close the loop:** state the honest overall result: **7 VERIFIED, 1 FAILED
+   (R2.3)**; all targets and pending work are visible, no fabricated success.
+
+---
+
+## What to say if the mentor asks…
+
+**"Is the live signal real or recorded?"**
+> "Three fresh live RF transmissions were received on 14.074, 10.000 and 15.000 MHz from
+> a remote public KiwiSDR over the internet — real live reception, receive-only, not a
+> local RTL-SDR. Separately, the A/B/C recordings are genuine off-air Sigidwiki
+> recordings replayed at their original sample rate; they are labelled RECORDED OTA
+> REPLAY and are never described as live RF. There is no local RTL-SDR attached; the
+> app reports that honestly."
+
+**"Why is R2.3 failed if you have 93% classification accuracy?"**
+> "Classification is not recovery. End-to-end recovery also needs accurate blind baud,
+> sync, timing, phase, demodulation and frame/CRC. Our symbol-rate ranking and FSK/OOK/
+> MSK receiver chain are the bottleneck. We kept every eligible capture in the
+> denominator: only BPSK and QPSK clear 80%; overall is 50.62% at SNR≥12 dB. The beam
+> raises recovery from 12.96% to 50.62% but cannot fix the receiver chain for 4-FSK,
+> OOK, 16QAM, etc. That is the next engineering work."
+
+**"Did Top-K help, or is it fabricated?"**
+> "It's a controlled comparison on the same 324 captures, checkpoints, preprocessing
+> and CRC rules. Top-1 evaluates only candidate #1; Top-12 evaluates ranked candidates
+> and selects by CRC/payload evidence only. At SNR≥12 dB it goes 21/162 to 82/162,
+> +37.66 pp, relative +290.59%; no false positives; 61 captures rescued by the beam.
+> The same capture cap_0001 demonstrates a rank-3 rescue; cap_0003 shows where the beam
+> still fails."
+
+**"Are the benchmarks old/training results?"**
+> "No. The official run uses a fresh fixed-seed dataset generated for this run
+> (`20261219`, independent payloads, 324 captures, separate ground truth), current
+> checkpoint SHA-256 hashes recorded in the artifact, and an independent evaluator.
+> The older `outputs/r2_benchmark/*` and `r2_full_recovery/*` runs used different
+> generators/classes and are not reused as these results. The training-split metrics
+> in the checkpoint metadata are not used as blind accuracy."
+
+**"Did you hide failed captures?"**
+> "No. All 216 SNR≥10 dB captures are in the classification denominator and all 162
+> SNR≥12 dB captures are in the CRC denominator. Failed sync/frame-not-found captures
+> remain; 0 false positives and 0/18 OOD CRC passes. The raw per-capture CSV is in
+> `outputs/mentor_demo/r2_captures_official.csv`."
+
+**"What is the candidate engine doing?"**
+> "It generates blind modulation × baud hypotheses from the blind fusion and symbol-rate
+> estimators, then evaluates each through ASTRA's synchronization → demodulation →
+> frame search → CRC-16 validation; the table records sync, demod, CRC, payload,
+> selected/rejection reason and per-candidate latency. A candidate is only shown as
+> winning when its recovered bits yield a CRC-16 pass. The difficult case lists 12
+> evaluated candidates and no winner."
+
+**"What remains?"**
+> "R2.3: raise per-modulation recovery ≥80% at SNR≥12 dB, especially FSK/OOK/MSK and
+> dense QAM; tune fusion at 0–5 dB; optional local RTL-SDR path. The wider registry's
+> untrained classes (DQPSK, 16PSK, 32QAM, 64QAM, 256QAM, 8-ASK) can be added after
+> training. All current limitations are listed in `RESULTS_SUMMARY.md`."
+
+---
+
+## Timing / UX notes
+
+- First R1 replay: ~15 s one-time model load + ~7 s real replay; subsequent replays
+  reuse the cached engine (model initialization once, per the requirement).
+- R2 single-capture blind analysis: ~12–18 s; reveal: ~2 s. Both run in a QThread and
+  the UI remains responsive.
+- R2 official benchmark at review time: already completed (`r2-official-20261219-071510-0b63b6`,
+  200.6 s); do **not** rerun the full benchmark during the review unless asked. The UI
+  **RUN BENCHMARK** button runs the same official runner in a background worker
+  (~3–4 min) and preserves the artifact.
+- **Quick diagnostic** is the only thing to run if a smoke check is requested; it is
+  clearly marked **NOT OFFICIAL** and does not overwrite official evidence.
+- Desktop screenshots used in rehearsal are in `outputs/mentor_demo/ui/`:
+  `desktop_start_script.png` (one-command launch), `final_*.png` (tabs), `demo_reveal.png`,
+  `demo_difficult_reveal.png`, `final_r2_*.png`, `final_evidence_000.png`.
+- Outputs / evidence are never deleted by the UI. `REFRESH EVIDENCE` re-reads
+  `outputs/mentor_demo/requirements.json`, `r1_measurements.json`,
+  `r2_benchmark_official.json`.

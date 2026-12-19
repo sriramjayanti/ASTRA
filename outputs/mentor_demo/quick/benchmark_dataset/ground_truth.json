@@ -1,0 +1,1177 @@
+{
+  "schema": "astra.r2.ground_truth.v1",
+  "note": "SEPARATED ground truth for post-inference scoring only. Never pass to inference.",
+  "signal_captures": [
+    {
+      "capture_id": "cap_0001",
+      "is_ood": false,
+      "modulation": "8PSK",
+      "family": "PSK",
+      "snr_db": 0.0,
+      "sps": 8,
+      "symbol_rate_hz": 24000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "794d5967613f413a",
+      "crc16": "0xC606",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        2,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        2,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": -2242.07,
+        "multipath": false,
+        "iq_gain_imb": 0.0096,
+        "iq_phase_imb_rad": -0.0149
+      },
+      "sha256": "b6160503deddc67c4e1e4a480bb49b570c1a176e0737602103c53fcea4c1c9e5"
+    },
+    {
+      "capture_id": "cap_0002",
+      "is_ood": false,
+      "modulation": "BPSK",
+      "family": "PSK",
+      "snr_db": 0.0,
+      "sps": 4,
+      "symbol_rate_hz": 48000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "473c323d4b59413c",
+      "crc16": "0xFB05",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        0,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        0,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 3,
+        "cfo_hz": 2419.29,
+        "multipath": false,
+        "iq_gain_imb": 0.0123,
+        "iq_phase_imb_rad": -0.0045
+      },
+      "sha256": "27e0a9dad2f3bb58a7a742c1dc5223ed59c71ca9ca1e94c024b67275be19d08c"
+    },
+    {
+      "capture_id": "cap_0003",
+      "is_ood": false,
+      "modulation": "2-FSK",
+      "family": "FSK",
+      "snr_db": 0.0,
+      "sps": 10,
+      "symbol_rate_hz": 19200.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "676b55573d5e7550",
+      "crc16": "0x3F92",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        3,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        3,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": -2678.45,
+        "multipath": false,
+        "iq_gain_imb": -0.0326,
+        "iq_phase_imb_rad": 0.0023
+      },
+      "sha256": "7a38fda2726e5f6a214225843d2c5c66d50d02c898ad3fc59ade094fb125e893"
+    },
+    {
+      "capture_id": "cap_0004",
+      "is_ood": false,
+      "modulation": "8PSK",
+      "family": "PSK",
+      "snr_db": 20.0,
+      "sps": 12,
+      "symbol_rate_hz": 16000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "5a466d7149445f76",
+      "crc16": "0xED86",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        2,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        2,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 5,
+        "cfo_hz": 1922.11,
+        "multipath": false,
+        "iq_gain_imb": -0.0057,
+        "iq_phase_imb_rad": 0.0192
+      },
+      "sha256": "73f2ffdf68cb163caa499c2ee369c7f7d7cc2a08e33c6df2515c5edcee71a47e"
+    },
+    {
+      "capture_id": "cap_0005",
+      "is_ood": false,
+      "modulation": "OOK",
+      "family": "ASK",
+      "snr_db": 20.0,
+      "sps": 12,
+      "symbol_rate_hz": 16000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "5a374d613a6f3b5d",
+      "crc16": "0x1DAD",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        7,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        7,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 0,
+        "cfo_hz": 571.23,
+        "multipath": true,
+        "multipath_tau": 2,
+        "multipath_gain_abs": 0.2289,
+        "iq_gain_imb": 0.0046,
+        "iq_phase_imb_rad": 0.0317
+      },
+      "sha256": "856d39f0196a563c5fb78d443f838221866179c27eed5e0de40500fe321be2b5"
+    },
+    {
+      "capture_id": "cap_0006",
+      "is_ood": false,
+      "modulation": "MSK",
+      "family": "CPM",
+      "snr_db": 10.0,
+      "sps": 6,
+      "symbol_rate_hz": 32000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "3467714e50565c3c",
+      "crc16": "0x29C6",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        5,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        5,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 3,
+        "cfo_hz": -1628.71,
+        "multipath": true,
+        "multipath_tau": 3,
+        "multipath_gain_abs": 0.2066,
+        "iq_gain_imb": 0.0213,
+        "iq_phase_imb_rad": -0.0019
+      },
+      "sha256": "51aec9b1ba7caf389b8366030db5f0b8dba83377ee7a97bcf7fde574be729208"
+    },
+    {
+      "capture_id": "cap_0007",
+      "is_ood": false,
+      "modulation": "QPSK",
+      "family": "PSK",
+      "snr_db": 0.0,
+      "sps": 6,
+      "symbol_rate_hz": 32000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "413a60724831636f",
+      "crc16": "0xF6AA",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        1,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        1,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 3,
+        "cfo_hz": 1181.94,
+        "multipath": true,
+        "multipath_tau": 2,
+        "multipath_gain_abs": 0.2279,
+        "iq_gain_imb": -0.0283,
+        "iq_phase_imb_rad": -0.014
+      },
+      "sha256": "f724a1a0340d13131e9c63b5cf4771cfb7b9168e5b56b9f0de8ce858d99b786c"
+    },
+    {
+      "capture_id": "cap_0008",
+      "is_ood": false,
+      "modulation": "4-FSK",
+      "family": "FSK",
+      "snr_db": 20.0,
+      "sps": 20,
+      "symbol_rate_hz": 9600.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "733f4553796c4462",
+      "crc16": "0x9A85",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        4,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        4,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 13,
+        "cfo_hz": 1062.77,
+        "multipath": true,
+        "multipath_tau": 3,
+        "multipath_gain_abs": 0.2557,
+        "iq_gain_imb": 0.0294,
+        "iq_phase_imb_rad": 0.0324
+      },
+      "sha256": "8ba8f150d7b8fd274f7ec274fcab648749cbaa2215a22b339428b273ed283231"
+    },
+    {
+      "capture_id": "cap_0009",
+      "is_ood": false,
+      "modulation": "16QAM",
+      "family": "QAM",
+      "snr_db": 20.0,
+      "sps": 4,
+      "symbol_rate_hz": 48000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "415c706f486e4c3c",
+      "crc16": "0xD580",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        6,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        6,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": -1569.39,
+        "multipath": true,
+        "multipath_tau": 2,
+        "multipath_gain_abs": 0.1273,
+        "iq_gain_imb": 0.0356,
+        "iq_phase_imb_rad": -0.033
+      },
+      "sha256": "099d2785a1f122df78abbc231b7b6f30ee0eeefd7e2937fb2dfabab118f592aa"
+    },
+    {
+      "capture_id": "cap_0010",
+      "is_ood": false,
+      "modulation": "BPSK",
+      "family": "PSK",
+      "snr_db": 20.0,
+      "sps": 8,
+      "symbol_rate_hz": 24000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "77363a74756e3076",
+      "crc16": "0xE6A1",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        0,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        0,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": -2412.69,
+        "multipath": false,
+        "iq_gain_imb": -0.0342,
+        "iq_phase_imb_rad": -0.0042
+      },
+      "sha256": "b4cf7319268374a7a66a8878652c28f8f8784150fcb30d137aa1f0f9e190dd4b"
+    },
+    {
+      "capture_id": "cap_0011",
+      "is_ood": false,
+      "modulation": "MSK",
+      "family": "CPM",
+      "snr_db": 0.0,
+      "sps": 4,
+      "symbol_rate_hz": 48000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "5d5143573d4d3056",
+      "crc16": "0x5D58",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        5,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        5,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 1,
+        "cfo_hz": -1653.95,
+        "multipath": true,
+        "multipath_tau": 1,
+        "multipath_gain_abs": 0.2119,
+        "iq_gain_imb": 0.0077,
+        "iq_phase_imb_rad": 0.0165
+      },
+      "sha256": "0fdade15f40db20814f0fa5118bc0b4088ff2802e5b2d999c37ecfd7185c312e"
+    },
+    {
+      "capture_id": "cap_0012",
+      "is_ood": false,
+      "modulation": "MSK",
+      "family": "CPM",
+      "snr_db": 20.0,
+      "sps": 8,
+      "symbol_rate_hz": 24000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "445e3e786d5b324d",
+      "crc16": "0x945E",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        5,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        5,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 5,
+        "cfo_hz": 805.35,
+        "multipath": true,
+        "multipath_tau": 4,
+        "multipath_gain_abs": 0.0978,
+        "iq_gain_imb": -0.026,
+        "iq_phase_imb_rad": -0.0165
+      },
+      "sha256": "0a8d226071661904beccc590d0378cbb99dd11b0cb899dc5aa13a7c8eed68f5f"
+    },
+    {
+      "capture_id": "cap_0013",
+      "is_ood": false,
+      "modulation": "16QAM",
+      "family": "QAM",
+      "snr_db": 0.0,
+      "sps": 20,
+      "symbol_rate_hz": 9600.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "674268536d656835",
+      "crc16": "0x9B22",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        6,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        6,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 7,
+        "cfo_hz": -895.77,
+        "multipath": true,
+        "multipath_tau": 3,
+        "multipath_gain_abs": 0.155,
+        "iq_gain_imb": 0.0041,
+        "iq_phase_imb_rad": -0.0383
+      },
+      "sha256": "97dfe46948bf2490c216df99885fdcc11b80c2a366852fdfc56f27be28e44f93"
+    },
+    {
+      "capture_id": "cap_0014",
+      "is_ood": false,
+      "modulation": "BPSK",
+      "family": "PSK",
+      "snr_db": 10.0,
+      "sps": 6,
+      "symbol_rate_hz": 32000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "69523b4761564242",
+      "crc16": "0x35FA",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        0,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        0,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 1,
+        "cfo_hz": 939.52,
+        "multipath": true,
+        "multipath_tau": 1,
+        "multipath_gain_abs": 0.059,
+        "iq_gain_imb": 0.018,
+        "iq_phase_imb_rad": -0.0105
+      },
+      "sha256": "1f4391106252ae5691ec764ecc30c3c14d1f1f77cee1c3b460fc725cd768b5d0"
+    },
+    {
+      "capture_id": "cap_0015",
+      "is_ood": false,
+      "modulation": "QPSK",
+      "family": "PSK",
+      "snr_db": 10.0,
+      "sps": 8,
+      "symbol_rate_hz": 24000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "4a39785c593a4e63",
+      "crc16": "0x0489",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        1,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        1,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 7,
+        "cfo_hz": -976.34,
+        "multipath": false,
+        "iq_gain_imb": -0.0332,
+        "iq_phase_imb_rad": -0.0032
+      },
+      "sha256": "c074841d582f9939fd2104126b7a39045ee562dac8e6fb44c14c94382dfce4f4"
+    },
+    {
+      "capture_id": "cap_0016",
+      "is_ood": false,
+      "modulation": "QPSK",
+      "family": "PSK",
+      "snr_db": 20.0,
+      "sps": 10,
+      "symbol_rate_hz": 19200.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "5561695871646165",
+      "crc16": "0xCEBB",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        1,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        1,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 0,
+        "cfo_hz": 1493.49,
+        "multipath": true,
+        "multipath_tau": 2,
+        "multipath_gain_abs": 0.0587,
+        "iq_gain_imb": -0.0241,
+        "iq_phase_imb_rad": -0.0311
+      },
+      "sha256": "9eadbddbc6114414bd6f842f8062afc4d7800591c722c4206d19df88432437ed"
+    },
+    {
+      "capture_id": "cap_0017",
+      "is_ood": false,
+      "modulation": "2-FSK",
+      "family": "FSK",
+      "snr_db": 20.0,
+      "sps": 4,
+      "symbol_rate_hz": 48000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "496e70684c5b616e",
+      "crc16": "0x7B49",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        3,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        3,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": 1795.66,
+        "multipath": false,
+        "iq_gain_imb": 0.0157,
+        "iq_phase_imb_rad": 0.0353
+      },
+      "sha256": "1a0a4f6fe3ef58b16a1497e6c950e32970c0eddd4f90307ebde216d01bce0bbf"
+    },
+    {
+      "capture_id": "cap_0018",
+      "is_ood": false,
+      "modulation": "4-FSK",
+      "family": "FSK",
+      "snr_db": 10.0,
+      "sps": 16,
+      "symbol_rate_hz": 12000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "6958447434765862",
+      "crc16": "0x2375",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        4,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        4,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 7,
+        "cfo_hz": 517.29,
+        "multipath": true,
+        "multipath_tau": 1,
+        "multipath_gain_abs": 0.1246,
+        "iq_gain_imb": -0.0305,
+        "iq_phase_imb_rad": 0.0035
+      },
+      "sha256": "61eb73a4b6804561feeb34b32de96069cd45efc6015bcc4b7bfe54f16ce2b8f5"
+    },
+    {
+      "capture_id": "cap_0019",
+      "is_ood": false,
+      "modulation": "OOK",
+      "family": "ASK",
+      "snr_db": 10.0,
+      "sps": 10,
+      "symbol_rate_hz": 19200.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "35456c4a3373795c",
+      "crc16": "0x874C",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        7,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        7,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 7,
+        "cfo_hz": 2081.39,
+        "multipath": false,
+        "iq_gain_imb": -0.027,
+        "iq_phase_imb_rad": 0.0325
+      },
+      "sha256": "c577d7191655495b98675e3a6d635f0932fb7ccc84a5a5b02cf7521f0d76e388"
+    },
+    {
+      "capture_id": "cap_0020",
+      "is_ood": false,
+      "modulation": "4-ASK",
+      "family": "ASK",
+      "snr_db": 0.0,
+      "sps": 4,
+      "symbol_rate_hz": 48000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "59616a6833777874",
+      "crc16": "0x3F3E",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        8,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        8,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": 1243.62,
+        "multipath": true,
+        "multipath_tau": 3,
+        "multipath_gain_abs": 0.2593,
+        "iq_gain_imb": -0.0235,
+        "iq_phase_imb_rad": -0.0177
+      },
+      "sha256": "8825f6ace211fab28812e965b269b2a4aa25ab96a4b4b13170f93385b0a708b7"
+    },
+    {
+      "capture_id": "cap_0021",
+      "is_ood": false,
+      "modulation": "OOK",
+      "family": "ASK",
+      "snr_db": 0.0,
+      "sps": 8,
+      "symbol_rate_hz": 24000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "404e6f484a4e595d",
+      "crc16": "0x9E83",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        7,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        7,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 0,
+        "cfo_hz": 672.34,
+        "multipath": true,
+        "multipath_tau": 3,
+        "multipath_gain_abs": 0.0572,
+        "iq_gain_imb": -0.0005,
+        "iq_phase_imb_rad": -0.0391
+      },
+      "sha256": "59bab5de0c678e90847d9d508acec4033f1e19ff6b1f064355b0995ade321820"
+    },
+    {
+      "capture_id": "cap_0022",
+      "is_ood": false,
+      "modulation": "2-FSK",
+      "family": "FSK",
+      "snr_db": 10.0,
+      "sps": 12,
+      "symbol_rate_hz": 16000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "4956623133465657",
+      "crc16": "0x3132",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        3,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        3,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 8,
+        "cfo_hz": -2044.72,
+        "multipath": false,
+        "iq_gain_imb": 0.0342,
+        "iq_phase_imb_rad": -0.0159
+      },
+      "sha256": "d303ad025391b3724ea1aada501a15cf95c3b66db0ff7962e416e6e0e31c69c2"
+    },
+    {
+      "capture_id": "cap_0023",
+      "is_ood": false,
+      "modulation": "4-FSK",
+      "family": "FSK",
+      "snr_db": 0.0,
+      "sps": 12,
+      "symbol_rate_hz": 16000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "55467845755b4945",
+      "crc16": "0x4B45",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        4,
+        0,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        4,
+        0,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 0,
+        "cfo_hz": 2835.55,
+        "multipath": false,
+        "iq_gain_imb": -0.0211,
+        "iq_phase_imb_rad": -0.0245
+      },
+      "sha256": "4c0feb55fcea178ef6016a77c1ac08d3871679f6c165edc58f9db64907f5c8c7"
+    },
+    {
+      "capture_id": "cap_0024",
+      "is_ood": false,
+      "modulation": "8PSK",
+      "family": "PSK",
+      "snr_db": 10.0,
+      "sps": 10,
+      "symbol_rate_hz": 19200.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "38603e5d6041684a",
+      "crc16": "0x59B4",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        2,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        2,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": 2843.5,
+        "multipath": true,
+        "multipath_tau": 3,
+        "multipath_gain_abs": 0.0555,
+        "iq_gain_imb": -0.0188,
+        "iq_phase_imb_rad": -0.0144
+      },
+      "sha256": "6a5ee5c8b171d87032d80bf5f4cd964df81653a478ed9c98d44192aa90d6af44"
+    },
+    {
+      "capture_id": "cap_0025",
+      "is_ood": false,
+      "modulation": "16QAM",
+      "family": "QAM",
+      "snr_db": 10.0,
+      "sps": 24,
+      "symbol_rate_hz": 8000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "3b53394663453a35",
+      "crc16": "0x9093",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        6,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        6,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 19,
+        "cfo_hz": -739.31,
+        "multipath": true,
+        "multipath_tau": 1,
+        "multipath_gain_abs": 0.065,
+        "iq_gain_imb": 0.0059,
+        "iq_phase_imb_rad": 0.027
+      },
+      "sha256": "22f0c006114adf6799a3d1090e2c10559751ee07424d19c6cbeb3632a530d4e6"
+    },
+    {
+      "capture_id": "cap_0026",
+      "is_ood": false,
+      "modulation": "4-ASK",
+      "family": "ASK",
+      "snr_db": 20.0,
+      "sps": 8,
+      "symbol_rate_hz": 24000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "5b765f3e77535858",
+      "crc16": "0x37FE",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        8,
+        2,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        8,
+        2,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 2,
+        "cfo_hz": 394.38,
+        "multipath": false,
+        "iq_gain_imb": 0.0366,
+        "iq_phase_imb_rad": 0.0083
+      },
+      "sha256": "700f30156578a4866bf5c1392dfab507f713bc2a89851f1121bc557343d66899"
+    },
+    {
+      "capture_id": "cap_0027",
+      "is_ood": false,
+      "modulation": "4-ASK",
+      "family": "ASK",
+      "snr_db": 10.0,
+      "sps": 6,
+      "symbol_rate_hz": 32000.0,
+      "sample_rate_hz": 192000.0,
+      "n_samples": 4096,
+      "payload_len": 8,
+      "payload_hex": "30655335794b3443",
+      "crc16": "0xC189",
+      "frame_bits": 120,
+      "capture_seed_parts": [
+        20261219,
+        3000,
+        8,
+        1,
+        0
+      ],
+      "payload_seed_parts": [
+        20261219,
+        7000,
+        8,
+        1,
+        0,
+        0
+      ],
+      "payload_retry": 0,
+      "generation": {
+        "timing_offset_samples": 0,
+        "cfo_hz": -2493.55,
+        "multipath": true,
+        "multipath_tau": 3,
+        "multipath_gain_abs": 0.1854,
+        "iq_gain_imb": -0.037,
+        "iq_phase_imb_rad": -0.0068
+      },
+      "sha256": "a25448002b7f2c14fb2d00e2a617a7836a53e2b1bac53dc6f5db9c1e317f8c74"
+    }
+  ],
+  "ood_captures": [
+    {
+      "capture_id": "ood_0001",
+      "is_ood": true,
+      "ood_kind": "noise",
+      "snr_db": null,
+      "capture_seed_parts": [
+        20261219,
+        9000,
+        0,
+        0,
+        0
+      ],
+      "sha256": "91511992c1f207517b209ccc08db648e1b43bd985503be080eb98789d9425218"
+    },
+    {
+      "capture_id": "ood_0002",
+      "is_ood": true,
+      "ood_kind": "cw",
+      "snr_db": null,
+      "capture_seed_parts": [
+        20261219,
+        9000,
+        1,
+        0,
+        0
+      ],
+      "sha256": "a8cabdb799a7f0769ac7ac6fa8eee08f487f33d196187abdaaf05b30ef1bf952"
+    },
+    {
+      "capture_id": "ood_0003",
+      "is_ood": true,
+      "ood_kind": "chirp",
+      "snr_db": null,
+      "capture_seed_parts": [
+        20261219,
+        9000,
+        2,
+        0,
+        0
+      ],
+      "sha256": "cdf951bc72ae19930cada378911e951dcba82a124f9307fed02e07e7f122d6e5"
+    },
+    {
+      "capture_id": "ood_0004",
+      "is_ood": true,
+      "ood_kind": "noise",
+      "snr_db": null,
+      "capture_seed_parts": [
+        20261219,
+        9000,
+        3,
+        0,
+        0
+      ],
+      "sha256": "6694e2ee7cd7a15d475362378a88af9be2e9fa004f116b79eec3ae20dc451108"
+    },
+    {
+      "capture_id": "ood_0005",
+      "is_ood": true,
+      "ood_kind": "cw",
+      "snr_db": null,
+      "capture_seed_parts": [
+        20261219,
+        9000,
+        4,
+        0,
+        0
+      ],
+      "sha256": "3ab054087e996f88596e43eea0326190e529cc556a462f7664817ad57f4a1a83"
+    },
+    {
+      "capture_id": "ood_0006",
+      "is_ood": true,
+      "ood_kind": "chirp",
+      "snr_db": null,
+      "capture_seed_parts": [
+        20261219,
+        9000,
+        5,
+        0,
+        0
+      ],
+      "sha256": "6de8bff5cf192b3885e0372487ec9720a88f7606586d8d7245dd9024afdb94aa"
+    }
+  ]
+}

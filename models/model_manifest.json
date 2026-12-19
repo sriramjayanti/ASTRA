@@ -1,14 +1,18 @@
 {
-  "manifest_version": "3.0.0",
-  "project": "ASTRA \u2014 Automated Signal Analysis & Recovery Assistant",
-  "status": "PRODUCTION_VERIFIED",
+  "manifest_version": "3.1.0",
+  "project": "ASTRA — Automated Signal Analysis & Recovery Assistant",
+  "status": "PHASE2_CURRENT_MODELS",
+  "updated_utc": "2026-12-19T06:45:00Z",
+  "provenance_note": "SHA-256 hashes below are computed from the checkpoints currently deployed in this working tree (2026-12-19). The 1D ResNet and 2D CNN checkpoint metadata reports dataset 'CSPB.ML.2018R2 + Locked10 Synthetic'. Training-split metrics are NOT independent blind benchmark evidence; see outputs/mentor_demo/r2_benchmark_official.json for the current blind evaluation and docs/mentor_demo/.",
   "models": {
     "astra_resnet1d_v2": {
       "model_id": "astra_resnet1d_v2",
       "version": "2.1.0",
       "architecture": "ResNet1DV2",
       "checkpoint_path": "checkpoints/astra_resnet1d_v2.pt",
-      "sha256": "74201f97b86d704e92d0c266223205d223256db7b5fcc50021d2f02c67548f49",
+      "sha256": "449234156e5271f5a067c779dd376be09fb280a19ca3b0c9fabdc1f20d38bf7e",
+      "size_bytes": 4041792,
+      "checkpoint_mtime_utc": "2026-12-19T04:40:45Z",
       "input_shape": [
         2,
         2048
@@ -31,6 +35,11 @@
         "OOK",
         "UNKNOWN"
       ],
+      "training_metadata": {
+        "dataset": "CSPB.ML.2018R2 + Locked10 Synthetic",
+        "best_val_top1": 0.8519047619047619,
+        "note": "Validation metric from training run; not a blind benchmark result."
+      },
       "purpose": "1D Temporal Raw IQ Modulation Feature Extraction and Classification",
       "required": true
     },
@@ -39,7 +48,9 @@
       "version": "2.1.0",
       "architecture": "SpectrogramCNN2DV2",
       "checkpoint_path": "checkpoints/astra_spectrogram_cnn_v2.pt",
-      "sha256": "754d59b12a73f0ac8cd441cbff5a571919d5306ecde4472890b31a2a079ef9b3",
+      "sha256": "510565ba69df104e849a4bcb8726937317486da7c08970b0ab8b9809b40cc682",
+      "size_bytes": 11623780,
+      "checkpoint_mtime_utc": "2026-12-19T04:40:45Z",
       "input_shape": [
         1,
         128,
@@ -63,7 +74,30 @@
         "OOK",
         "UNKNOWN"
       ],
+      "training_metadata": {
+        "dataset": "CSPB.ML.2018R2 + Locked10 Synthetic",
+        "best_val_top1": 0.7904761904761904,
+        "note": "Validation metric from training run; not a blind benchmark result."
+      },
       "purpose": "2D Time-Frequency Spectrogram Feature Extraction and Classification",
+      "required": true
+    },
+    "fusion": {
+      "model_id": "fusion",
+      "architecture": "CalibratedWeightedProbabilityFusion",
+      "config_path": "astra_fusion/configs/fusion_config.yaml",
+      "calibration_path": "checkpoints/fusion_calibration.json",
+      "calibration_sha256": "5e01618461f6ddc1d5b458076aa2f0a8686ab98efd8e67ccdb22a6d5a3e18728",
+      "weight_1d": 0.65,
+      "weight_2d": 0.35,
+      "temperature_1d": 1.5,
+      "temperature_2d": 1.5,
+      "training_metadata": {
+        "test_top1": 86.69047619047619,
+        "test_top1_snr_ge_10db": 89.73471741637832,
+        "dataset": "CSPB.ML.2018R2 + Locked10 (training-split evaluation, not independent official benchmark)"
+      },
+      "purpose": "Late probability fusion of 1D ResNet and 2D Spectrogram CNN",
       "required": true
     },
     "symbol_rate_ranker": {
@@ -71,7 +105,11 @@
       "version": "2.0.0",
       "architecture": "XGBoostSymbolRateRanker",
       "checkpoint_path": "checkpoints/symbol_rate_ranker.joblib",
-      "sha256": "7bc5d001b76a9a53cf1e8f1a2e1af782d070dc3bc8ac07529b49f0212be51611",
+      "sha256": "d9d473a06dcfdb27e0d154a18ce472cbe2db1400428b5676d7c8e81c85adabf4",
+      "size_bytes": 1590150,
+      "checkpoint_mtime_utc": "2026-12-19T04:40:45Z",
+      "alternate_artifact_path": "checkpoints/symbol_rate_xgb.json",
+      "alternate_artifact_sha256": "12aff22bee6438f38d0f6b84d51dd72177eb35777af6c114f3dc2829ad7090ba",
       "features": 20,
       "purpose": "DSP Multi-Evidence Baud Candidate Probability Ranking",
       "required": true
@@ -81,9 +119,33 @@
       "version": "1.0.0",
       "architecture": "XGBoostPipelineScorer",
       "checkpoint_path": "checkpoints/pipeline_scorer_xgb/xgboost_model.json",
+      "sha256": "c4b8ebc27512decc020563f0132f383496b27594d4c90b58754a2ad1e1e9115c",
       "calibrator_path": "checkpoints/pipeline_scorer_xgb/calibrator.joblib",
+      "calibrator_sha256": "768a264987a9b78517b4ca7806c7e31e6f6cf901e5da3d97287ea6b93c334458",
+      "metadata_path": "checkpoints/pipeline_scorer_xgb/metadata.json",
+      "metadata_sha256": "de8d344bffc8f183b9a52521c225fccf86643803e4edc2829d1bc244f5dae431",
       "purpose": "End-to-End Cross-Stage Hypothesis Beam Scoring",
       "required": true
+    },
+    "bitstream_transformer": {
+      "model_id": "bitstream_transformer",
+      "architecture": "BitstreamStructureTransformer",
+      "checkpoint_path": "checkpoints/bitstream_transformer/best_model.pt",
+      "sha256": "e1273e21f44e5bebe3c2403f61a689b87fab0ac8aeed9a6913011f38717aa677",
+      "size_bytes": 30108074,
+      "checkpoint_mtime_utc": "2026-12-18T20:49:02Z",
+      "purpose": "Bitstream structure / framing support (existing Phase-2 component)",
+      "required": false
+    },
+    "random_forest_support": {
+      "model_id": "random_forest_support",
+      "architecture": "RandomForestSupportEngine",
+      "checkpoint_path": "checkpoints/random_forest_support.joblib",
+      "sha256": "d55acca5d804332baaf2229fe24b0ed11f600a52ed7bce17b75efd67b699867d",
+      "size_bytes": 8255831,
+      "checkpoint_mtime_utc": "2026-12-18T20:49:02Z",
+      "purpose": "RF family/quality auxiliary support (existing Phase-2 component)",
+      "required": false
     }
   }
 }

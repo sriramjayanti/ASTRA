@@ -1,0 +1,10 @@
+modulation,eligible,passed,failed,frame_not_found,crc_rate_pct,payload_exact,payload_exact_pct,threshold_pct,status,false_positive,top1_passed,top1_crc_rate_pct,top1_payload_exact_pct,top1_status
+BPSK,1,1,0,0,100.0,1,100.0,80.0,PASS,0,0,0.0,0.0,FAIL
+QPSK,1,1,0,0,100.0,1,100.0,80.0,PASS,0,1,100.0,100.0,PASS
+8PSK,1,0,0,1,0.0,0,0.0,80.0,FAIL,0,0,0.0,0.0,FAIL
+2-FSK,1,0,0,1,0.0,0,0.0,80.0,FAIL,0,0,0.0,0.0,FAIL
+4-FSK,1,0,0,1,0.0,0,0.0,80.0,FAIL,0,0,0.0,0.0,FAIL
+MSK,1,1,0,0,100.0,1,100.0,80.0,PASS,0,0,0.0,0.0,FAIL
+16QAM,1,0,0,1,0.0,0,0.0,80.0,FAIL,0,0,0.0,0.0,FAIL
+OOK,1,0,0,1,0.0,0,0.0,80.0,FAIL,0,0,0.0,0.0,FAIL
+4-ASK,1,1,0,0,100.0,1,100.0,80.0,PASS,0,0,0.0,0.0,FAIL

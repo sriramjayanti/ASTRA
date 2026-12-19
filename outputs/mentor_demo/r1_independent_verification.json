@@ -1,0 +1,238 @@
+{
+  "artifact": "outputs\\mentor_demo\\r1_measurements.json",
+  "run_id": "r1_20261219T124917Z",
+  "checks": [
+    {
+      "check": "three recorded OTA sources A/B/C",
+      "ok": true,
+      "detail": "slots: ['A', 'B', 'C']",
+      "requirement_outcome": false
+    },
+    {
+      "check": "recorded sources are distinct files",
+      "ok": true,
+      "detail": "sha256: ['2a04553f8bf9', 'a5ea9a0ad244', '84b44bd3668e']",
+      "requirement_outcome": false
+    },
+    {
+      "check": "recorded hashes match provenance manifest",
+      "ok": true,
+      "detail": "artifact 3 distinct; manifest 3",
+      "requirement_outcome": false
+    },
+    {
+      "check": "recorded files on disk match artifact SHA-256",
+      "ok": true,
+      "detail": "all 3 recordings hashed and matched",
+      "requirement_outcome": false
+    },
+    {
+      "check": "classification recorded OTA replay, not synthetic",
+      "ok": true,
+      "detail": "classifications: ['RECORDED OTA REPLAY', 'RECORDED OTA REPLAY', 'RECORDED OTA REPLAY']",
+      "requirement_outcome": false
+    },
+    {
+      "check": "synthetic reference kept separate",
+      "ok": true,
+      "detail": "synthetic=synthetic_2fsk_test, not in real sources",
+      "requirement_outcome": false
+    },
+    {
+      "check": "recorded replay paced to original sample rate",
+      "ok": true,
+      "detail": "ratios: [0.999, 0.999, 0.996]",
+      "requirement_outcome": false
+    },
+    {
+      "check": "no local RTL-SDR claimed",
+      "ok": true,
+      "detail": "rtl available=False; usb=False",
+      "requirement_outcome": false
+    },
+    {
+      "check": "three distinct live RF transmissions in artifact",
+      "ok": true,
+      "detail": "3 live transmissions: [('L1', 14074.0, 87380), ('L2', 10000.0, 87894), ('L3', 15000.0, 87380)]",
+      "requirement_outcome": false
+    },
+    {
+      "check": "live frequencies, sample fingerprints and capture timestamps are distinct",
+      "ok": true,
+      "detail": "freqs=[14074.0, 10000.0, 15000.0]; fingerprints=['d7ae6027', '5813e61f', '136026b2']",
+      "requirement_outcome": false
+    },
+    {
+      "check": "live sources labelled LIVE SDR and remote network SDR (not local RTL-SDR, not recorded OTA)",
+      "ok": true,
+      "detail": "live classes: ['LIVE SDR', 'LIVE SDR', 'LIVE SDR']",
+      "requirement_outcome": false
+    },
+    {
+      "check": "live IQ samples non-zero and sufficient",
+      "ok": true,
+      "detail": "samples: [87380, 87894, 87380]",
+      "requirement_outcome": false
+    },
+    {
+      "check": "R1.4 live-RF condition established honestly",
+      "ok": true,
+      "detail": "official_live_reception_demonstrated=True; valid=[True, True, True]",
+      "requirement_outcome": true
+    },
+    {
+      "check": "all streams produced auto-detected bursts",
+      "ok": true,
+      "detail": "22 bursts; per source: {'ota_433920khz_ism_hdsdr': 6, 'ota_pocsag_2fsk_128khz': 2, 'ota_410850khz_uhf_telemetry': 10, 'live_kiwisdr_14074khz': 2, 'live_kiwisdr_10000khz': 1, 'live_kiwisdr_15000khz': 1}",
+      "requirement_outcome": false
+    },
+    {
+      "check": "queue rows exist for every burst",
+      "ok": true,
+      "detail": "queue rows=22, bursts=22",
+      "requirement_outcome": false
+    },
+    {
+      "check": "real status transitions DETECTED->QUEUED->ANALYZING->TRIAGE_READY in order",
+      "ok": true,
+      "detail": "22 rows checked",
+      "requirement_outcome": false
+    },
+    {
+      "check": "queue bounded with no drops and no manual cropping",
+      "ok": true,
+      "detail": "dropped=0; manual_cropping=False",
+      "requirement_outcome": false
+    },
+    {
+      "check": "no fabricated queue entries: burst regions and queue rows align",
+      "ok": true,
+      "detail": "every queue start_sample maps to a detected burst region",
+      "requirement_outcome": false
+    },
+    {
+      "check": "every triaged burst has modulation, symbol rate, CFO, SNR",
+      "ok": true,
+      "detail": "22/22 triaged; fields={'modulation': True, 'symbol_rate': True, 'cfo': True, 'snr': True}",
+      "requirement_outcome": false
+    },
+    {
+      "check": "R1.3 queue-inclusive capture-completion-to-triage <= 10 s for all bursts",
+      "ok": true,
+      "detail": "n=22; avg=1129.4 ms; median=975.9; p95=1641.7; max=2433.8; target=10000 ms",
+      "requirement_outcome": true
+    },
+    {
+      "check": "latency includes real queue wait (not model-only)",
+      "ok": true,
+      "detail": "max queue wait=1592.2 ms; max total=2433.8 ms; max model=1016.9 ms",
+      "requirement_outcome": false
+    },
+    {
+      "check": "arrival-to-triage also reported",
+      "ok": true,
+      "detail": "n=22; avg=2260.2 ms; max=8347.7 ms",
+      "requirement_outcome": false
+    },
+    {
+      "check": "latency stats artifact consistent with recomputation",
+      "ok": true,
+      "detail": "artifact max=2433.75 vs recomputed 2433.75",
+      "requirement_outcome": false
+    },
+    {
+      "check": "individual 1D ResNet, 2D CNN, Fusion and XGBoost symbol-rate evidence from real inference",
+      "ok": true,
+      "detail": "22/22 bursts carry all four evidence blocks; 1D source=predict_1d_only",
+      "requirement_outcome": false
+    },
+    {
+      "check": "triage estimates are not dataset ground-truth metadata",
+      "ok": true,
+      "detail": "triage cards contain estimates only; no reference fields",
+      "requirement_outcome": false
+    },
+    {
+      "check": "model evidence per burst has 1D/2D probabilities for the comparison table",
+      "ok": true,
+      "detail": "top_k lists present for 1D/2D/Fusion; UI builds the model comparison from model_evidence",
+      "requirement_outcome": false
+    },
+    {
+      "check": "R1.1 acquisition: recorded OTA + live SDR real samples, provenance and waveforms",
+      "ok": true,
+      "detail": "3 recorded (SHA matched) + 3 live; waveform previews: [True, True, True, True, True, True]",
+      "requirement_outcome": true
+    },
+    {
+      "check": "R1.2 auto detection + visible queue",
+      "ok": true,
+      "detail": "22 auto-detected bursts, 22 queue rows, transitions verified",
+      "requirement_outcome": true
+    }
+  ],
+  "recomputed": {
+    "n_recorded": 3,
+    "n_live": 3,
+    "n_bursts": 22,
+    "n_triaged": 22,
+    "n_queue_rows": 22,
+    "per_source_bursts": {
+      "ota_433920khz_ism_hdsdr": 6,
+      "ota_pocsag_2fsk_128khz": 2,
+      "ota_410850khz_uhf_telemetry": 10,
+      "live_kiwisdr_14074khz": 2,
+      "live_kiwisdr_10000khz": 1,
+      "live_kiwisdr_15000khz": 1
+    },
+    "latency_ms": {
+      "n": 22,
+      "avg": 1129.36,
+      "median": 975.91,
+      "max": 2433.75,
+      "within_10s": 22,
+      "target": 10000.0
+    },
+    "arrival_to_triage_ms": {
+      "avg": 2260.22,
+      "max": 8347.71
+    },
+    "queue_wait_ms": {
+      "avg": 232.88,
+      "max": 1592.16
+    },
+    "live_transmissions": [
+      {
+        "slot": "L1",
+        "freq_khz": 14074.0,
+        "host": "kiwisdr.owdjim.gen.nz",
+        "samples": 87380,
+        "bursts_triaged": 2,
+        "started_utc": "2026-12-19T12:48:45.832090+00:00"
+      },
+      {
+        "slot": "L2",
+        "freq_khz": 10000.0,
+        "host": "kiwisdr.owdjim.gen.nz",
+        "samples": 87894,
+        "bursts_triaged": 1,
+        "started_utc": "2026-12-19T12:48:56.578587+00:00"
+      },
+      {
+        "slot": "L3",
+        "freq_khz": 15000.0,
+        "host": "kiwisdr.owdjim.gen.nz",
+        "samples": 87380,
+        "bursts_triaged": 1,
+        "started_utc": "2026-12-19T12:49:08.083792+00:00"
+      }
+    ],
+    "per_model_fields": 22
+  },
+  "integrity_checks_pass": true,
+  "n_checks": 28,
+  "n_failed_checks": 0,
+  "n_integrity_checks": 24,
+  "n_failed_integrity_checks": 0,
+  "all_checks_pass": true
+}

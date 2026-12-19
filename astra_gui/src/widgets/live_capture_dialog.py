@@ -33,10 +33,10 @@ from PySide6.QtWidgets import (
 
 
 _PRESETS = [
-    ("RTTY / NAVTEX (14085 kHz, 2-FSK)", 14085.0, 12000.0, "full_verification_suite/2fsk_snr20db_v3.wav"),
-    ("FT8 (14074 kHz, 15s burst cycles)", 14074.0, 12000.0, "full_verification_suite/bpsk_snr20db_v3.wav"),
-    ("PSK31 (14070 kHz, BPSK)", 14070.0, 12000.0, "full_verification_suite/bpsk_snr20db_v3.wav"),
-    ("433 MHz ISM / SatNOGS SigMF", 433920.0, 192000.0, "test_signals/signal_01_qpsk_telemetry.sigmf-data"),
+    ("[SYNTHETIC TEST CAPTURE] 2-FSK 14085 kHz (full_verification_suite)", 14085.0, 12000.0, "full_verification_suite/2fsk_snr20db_v3.wav"),
+    ("[SYNTHETIC TEST CAPTURE] BPSK 14074 kHz (full_verification_suite)", 14074.0, 12000.0, "full_verification_suite/bpsk_snr20db_v3.wav"),
+    ("[SYNTHETIC TEST CAPTURE] BPSK 14070 kHz (full_verification_suite)", 14070.0, 12000.0, "full_verification_suite/bpsk_snr20db_v3.wav"),
+    ("[SYNTHETIC TEST CAPTURE] QPSK 433.92 MHz (test_signals)", 433920.0, 192000.0, "test_signals/signal_01_qpsk_telemetry.sigmf-data"),
 ]
 
 
@@ -248,7 +248,7 @@ class LiveCaptureDialog(QDialog):
         self.source_combo = QComboBox()
         self.source_combo.addItem("KiwiSDR Live (wss://)", "kiwisdr")
         self.source_combo.addItem("Declared HTTPS SigMF", "https_sigmf")
-        self.source_combo.addItem("Local OTA Replay (Offline)", "ota_local")
+        self.source_combo.addItem("Local file / OTA replay (Offline)", "ota_local")
         self.source_combo.currentIndexChanged.connect(self._on_source_changed)
         form.addRow("Source Type:", self.source_combo)
 
@@ -308,7 +308,7 @@ class LiveCaptureDialog(QDialog):
         self.btn_browse.clicked.connect(self._on_browse_fallback)
         fb_row.addWidget(self.fallback_edit)
         fb_row.addWidget(self.btn_browse)
-        form.addRow("Fallback / OTA File:", fb_row)
+        form.addRow("Fallback / local capture file:", fb_row)
 
         self.auto_analyze_check = QCheckBox("Run full ASTRA analysis automatically after capture")
         self.auto_analyze_check.setChecked(True)

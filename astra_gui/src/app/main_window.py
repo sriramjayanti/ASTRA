@@ -56,6 +56,7 @@ class ASTRAMainWindow(QMainWindow):
         self.state = GUIStateStore.get_instance()
         self.bus = VisualizationEventBus.get_instance()
         self.controller = ASTRAPipelineController(self.state, self.bus)
+        self._mentor_workspace: Optional[QWidget] = None
 
         self._build_ui()
         self._wire_signals()
@@ -118,6 +119,7 @@ class ASTRAMainWindow(QMainWindow):
         self.top_bar.open_capture_clicked.connect(self._on_open_capture)
         self.top_bar.live_ota_clicked.connect(self._on_live_ota)
         self.top_bar.export_report_clicked.connect(self._on_export_report)
+        self.top_bar.mentor_demo_clicked.connect(self._open_mentor_workspace)
         self.top_bar.sample_selected.connect(self._load_capture_from_path)
         self.top_bar.mode_toggled.connect(self.state.set_mode)
 
@@ -182,6 +184,26 @@ class ASTRAMainWindow(QMainWindow):
         if fpath:
             self._last_capture_dir = str(Path(fpath).parent)
             self._load_capture_from_path(fpath)
+
+    def _open_mentor_workspace(self):
+        """Opens (or re-shows) the PHASE 2 — MENTOR DEMONSTRATION workspace."""
+        try:
+            from ..mentor.workspace import MentorWorkspaceWindow
+
+            ws = self._mentor_workspace
+            if ws is None:
+                ws = MentorWorkspaceWindow(parent=self, standalone=False)
+                self._mentor_workspace = ws
+            ws.show()
+            ws.raise_()
+            ws.activateWindow()
+        except Exception as exc:
+            QMessageBox.warning(
+                self,
+                "Mentor workspace unavailable",
+                f"Could not open the PHASE 2 — MENTOR DEMONSTRATION workspace:\n{exc}\n\n"
+                "Run .\\start_mentor_demo.ps1 or inspect outputs/mentor_demo directly.",
+            )
 
     def _on_live_capture(self):
         """Opens the Live Capture dialog (KiwiSDR / HTTPS SigMF / OTA Replay)."""
@@ -650,6 +672,12 @@ class ASTRAMainWindow(QMainWindow):
         self._run_burst_queue_all = False
         try:
             self.controller.cancel_analysis()
+        except Exception:
+            pass
+        try:
+            if self._mentor_workspace is not None:
+                self._mentor_workspace.close()
+                self._mentor_workspace = None
         except Exception:
             pass
         super().closeEvent(event)

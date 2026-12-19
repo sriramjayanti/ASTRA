@@ -1,0 +1,4 @@
+snr_db,n,resnet1d_top1_correct,resnet1d_top1_pct,spectrogram_cnn_top1_correct,spectrogram_cnn_top1_pct,fusion_top1_correct,fusion_top1_pct,fusion_top3_correct,fusion_top3_pct
+0.0,9,9,100.0,7,77.78,7,77.78,8,88.89
+10.0,9,9,100.0,7,77.78,9,100.0,9,100.0
+20.0,9,9,100.0,7,77.78,9,100.0,9,100.0

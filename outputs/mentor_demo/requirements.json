@@ -1,0 +1,1025 @@
+{
+  "schema_version": "astra.mentor.requirements.v1",
+  "generated_utc": "2026-12-19T12:49:49.278259+00:00",
+  "title": "ASTRA Phase 2 — R1/R2 Verification for Mentor Connect 02",
+  "authority_note": "This file is the single authoritative verification table for the Mentor Demonstration workspace. Statuses derive from measured R1/R2 artifacts; no VERIFIED status is emitted without supporting evidence.",
+  "overall": {
+    "total": 8,
+    "verified": 7,
+    "partial": 0,
+    "failed": 1,
+    "not_tested": 0,
+    "running": 0
+  },
+  "summary": {
+    "total": 8,
+    "verified": 7,
+    "partial": 0,
+    "failed": 1,
+    "not_tested": 0,
+    "running": 0
+  },
+  "artifacts": {
+    "r1_measurements": "outputs/mentor_demo/r1_measurements.json",
+    "r2_benchmark_official": "outputs/mentor_demo/r2_benchmark_official.json",
+    "r1_waveforms_png": "outputs/mentor_demo/r1_waveforms.png"
+  },
+  "requirements": [
+    {
+      "id": "R1.1",
+      "title": "Real-Time Signal Ingestion (SDR or Declared OTA)",
+      "official_requirement": "A low-cost SDR (RTL-SDR or similar) or a declared recorded over-the-air capture feeds ASTRA in near real time.",
+      "target": "Live SDR or declared recorded OTA capture streams real IQ into ASTRA with provenance and waveform evidence.",
+      "measured": "3 genuine recorded OTA transmission(s) streamed through the real pipeline (3 recorded OTA replay) + 3 live SDR transmission(s); recorded input 38.85 s; replay paced to original sample rate (ratio 0.996–0.999); provenance + SHA-256 verified; synthetic test capture kept separate. Additionally, 3 distinct live RF transmissions (14074 kHz, 10000 kHz, 15000 kHz) were received in real time from remote public KiwiSDR kiwisdr.owdjim.gen.nz (receive-only; not local RTL-SDR), yielding 262654 IQ samples.",
+      "measured_text": "3 genuine recorded OTA transmission(s) streamed through the real pipeline (3 recorded OTA replay) + 3 live SDR transmission(s); recorded input 38.85 s; replay paced to original sample rate (ratio 0.996–0.999); provenance + SHA-256 verified; synthetic test capture kept separate. Additionally, 3 distinct live RF transmissions (14074 kHz, 10000 kHz, 15000 kHz) were received in real time from remote public KiwiSDR kiwisdr.owdjim.gen.nz (receive-only; not local RTL-SDR), yielding 262654 IQ samples.",
+      "status": "VERIFIED",
+      "timestamp_utc": "2026-12-19T12:49:17.403033+00:00",
+      "evidence_summary": "Real OTA recordings replayed at original sample rate; source metadata, SHA-256, waveform/power evidence; no synthetic file presented as real.",
+      "evidence_paths": [
+        "outputs/mentor_demo/r1_measurements.json",
+        "recordings/ota/manifest.json",
+        "outputs/mentor_demo/r1_waveforms.png",
+        "recordings/ota/r1_a_433920khz_ism_hdsdr.wav",
+        "recordings/ota/r1_b_pocsag_2fsk_128khz.wav",
+        "recordings/ota/r1_c_410850khz_sdrsharp_iq.wav"
+      ],
+      "inspect": {
+        "title": "R1.1 — Real-Time Signal Ingestion (SDR or Declared OTA) evidence",
+        "view": "r1",
+        "artifact": "outputs/mentor_demo/r1_measurements.json",
+        "details": [
+          "Sources: A 433.92 MHz ISM (HDSDR, 192 kSa/s), B POCSAG 2-FSK (128 kSa/s), C 410.85 MHz UHF telemetry (SDRSharp, 43.75 kSa/s).",
+          "All three are real off-air recordings from Sigidwiki; recording device, date, source URL, attribution and SHA-256 are in recordings/ota/manifest.json.",
+          "Replay feeds original IQ chunks through IQRingBuffer -> StreamingBurstDetector -> queue -> inference; not a progress-bar simulation.",
+          "Local RTL-SDR: NOT attached (no pyrtlsdr/SoapySDR, no rtl_sdr tool, no USB PnP match). Remote KiwiSDR live IQ probe: received.",
+          "Synthetic test capture is classified SYNTHETIC TEST CAPTURE and is never counted as real OTA."
+        ]
+      },
+      "measured_detail": {
+        "real_recorded_ota_sources_ingested": 3,
+        "distinct_real_recordings": 3,
+        "transmission_slots": {
+          "A": "ota_433920khz_ism_hdsdr",
+          "B": "ota_pocsag_2fsk_128khz",
+          "C": "ota_410850khz_uhf_telemetry"
+        },
+        "recorded_sources_complete": true,
+        "recorded_provenance_complete": true,
+        "recorded_sha256_matches_manifest": true,
+        "recorded_ota_replay_not_live_rf": true,
+        "recorded_replay_paced_to_original_rate": true,
+        "replay_speed_ratio_by_source": {
+          "ota_433920khz_ism_hdsdr": 0.999,
+          "ota_pocsag_2fsk_128khz": 0.999,
+          "ota_410850khz_uhf_telemetry": 0.996
+        },
+        "replay_speed_ratio_min": 0.996,
+        "replay_speed_ratio_max": 0.999,
+        "total_recorded_input_duration_s": 38.847,
+        "total_recorded_stream_wall_duration_s": 38.931,
+        "waveform_preview_points": {
+          "ota_433920khz_ism_hdsdr": 800,
+          "ota_pocsag_2fsk_128khz": 800,
+          "ota_410850khz_uhf_telemetry": 800
+        },
+        "power_vs_time_points": {
+          "ota_433920khz_ism_hdsdr": 349,
+          "ota_pocsag_2fsk_128khz": 819,
+          "ota_410850khz_uhf_telemetry": 776
+        },
+        "synthetic_reference_separated": true,
+        "synthetic_reference_classification": "SYNTHETIC TEST CAPTURE",
+        "live_sdr_sources_official": 3,
+        "live_network_sdr": true,
+        "live_ingestion_ok": true,
+        "live_transmissions": [
+          {
+            "source_id": "live_kiwisdr_14074khz",
+            "transmission_slot": "L1",
+            "label": "LIVE KiwiSDR 14.074 MHz - 20m FT8 / digital",
+            "classification": "LIVE SDR",
+            "frequency_hz": 14074000.0,
+            "freq_khz": 14074.0,
+            "host": "kiwisdr.owdjim.gen.nz",
+            "port": 8073,
+            "scheme": "ws",
+            "remote_network_sdr": true,
+            "local_rtl_sdr": false,
+            "capture_started_utc": "2026-12-19T12:48:45.832090+00:00",
+            "capture_ended_utc": "2026-12-19T12:48:54.221519+00:00",
+            "first_iq_utc": "2026-12-19T12:48:46.615015+00:00",
+            "last_iq_utc": "2026-12-19T12:48:53.846119+00:00",
+            "samples_received": 87380,
+            "samples_processed": 86016,
+            "observed_sample_rate_hz": 12083.8,
+            "sample_rate_ratio": 1.007,
+            "mean_power_dbfs": -17.84,
+            "first_samples_sha256": "d7ae6027e34e8acd8100f9aef89f4b099db0fa088d5432a3e84dcc7505a32851",
+            "bursts_detected": 2,
+            "bursts_triaged": 2,
+            "dominant_modulation": "UNKNOWN",
+            "max_capture_completion_to_triage_ms": 596.69,
+            "valid_for_r14": true,
+            "validity_checks": {
+              "samples_nonzero": true,
+              "received_iq_rate_matches_12khz": true,
+              "distinct_from_other_live_sources": null,
+              "samples_received_sufficient": true,
+              "samples_needed_for_validity": 76800,
+              "triaged_bursts_ge_1": true,
+              "distinct_frequency": true,
+              "distinct_content_fingerprint": true,
+              "live_capture_duration_s": 7.282,
+              "valid_for_r14": true
+            },
+            "status": "COMPLETE"
+          },
+          {
+            "source_id": "live_kiwisdr_10000khz",
+            "transmission_slot": "L2",
+            "label": "LIVE KiwiSDR 10.000 MHz - WWV time/frequency beacon (30m)",
+            "classification": "LIVE SDR",
+            "frequency_hz": 10000000.0,
+            "freq_khz": 10000.0,
+            "host": "kiwisdr.owdjim.gen.nz",
+            "port": 8073,
+            "scheme": "ws",
+            "remote_network_sdr": true,
+            "local_rtl_sdr": false,
+            "capture_started_utc": "2026-12-19T12:48:56.578587+00:00",
+            "capture_ended_utc": "2026-12-19T12:49:04.981695+00:00",
+            "first_iq_utc": "2026-12-19T12:48:57.470711+00:00",
+            "last_iq_utc": "2026-12-19T12:49:04.616205+00:00",
+            "samples_received": 87894,
+            "samples_processed": 86016,
+            "observed_sample_rate_hz": 12299.5,
+            "sample_rate_ratio": 1.025,
+            "mean_power_dbfs": -12.37,
+            "first_samples_sha256": "5813e61f63f86100a0437810636896f04aed13547ea29509df141f2bcb80a9a8",
+            "bursts_detected": 1,
+            "bursts_triaged": 1,
+            "dominant_modulation": "OOK",
+            "max_capture_completion_to_triage_ms": 1128.81,
+            "valid_for_r14": true,
+            "validity_checks": {
+              "samples_nonzero": true,
+              "received_iq_rate_matches_12khz": true,
+              "distinct_from_other_live_sources": null,
+              "samples_received_sufficient": true,
+              "samples_needed_for_validity": 76800,
+              "triaged_bursts_ge_1": true,
+              "distinct_frequency": true,
+              "distinct_content_fingerprint": true,
+              "live_capture_duration_s": 7.324,
+              "valid_for_r14": true
+            },
+            "status": "COMPLETE"
+          },
+          {
+            "source_id": "live_kiwisdr_15000khz",
+            "transmission_slot": "L3",
+            "label": "LIVE KiwiSDR 15.000 MHz - WWV time/frequency beacon (19m)",
+            "classification": "LIVE SDR",
+            "frequency_hz": 15000000.0,
+            "freq_khz": 15000.0,
+            "host": "kiwisdr.owdjim.gen.nz",
+            "port": 8073,
+            "scheme": "ws",
+            "remote_network_sdr": true,
+            "local_rtl_sdr": false,
+            "capture_started_utc": "2026-12-19T12:49:08.083792+00:00",
+            "capture_ended_utc": "2026-12-19T12:49:16.482806+00:00",
+            "first_iq_utc": "2026-12-19T12:49:08.857832+00:00",
+            "last_iq_utc": "2026-12-19T12:49:16.097860+00:00",
+            "samples_received": 87380,
+            "samples_processed": 86016,
+            "observed_sample_rate_hz": 12067.7,
+            "sample_rate_ratio": 1.0056,
+            "mean_power_dbfs": -16.67,
+            "first_samples_sha256": "136026b2f97f3295f30580ba7af23ffe200937f5f6f6f87f3c27c6d6d943ce64",
+            "bursts_detected": 1,
+            "bursts_triaged": 1,
+            "dominant_modulation": "UNKNOWN",
+            "max_capture_completion_to_triage_ms": 1164.49,
+            "valid_for_r14": true,
+            "validity_checks": {
+              "samples_nonzero": true,
+              "received_iq_rate_matches_12khz": true,
+              "distinct_from_other_live_sources": null,
+              "samples_received_sufficient": true,
+              "samples_needed_for_validity": 76800,
+              "triaged_bursts_ge_1": true,
+              "distinct_frequency": true,
+              "distinct_content_fingerprint": true,
+              "live_capture_duration_s": 7.282,
+              "valid_for_r14": true
+            },
+            "status": "COMPLETE"
+          }
+        ],
+        "official_live_reception_demonstrated": true
+      }
+    },
+    {
+      "id": "R1.2",
+      "title": "Automatic Burst Detection & Processing Queue",
+      "official_requirement": "Bursts are detected automatically and queued for analysis without manual cropping.",
+      "target": "Automatic burst detection and a real processing queue; no manual cropping.",
+      "measured": "22 bursts auto-detected across 6 streams (3 recorded OTA + 3 live SDR) without manual cropping; 22 real queue rows; transitions DETECTED -> QUEUED -> ANALYZING -> TRIAGE_READY; queue drop count 0; max queue depth 2.",
+      "measured_text": "22 bursts auto-detected across 6 streams (3 recorded OTA + 3 live SDR) without manual cropping; 22 real queue rows; transitions DETECTED -> QUEUED -> ANALYZING -> TRIAGE_READY; queue drop count 0; max queue depth 2.",
+      "status": "VERIFIED",
+      "timestamp_utc": "2026-12-19T12:49:17.403033+00:00",
+      "evidence_summary": "Real StreamingBurstDetector output (threshold 3 dB, min 2048, max 65536 samples) and a bounded producer/consumer queue connected to actual triage jobs.",
+      "evidence_paths": [
+        "outputs/mentor_demo/r1_measurements.json",
+        "recordings/ota/manifest.json",
+        "outputs/mentor_demo/r1_waveforms.png",
+        "outputs/mentor_demo/r1_measurements.json#sources[*].queue_rows",
+        "outputs/mentor_demo/r1_measurements.json#live_transmissions[*].queue_rows",
+        "outputs/mentor_demo/r1_measurements.json#sources[*].signal.burst_regions"
+      ],
+      "inspect": {
+        "title": "R1.2 — Automatic Burst Detection & Processing Queue evidence",
+        "view": "r1",
+        "artifact": "outputs/mentor_demo/r1_measurements.json",
+        "details": [
+          "Bursts per stream: {'A': 6, 'B': 2, 'C': 10, 'L1': 2, 'L2': 1, 'L3': 1}.",
+          "Detector is energy/squelch based; no manual cropping. Continuous POCSAG baseline is treated as noise floor, so only its stronger segment is segmented; continuous live HF captures use the detector's explicit fallback emission (honest limitation).",
+          "Queue status history is recorded per row; Path B 'Recovering/Completed' states are outside the R1 rapid-triage scope (this demo stops at TRIAGE_READY).",
+          "Queue rows with complete required transitions: 22/22."
+        ]
+      },
+      "measured_detail": {
+        "bursts_detected_total": 22,
+        "bursts_detected_per_source": {
+          "ota_433920khz_ism_hdsdr": 6,
+          "ota_pocsag_2fsk_128khz": 2,
+          "ota_410850khz_uhf_telemetry": 10,
+          "live_kiwisdr_14074khz": 2,
+          "live_kiwisdr_10000khz": 1,
+          "live_kiwisdr_15000khz": 1
+        },
+        "bursts_triaged_total": 22,
+        "sources_in_scope": {
+          "recorded_ota": [
+            "ota_433920khz_ism_hdsdr",
+            "ota_pocsag_2fsk_128khz",
+            "ota_410850khz_uhf_telemetry"
+          ],
+          "live_sdr": [
+            "live_kiwisdr_14074khz",
+            "live_kiwisdr_10000khz",
+            "live_kiwisdr_15000khz"
+          ]
+        },
+        "live_sdr_bursts_detected": 4,
+        "queue_rows_total": 22,
+        "status_transitions_observed": [
+          "DETECTED",
+          "QUEUED",
+          "ANALYZING",
+          "TRIAGE_READY"
+        ],
+        "status_transitions_complete_for_all_triaged": true,
+        "queue_dropped": 0,
+        "queue_max_depth_observed": 2,
+        "detector": {
+          "implementation": "StreamingBurstDetector (energy/squelch)",
+          "threshold_db": 3.0,
+          "min_burst_samples": 2048,
+          "max_burst_samples": 65536,
+          "hangover_chunks": 1,
+          "manual_cropping": false
+        },
+        "detection_latency_ms": {
+          "count": 22,
+          "min_ms": 3.54,
+          "mean_ms": 136.14,
+          "median_ms": 41.76,
+          "p95_ms": 465.76,
+          "max_ms": 472.43
+        },
+        "queue_wait_ms": {
+          "count": 22,
+          "min_ms": 0.21,
+          "mean_ms": 232.88,
+          "median_ms": 0.26,
+          "p95_ms": 1226.91,
+          "max_ms": 1592.16
+        },
+        "emissions": {
+          "max_burst_length": 11,
+          "hangover_close": 9,
+          "stream_flush": 2
+        }
+      }
+    },
+    {
+      "id": "R1.3",
+      "title": "Per-Burst Triage Within 10 Seconds",
+      "official_requirement": "Each burst shows modulation, symbol rate, CFO and SNR estimates within 10 seconds of capture.",
+      "target": "All four estimates available; capture-completion-to-triage latency <= 10 s including queue wait.",
+      "measured": "22/22 bursts triaged within 10 s; capture-completion-to-triage avg 1129.36 ms, median 975.91 ms, p95 2139.75 ms, max 2433.75 ms; arrival-to-triage avg 2260.22 ms; queue wait avg 232.88 ms, max 1592.16 ms.",
+      "measured_text": "22/22 bursts triaged within 10 s; capture-completion-to-triage avg 1129.36 ms, median 975.91 ms, p95 2139.75 ms, max 2433.75 ms; arrival-to-triage avg 2260.22 ms; queue wait avg 232.88 ms, max 1592.16 ms.",
+      "status": "VERIFIED",
+      "timestamp_utc": "2026-12-19T12:49:17.403033+00:00",
+      "evidence_summary": "Per-burst modulation, symbol-rate, CFO and SNR estimates from real DSP/ML inference with queue-inclusive timing instrumentation; all bursts within the 10 s target.",
+      "evidence_paths": [
+        "outputs/mentor_demo/r1_measurements.json",
+        "recordings/ota/manifest.json",
+        "outputs/mentor_demo/r1_waveforms.png",
+        "outputs/mentor_demo/r1_measurements.json#latency_stats",
+        "outputs/mentor_demo/r1_measurements.json#sources[*].bursts[*].timing"
+      ],
+      "inspect": {
+        "title": "R1.3 — Per-Burst Triage Within 10 Seconds evidence",
+        "view": "r1",
+        "artifact": "outputs/mentor_demo/r1_measurements.json",
+        "details": [
+          "22/22 bursts triaged within 10 s; capture-completion-to-triage avg 1129.36 ms, median 975.91 ms, p95 2139.75 ms, max 2433.75 ms; arrival-to-triage avg 2260.22 ms; queue wait avg 232.88 ms, max 1592.16 ms.",
+          "Timing reference: capture_completion = arrival of the burst's last sample; triage_ready = when all four estimates are available. Total includes queue wait, DSP, fusion, symbol-rate and evidence pass.",
+          "Mean breakdown: detection 136.14 ms; queue wait 232.88 ms; DSP 7.21 ms; model 752.92 ms; symbol-rate 434.57 ms.",
+          "1D ResNet, 2D CNN, Fusion and XGBoost symbol-rate evidence are produced by real model inference per burst (not dataset metadata).",
+          "Slowness beyond 10 s would be reported as FAIL; none observed in this run."
+        ]
+      },
+      "measured_detail": {
+        "bursts_detected": 22,
+        "bursts_triaged": 22,
+        "all_bursts_triaged": true,
+        "bursts_within_10s_sla": 22,
+        "all_within_10s_sla": true,
+        "target_ms": 10000.0,
+        "live_sdr_included": true,
+        "capture_completion_to_triage_ms": {
+          "count": 22,
+          "min_ms": 579.33,
+          "mean_ms": 1129.36,
+          "median_ms": 975.91,
+          "p95_ms": 2139.75,
+          "max_ms": 2433.75
+        },
+        "arrival_to_triage_ms": {
+          "count": 22,
+          "min_ms": 1154.23,
+          "mean_ms": 2260.22,
+          "median_ms": 2099.39,
+          "p95_ms": 2558.14,
+          "max_ms": 8347.71
+        },
+        "queue_wait_ms": {
+          "count": 22,
+          "min_ms": 0.21,
+          "mean_ms": 232.88,
+          "median_ms": 0.26,
+          "p95_ms": 1226.91,
+          "max_ms": 1592.16
+        },
+        "detection_latency_ms": {
+          "count": 22,
+          "min_ms": 3.54,
+          "mean_ms": 136.14,
+          "median_ms": 41.76,
+          "p95_ms": 465.76,
+          "max_ms": 472.43
+        },
+        "dsp_latency_ms": {
+          "count": 22,
+          "min_ms": 2.81,
+          "mean_ms": 7.21,
+          "median_ms": 7.21,
+          "p95_ms": 11.05,
+          "max_ms": 13.73
+        },
+        "model_latency_ms": {
+          "count": 22,
+          "min_ms": 251.63,
+          "mean_ms": 752.92,
+          "median_ms": 780.59,
+          "p95_ms": 946.99,
+          "max_ms": 1016.86
+        },
+        "rf_latency_ms": {
+          "count": 22,
+          "min_ms": 126.43,
+          "mean_ms": 135.99,
+          "median_ms": 134.02,
+          "p95_ms": 151.18,
+          "max_ms": 166.18
+        },
+        "fusion_latency_ms": {
+          "count": 22,
+          "min_ms": 60.0,
+          "mean_ms": 181.49,
+          "median_ms": 185.26,
+          "p95_ms": 213.39,
+          "max_ms": 293.26
+        },
+        "symbol_rate_latency_ms": {
+          "count": 22,
+          "min_ms": 62.25,
+          "mean_ms": 434.57,
+          "median_ms": 461.43,
+          "p95_ms": 580.88,
+          "max_ms": 679.95
+        },
+        "triage_compute_ms": {
+          "count": 22,
+          "min_ms": 254.5,
+          "mean_ms": 760.21,
+          "median_ms": 787.58,
+          "p95_ms": 956.74,
+          "max_ms": 1028.05
+        },
+        "evidence_latency_ms": {
+          "count": 22,
+          "min_ms": 49.06,
+          "mean_ms": 159.04,
+          "median_ms": 153.88,
+          "p95_ms": 221.45,
+          "max_ms": 246.0
+        },
+        "triage_fields_present_for_all_bursts": {
+          "modulation": true,
+          "symbol_rate_hz": true,
+          "cfo_hz": true,
+          "snr_db": true
+        },
+        "triage_target_10s_measured_end_to_end": true,
+        "within_10s_reference": "capture completion (last burst sample captured) -> triage availability, queue-inclusive; evidence pass also <= 10 s",
+        "by_group": {
+          "recorded_ota_replay": {
+            "n_sources": 3,
+            "n_bursts": 18,
+            "n_triaged": 18,
+            "within_10s_count": 18,
+            "all_within_10s_sla": true,
+            "max_capture_completion_to_triage_ms": 2433.75,
+            "capture_completion_to_triage_ms": {
+              "count": 18,
+              "min_ms": 780.92,
+              "mean_ms": 1187.59,
+              "median_ms": 975.91,
+              "p95_ms": 2206.13,
+              "max_ms": 2433.75
+            },
+            "arrival_to_triage_ms": {
+              "count": 18,
+              "min_ms": 1154.23,
+              "mean_ms": 2036.27,
+              "median_ms": 2118.74,
+              "p95_ms": 2500.38,
+              "max_ms": 2561.75
+            },
+            "queue_wait_ms": {
+              "count": 18,
+              "min_ms": 0.21,
+              "mean_ms": 284.58,
+              "median_ms": 0.29,
+              "p95_ms": 1302.37,
+              "max_ms": 1592.16
+            },
+            "triage_compute_ms": {
+              "count": 18,
+              "min_ms": 671.91,
+              "mean_ms": 824.57,
+              "median_ms": 802.6,
+              "p95_ms": 968.97,
+              "max_ms": 1028.05
+            }
+          },
+          "live_sdr": {
+            "n_sources": 3,
+            "n_bursts": 4,
+            "n_triaged": 4,
+            "within_10s_count": 4,
+            "all_within_10s_sla": true,
+            "max_capture_completion_to_triage_ms": 1164.49,
+            "capture_completion_to_triage_ms": {
+              "count": 4,
+              "min_ms": 579.33,
+              "mean_ms": 867.33,
+              "median_ms": 862.75,
+              "p95_ms": 1159.14,
+              "max_ms": 1164.49
+            },
+            "arrival_to_triage_ms": {
+              "count": 4,
+              "min_ms": 1268.55,
+              "mean_ms": 3267.98,
+              "median_ms": 1727.84,
+              "p95_ms": 7365.11,
+              "max_ms": 8347.71
+            },
+            "queue_wait_ms": {
+              "count": 4,
+              "min_ms": 0.23,
+              "mean_ms": 0.26,
+              "median_ms": 0.25,
+              "p95_ms": 0.3,
+              "max_ms": 0.31
+            },
+            "triage_compute_ms": {
+              "count": 4,
+              "min_ms": 254.5,
+              "mean_ms": 470.57,
+              "median_ms": 468.03,
+              "p95_ms": 686.39,
+              "max_ms": 691.72
+            }
+          }
+        },
+        "per_source": {
+          "ota_433920khz_ism_hdsdr": {
+            "transmission_slot": "A",
+            "classification": "RECORDED OTA REPLAY",
+            "bursts_detected": 6,
+            "bursts_triaged": 6,
+            "bursts_within_10s_sla": 6,
+            "max_capture_completion_to_triage_ms": 2433.75,
+            "max_arrival_to_triage_ms": 2561.75,
+            "mean_capture_completion_to_triage_ms": 1572.82,
+            "max_queue_wait_ms": 1592.16,
+            "dominant_modulation": "OOK",
+            "replay_duration_s": 6.965,
+            "stream_wall_duration_s": 6.97,
+            "replay_speed_ratio": 0.999
+          },
+          "ota_pocsag_2fsk_128khz": {
+            "transmission_slot": "B",
+            "classification": "RECORDED OTA REPLAY",
+            "bursts_detected": 2,
+            "bursts_triaged": 2,
+            "bursts_within_10s_sla": 2,
+            "max_capture_completion_to_triage_ms": 1641.69,
+            "max_arrival_to_triage_ms": 2153.69,
+            "mean_capture_completion_to_triage_ms": 1286.31,
+            "max_queue_wait_ms": 594.95,
+            "dominant_modulation": "UNKNOWN",
+            "replay_duration_s": 16.364,
+            "stream_wall_duration_s": 16.38,
+            "replay_speed_ratio": 0.999
+          },
+          "ota_410850khz_uhf_telemetry": {
+            "transmission_slot": "C",
+            "classification": "RECORDED OTA REPLAY",
+            "bursts_detected": 10,
+            "bursts_triaged": 10,
+            "bursts_within_10s_sla": 10,
+            "max_capture_completion_to_triage_ms": 1263.88,
+            "max_arrival_to_triage_ms": 2489.55,
+            "mean_capture_completion_to_triage_ms": 936.71,
+            "max_queue_wait_ms": 297.49,
+            "dominant_modulation": "2-FSK",
+            "replay_duration_s": 15.518,
+            "stream_wall_duration_s": 15.581,
+            "replay_speed_ratio": 0.996
+          },
+          "live_kiwisdr_14074khz": {
+            "transmission_slot": "L1",
+            "classification": "LIVE SDR",
+            "bursts_detected": 2,
+            "bursts_triaged": 2,
+            "bursts_within_10s_sla": 2,
+            "max_capture_completion_to_triage_ms": 596.69,
+            "max_arrival_to_triage_ms": 1658.65,
+            "mean_capture_completion_to_triage_ms": 588.01,
+            "max_queue_wait_ms": 0.31,
+            "dominant_modulation": "UNKNOWN",
+            "replay_duration_s": 7.168,
+            "stream_wall_duration_s": 10.617,
+            "replay_speed_ratio": null
+          },
+          "live_kiwisdr_10000khz": {
+            "transmission_slot": "L2",
+            "classification": "LIVE SDR",
+            "bursts_detected": 1,
+            "bursts_triaged": 1,
+            "bursts_within_10s_sla": 1,
+            "max_capture_completion_to_triage_ms": 1128.81,
+            "max_arrival_to_triage_ms": 1797.03,
+            "mean_capture_completion_to_triage_ms": 1128.81,
+            "max_queue_wait_ms": 0.24,
+            "dominant_modulation": "OOK",
+            "replay_duration_s": 7.168,
+            "stream_wall_duration_s": 10.625,
+            "replay_speed_ratio": null
+          },
+          "live_kiwisdr_15000khz": {
+            "transmission_slot": "L3",
+            "classification": "LIVE SDR",
+            "bursts_detected": 1,
+            "bursts_triaged": 1,
+            "bursts_within_10s_sla": 1,
+            "max_capture_completion_to_triage_ms": 1164.49,
+            "max_arrival_to_triage_ms": 8347.71,
+            "mean_capture_completion_to_triage_ms": 1164.49,
+            "max_queue_wait_ms": 0.23,
+            "dominant_modulation": "UNKNOWN",
+            "replay_duration_s": 7.168,
+            "stream_wall_duration_s": 10.51,
+            "replay_speed_ratio": null
+          }
+        }
+      }
+    },
+    {
+      "id": "R1.4",
+      "title": "Three Distinct Real Transmissions Processed Live",
+      "official_requirement": "At least 3 different real transmissions, such as a known digital beacon, a test transmitter or an ISM device, are processed live.",
+      "target": "3 distinct real transmissions processed live (genuine live RF reception); recorded OTA replay alone is not live RF.",
+      "measured": "3 distinct genuine recorded OTA transmissions processed (A 433.92 MHz ISM, B POCSAG 2-FSK, C 410.85 MHz UHF telemetry; RECORDED OTA REPLAY); plus 3 distinct real LIVE RF transmissions processed live from remote public KiwiSDR.  Live RF established via 3 distinct public KiwiSDR transmissions: 14074.0 kHz (L1, kiwisdr.owdjim.gen.nz, 87380 IQ samples); 10000.0 kHz (L2, kiwisdr.owdjim.gen.nz, 87894 IQ samples); 15000.0 kHz (L3, kiwisdr.owdjim.gen.nz, 87380 IQ samples)",
+      "measured_text": "3 distinct genuine recorded OTA transmissions processed (A 433.92 MHz ISM, B POCSAG 2-FSK, C 410.85 MHz UHF telemetry; RECORDED OTA REPLAY); plus 3 distinct real LIVE RF transmissions processed live from remote public KiwiSDR.  Live RF established via 3 distinct public KiwiSDR transmissions: 14074.0 kHz (L1, kiwisdr.owdjim.gen.nz, 87380 IQ samples); 10000.0 kHz (L2, kiwisdr.owdjim.gen.nz, 87894 IQ samples); 15000.0 kHz (L3, kiwisdr.owdjim.gen.nz, 87380 IQ samples)",
+      "status": "VERIFIED",
+      "timestamp_utc": "2026-12-19T12:49:17.403033+00:00",
+      "evidence_summary": "Three distinct real recordings with preserved provenance processed end-to-end through the live pipeline; live network-SDR reception additionally established.",
+      "evidence_paths": [
+        "outputs/mentor_demo/r1_measurements.json",
+        "recordings/ota/manifest.json",
+        "outputs/mentor_demo/r1_waveforms.png",
+        "outputs/mentor_demo/r1_measurements.json#live_reception",
+        "outputs/mentor_demo/r1_measurements.json#sources",
+        "outputs/mentor_demo/r1_measurements.json#live_transmissions"
+      ],
+      "inspect": {
+        "title": "R1.4 — Three Distinct Real Transmissions Processed Live evidence",
+        "view": "r1",
+        "artifact": "outputs/mentor_demo/r1_measurements.json",
+        "details": [
+          "Distinct recorded OTA transmissions: 3/3; slots A/B/C; all with unique source files, SHA-256 and provenance.",
+          "Recorded OTA replay is NOT labelled live RF. LIVE SDR is labelled separately. A live KiwiSDR section is included with distinct frequencies/host/timestamps/sample fingerprints.",
+          "Local RTL-SDR/USB SDR: not attached (no pyrtlsdr/SoapySDR, no rtl_sdr/rtl_test, no matching USB PnP device).",
+          " Remote network SDR (public KiwiSDR, receive-only); no local RTL-SDR is attached. Recorded OTA replay A/B/C is separately labelled and not counted as live RF."
+        ]
+      },
+      "measured_detail": {
+        "distinct_live_rf_transmissions_processed": 3,
+        "live_transmissions": [
+          {
+            "source_id": "live_kiwisdr_14074khz",
+            "transmission_slot": "L1",
+            "label": "LIVE KiwiSDR 14.074 MHz - 20m FT8 / digital",
+            "classification": "LIVE SDR",
+            "frequency_hz": 14074000.0,
+            "freq_khz": 14074.0,
+            "host": "kiwisdr.owdjim.gen.nz",
+            "port": 8073,
+            "scheme": "ws",
+            "remote_network_sdr": true,
+            "local_rtl_sdr": false,
+            "capture_started_utc": "2026-12-19T12:48:45.832090+00:00",
+            "capture_ended_utc": "2026-12-19T12:48:54.221519+00:00",
+            "first_iq_utc": "2026-12-19T12:48:46.615015+00:00",
+            "last_iq_utc": "2026-12-19T12:48:53.846119+00:00",
+            "samples_received": 87380,
+            "samples_processed": 86016,
+            "observed_sample_rate_hz": 12083.8,
+            "sample_rate_ratio": 1.007,
+            "mean_power_dbfs": -17.84,
+            "first_samples_sha256": "d7ae6027e34e8acd8100f9aef89f4b099db0fa088d5432a3e84dcc7505a32851",
+            "bursts_detected": 2,
+            "bursts_triaged": 2,
+            "dominant_modulation": "UNKNOWN",
+            "max_capture_completion_to_triage_ms": 596.69,
+            "valid_for_r14": true,
+            "validity_checks": {
+              "samples_nonzero": true,
+              "received_iq_rate_matches_12khz": true,
+              "distinct_from_other_live_sources": null,
+              "samples_received_sufficient": true,
+              "samples_needed_for_validity": 76800,
+              "triaged_bursts_ge_1": true,
+              "distinct_frequency": true,
+              "distinct_content_fingerprint": true,
+              "live_capture_duration_s": 7.282,
+              "valid_for_r14": true
+            },
+            "status": "COMPLETE"
+          },
+          {
+            "source_id": "live_kiwisdr_10000khz",
+            "transmission_slot": "L2",
+            "label": "LIVE KiwiSDR 10.000 MHz - WWV time/frequency beacon (30m)",
+            "classification": "LIVE SDR",
+            "frequency_hz": 10000000.0,
+            "freq_khz": 10000.0,
+            "host": "kiwisdr.owdjim.gen.nz",
+            "port": 8073,
+            "scheme": "ws",
+            "remote_network_sdr": true,
+            "local_rtl_sdr": false,
+            "capture_started_utc": "2026-12-19T12:48:56.578587+00:00",
+            "capture_ended_utc": "2026-12-19T12:49:04.981695+00:00",
+            "first_iq_utc": "2026-12-19T12:48:57.470711+00:00",
+            "last_iq_utc": "2026-12-19T12:49:04.616205+00:00",
+            "samples_received": 87894,
+            "samples_processed": 86016,
+            "observed_sample_rate_hz": 12299.5,
+            "sample_rate_ratio": 1.025,
+            "mean_power_dbfs": -12.37,
+            "first_samples_sha256": "5813e61f63f86100a0437810636896f04aed13547ea29509df141f2bcb80a9a8",
+            "bursts_detected": 1,
+            "bursts_triaged": 1,
+            "dominant_modulation": "OOK",
+            "max_capture_completion_to_triage_ms": 1128.81,
+            "valid_for_r14": true,
+            "validity_checks": {
+              "samples_nonzero": true,
+              "received_iq_rate_matches_12khz": true,
+              "distinct_from_other_live_sources": null,
+              "samples_received_sufficient": true,
+              "samples_needed_for_validity": 76800,
+              "triaged_bursts_ge_1": true,
+              "distinct_frequency": true,
+              "distinct_content_fingerprint": true,
+              "live_capture_duration_s": 7.324,
+              "valid_for_r14": true
+            },
+            "status": "COMPLETE"
+          },
+          {
+            "source_id": "live_kiwisdr_15000khz",
+            "transmission_slot": "L3",
+            "label": "LIVE KiwiSDR 15.000 MHz - WWV time/frequency beacon (19m)",
+            "classification": "LIVE SDR",
+            "frequency_hz": 15000000.0,
+            "freq_khz": 15000.0,
+            "host": "kiwisdr.owdjim.gen.nz",
+            "port": 8073,
+            "scheme": "ws",
+            "remote_network_sdr": true,
+            "local_rtl_sdr": false,
+            "capture_started_utc": "2026-12-19T12:49:08.083792+00:00",
+            "capture_ended_utc": "2026-12-19T12:49:16.482806+00:00",
+            "first_iq_utc": "2026-12-19T12:49:08.857832+00:00",
+            "last_iq_utc": "2026-12-19T12:49:16.097860+00:00",
+            "samples_received": 87380,
+            "samples_processed": 86016,
+            "observed_sample_rate_hz": 12067.7,
+            "sample_rate_ratio": 1.0056,
+            "mean_power_dbfs": -16.67,
+            "first_samples_sha256": "136026b2f97f3295f30580ba7af23ffe200937f5f6f6f87f3c27c6d6d943ce64",
+            "bursts_detected": 1,
+            "bursts_triaged": 1,
+            "dominant_modulation": "UNKNOWN",
+            "max_capture_completion_to_triage_ms": 1164.49,
+            "valid_for_r14": true,
+            "validity_checks": {
+              "samples_nonzero": true,
+              "received_iq_rate_matches_12khz": true,
+              "distinct_from_other_live_sources": null,
+              "samples_received_sufficient": true,
+              "samples_needed_for_validity": 76800,
+              "triaged_bursts_ge_1": true,
+              "distinct_frequency": true,
+              "distinct_content_fingerprint": true,
+              "live_capture_duration_s": 7.282,
+              "valid_for_r14": true
+            },
+            "status": "COMPLETE"
+          }
+        ],
+        "live_transmission_frequencies_khz": [
+          14074.0,
+          10000.0,
+          15000.0
+        ],
+        "live_transmission_host": "kiwisdr.owdjim.gen.nz",
+        "live_rf_reception_established": true,
+        "remote_network_sdr": true,
+        "local_rtl_sdr": false,
+        "rtl_sdr_attached_and_available": false,
+        "rtl_sdr_usb_devices": [],
+        "recorded_ota_transmissions_processed": 3,
+        "recorded_ota_replay_used_for_abc": true,
+        "recorded_ota_replay_is_live_rf": false,
+        "total_real_transmissions_processed": 6,
+        "official_live_reception_demonstrated": true,
+        "explicit_disclosure": "Live transmissions were received from a remote public KiwiSDR network receiver (receive-only over the internet; plain ws WebSocket IQ frames), NOT from an attached RTL-SDR. No local RTL-SDR/USB SDR is present.",
+        "live_rf_capture_duration_s_each": [
+          7.281666666666666,
+          7.3245,
+          7.281666666666666
+        ],
+        "live_bursts_detected": 4,
+        "live_bursts_triaged": 4,
+        "live_max_capture_completion_to_triage_ms": 1164.49,
+        "recorded_transmissions": {
+          "A": {
+            "source_id": "ota_433920khz_ism_hdsdr",
+            "center_freq_hz": 433920000.0
+          },
+          "B": {
+            "source_id": "ota_pocsag_2fsk_128khz",
+            "center_freq_hz": null
+          },
+          "C": {
+            "source_id": "ota_410850khz_uhf_telemetry",
+            "center_freq_hz": 410850000.0
+          }
+        },
+        "official_live_reception_basis": "Three distinct real live RF transmissions (14074.0 kHz, 10000.0 kHz, 15000.0 kHz) from remote public KiwiSDR kiwisdr.owdjim.gen.nz:8073 were streamed in real time (12 kHz IQ), auto-burst-detected and triaged through the same pipeline, with distinct frequencies and sample fingerprints; plus the three recorded OTA transmissions A/B/C. Remote network SDR explicitly disclosed; no local RTL-SDR."
+      }
+    },
+    {
+      "id": "R2.1",
+      "title": "Reproducible Impaired-Capture Benchmark Dataset",
+      "official_requirement": "A benchmark of at least 300 synthetic impaired captures across 8+ modulations and SNR from 0 to 20 dB is generated with a fixed seed.",
+      "target": ">=300 captures; >=8 modulations; SNR 0-20 dB; fixed seed; independent payloads/captures; ground truth separated from inference.",
+      "measured": "324 signal captures (+18 OOD) across 9 modulations (BPSK, QPSK, 8PSK, 2-FSK, 4-FSK, MSK, 16QAM, OOK, 4-ASK); SNR levels [0.0, 5.0, 10.0, 12.0, 15.0, 20.0] dB; seed 20261219; 324 unique payloads; 0 duplicate captures; existing-dataset hash overlap 0; ground truth separated; dataset hash 5298028295001bb2….",
+      "measured_text": "324 signal captures (+18 OOD) across 9 modulations (BPSK, QPSK, 8PSK, 2-FSK, 4-FSK, MSK, 16QAM, OOK, 4-ASK); SNR levels [0.0, 5.0, 10.0, 12.0, 15.0, 20.0] dB; seed 20261219; 324 unique payloads; 0 duplicate captures; existing-dataset hash overlap 0; ground truth separated; dataset hash 5298028295001bb2….",
+      "status": "VERIFIED",
+      "timestamp_utc": "2026-12-19T07:15:10.243014+00:00",
+      "evidence_summary": "Reproducible framing-aware impaired-capture benchmark generated with fixed seed and independent payloads; blind inputs are anonymous and ground truth is stored separately.",
+      "evidence_paths": [
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.csv",
+        "outputs/mentor_demo/r2_per_mod_recovery_snr_ge_12.csv",
+        "outputs/mentor_demo/r2_topk_comparison.csv",
+        "outputs/mentor_demo/r2_confusion_matrix.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.png",
+        "outputs/mentor_demo/r2_confusion_matrix.png",
+        "outputs/mentor_demo/r2_per_mod_crc_snr_ge_12.png",
+        "outputs/mentor_demo/r2_crc_vs_snr.png",
+        "outputs/mentor_demo/r2_topk_overall.png",
+        "outputs/mentor_demo/r2_topk_per_mod.png",
+        "outputs/mentor_demo/benchmark_dataset/dataset_manifest.json",
+        "outputs/mentor_demo/benchmark_dataset/ground_truth.json",
+        "outputs/mentor_demo/benchmark_dataset/blind_manifest.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.json",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.png",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.png",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/benchmark_dataset/dataset_manifest.json",
+        "outputs/mentor_demo/benchmark_dataset/ground_truth.json",
+        "outputs/mentor_demo/benchmark_dataset/blind_manifest.json"
+      ],
+      "inspect": {
+        "title": "R2.1 — Reproducible Impaired-Capture Benchmark Dataset evidence",
+        "view": "r2",
+        "artifact": "outputs/mentor_demo/r2_benchmark_official.json",
+        "details": [
+          "324 signal captures (+18 OOD) across 9 modulations (BPSK, QPSK, 8PSK, 2-FSK, 4-FSK, MSK, 16QAM, OOK, 4-ASK); SNR levels [0.0, 5.0, 10.0, 12.0, 15.0, 20.0] dB; seed 20261219; 324 unique payloads; 0 duplicate captures; existing-dataset hash overlap 0; ground truth separated; dataset hash 5298028295001bb2….",
+          "Generator: training-matched channel model (SPS 4-24, RRC 0.20-0.45, multipath 50%, CFO ±1.5% Fs, random phase, IQ imbalance, AWGN at declared SNR, timing/truncation offset), framing-aware with repeated [SYNC][LEN][payload][CRC] frames.",
+          "Eligibility: {\"rule\": \"intersection of (a) ModulationCapabilityRegistry.list_eligible(min_level=5, require_synthetic=False) [L4 sync + L5 demod recovery-capable] and (b) classes the CURRENT checkpoints were trained on (checkpoint metadata locked_classes, excluding UNKNOWN); generator support verified against the training generator's locked classes\", \"registry_min_level\": 5, \"registry_eligible_recovery\": [\"2-FSK\", \"4-FSK\", \"BPSK\", \"QPSK\", \"8PSK\", \"16PSK\", \"DQPSK\", \"MSK\", \"16QAM\", \"32QAM\", \"64QAM\", \"256QAM\", \"",
+          "Training/eval disjointness: {\"verified\": true, \"method\": \"eval captures use seed 20261219 with independent per-capture RNG streams; training used seed 42 for CSPB+Locked10 synthetic windows. Benchmark generator is a framing-aware variant (sync+CRC framed payloads, 4096 samples) not the training corpus. SHA-256 of every benchmark capture is compared against all existing .npy dataset files under datasets/ (reuse check). No training corpus is bundled.\", \"eval_seed\": 20261219, \"training_seed\": 42, \"overlap_count\": 0, \"existing",
+          "OOD captures (18) are excluded from accuracy/CRC denominators and reported separately; they are not a general OOD benchmark.",
+          "Captures are persisted as anonymous .npy files; blind_manifest contains only capture_id/path/sample_rate/n_samples/dtype/sha256; GT in separate file."
+        ]
+      }
+    },
+    {
+      "id": "R2.2",
+      "title": "Blind Modulation Classification Accuracy",
+      "official_requirement": "Modulation classification accuracy is at least 90% at SNR >= 10 dB. An accuracy-versus-SNR curve must be shown.",
+      "target": ">=90.0% Fusion Top-1 at SNR >= 10 dB, with accuracy-vs-SNR curve for 1D ResNet, 2D CNN and Fusion.",
+      "measured": "Fusion 201/216 = 93.06% at SNR >= 10 dB; 1D ResNet 92.59%; 2D CNN 83.80%; Fusion Top-3 100.00%; overall Top-1 83.95%; macro-F1 85.14%. Target 90.0%. PASS",
+      "measured_text": "Fusion 201/216 = 93.06% at SNR >= 10 dB; 1D ResNet 92.59%; 2D CNN 83.80%; Fusion Top-3 100.00%; overall Top-1 83.95%; macro-F1 85.14%. Target 90.0%. PASS",
+      "status": "VERIFIED",
+      "timestamp_utc": "2026-12-19T07:15:10.243014+00:00",
+      "evidence_summary": "Measured blind Top-1 accuracy vs SNR for 1D ResNet, 2D CNN and deployed Fusion; all eligible captures in denominator; accuracy-vs-SNR curve and confusion matrix.",
+      "evidence_paths": [
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.csv",
+        "outputs/mentor_demo/r2_per_mod_recovery_snr_ge_12.csv",
+        "outputs/mentor_demo/r2_topk_comparison.csv",
+        "outputs/mentor_demo/r2_confusion_matrix.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.png",
+        "outputs/mentor_demo/r2_confusion_matrix.png",
+        "outputs/mentor_demo/r2_per_mod_crc_snr_ge_12.png",
+        "outputs/mentor_demo/r2_crc_vs_snr.png",
+        "outputs/mentor_demo/r2_topk_overall.png",
+        "outputs/mentor_demo/r2_topk_per_mod.png",
+        "outputs/mentor_demo/benchmark_dataset/dataset_manifest.json",
+        "outputs/mentor_demo/benchmark_dataset/ground_truth.json",
+        "outputs/mentor_demo/benchmark_dataset/blind_manifest.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.json",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.png",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.png",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.png",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.csv",
+        "outputs/mentor_demo/r2_confusion_matrix.png"
+      ],
+      "inspect": {
+        "title": "R2.2 — Blind Modulation Classification Accuracy evidence",
+        "view": "r2",
+        "artifact": "outputs/mentor_demo/r2_benchmark_official.json",
+        "details": [
+          "Fusion 201/216 = 93.06% at SNR >= 10 dB; 1D ResNet 92.59%; 2D CNN 83.80%; Fusion Top-3 100.00%; overall Top-1 83.95%; macro-F1 85.14%. Target 90.0%. PASS",
+          "Deployed decision rule: calibrated weighted probability fusion 0.65/0.35 with T=1.5, statistical prior gating, 3-window averaging (same as R1 triage).",
+          "Accuracy = correct_predictions / total_eligible_captures at SNR >= 10 dB; failed predictions remain in the denominator.",
+          "Per-SNR curve rows: 6 SNR levels; models evaluated on identical windows.",
+          "Confusion matrix: ['BPSK', 'QPSK', '8PSK', '2-FSK', '4-FSK', 'MSK', '16QAM', 'OOK', '4-ASK'].",
+          "Existing checkpoints (SHA-256 in provenance/model_manifest.json) evaluated; no training accuracy substituted."
+        ]
+      }
+    },
+    {
+      "id": "R2.3",
+      "title": "End-to-End CRC-16 Recovery per Modulation",
+      "official_requirement": "End-to-end frame recovery rate (CRC pass) is reported per modulation and is at least 80% at SNR >= 12 dB.",
+      "target": ">=80.0% valid CRC pass per modulation at SNR >= 12 dB; all eligible captures remain in the denominator.",
+      "measured": "SNR >= 12 dB: overall Top-12 beam CRC 82/162 = 50.62% (payload exact 50.62%); per modulation: BPSK 18/18 = 100.00%; QPSK 17/18 = 94.44%; 8PSK 11/18 = 61.11%; 2-FSK 8/18 = 44.44%; 4-FSK 0/18 = 0.00%; MSK 8/18 = 44.44%; 16QAM 7/18 = 38.89%; OOK 4/18 = 22.22%; 4-ASK 9/18 = 50.00%; 2/9 modulations meet 80%; min modulation 0.00%; Top-1 overall CRC 12.96%. FAIL",
+      "measured_text": "SNR >= 12 dB: overall Top-12 beam CRC 82/162 = 50.62% (payload exact 50.62%); per modulation: BPSK 18/18 = 100.00%; QPSK 17/18 = 94.44%; 8PSK 11/18 = 61.11%; 2-FSK 8/18 = 44.44%; 4-FSK 0/18 = 0.00%; MSK 8/18 = 44.44%; 16QAM 7/18 = 38.89%; OOK 4/18 = 22.22%; 4-ASK 9/18 = 50.00%; 2/9 modulations meet 80%; min modulation 0.00%; Top-1 overall CRC 12.96%. FAIL",
+      "status": "FAILED",
+      "timestamp_utc": "2026-12-19T07:15:10.243014+00:00",
+      "evidence_summary": "End-to-end CRC-16 pass rate from recovered demodulated bits, reported per modulation at SNR >= 12 dB with all eligible captures in the denominator; actual sync/demod/frame/CRC path.",
+      "evidence_paths": [
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.csv",
+        "outputs/mentor_demo/r2_per_mod_recovery_snr_ge_12.csv",
+        "outputs/mentor_demo/r2_topk_comparison.csv",
+        "outputs/mentor_demo/r2_confusion_matrix.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.png",
+        "outputs/mentor_demo/r2_confusion_matrix.png",
+        "outputs/mentor_demo/r2_per_mod_crc_snr_ge_12.png",
+        "outputs/mentor_demo/r2_crc_vs_snr.png",
+        "outputs/mentor_demo/r2_topk_overall.png",
+        "outputs/mentor_demo/r2_topk_per_mod.png",
+        "outputs/mentor_demo/benchmark_dataset/dataset_manifest.json",
+        "outputs/mentor_demo/benchmark_dataset/ground_truth.json",
+        "outputs/mentor_demo/benchmark_dataset/blind_manifest.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.json",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.png",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.png",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/r2_per_mod_crc_snr_ge_12.png",
+        "outputs/mentor_demo/r2_crc_vs_snr.png",
+        "outputs/mentor_demo/r2_per_mod_recovery_snr_ge_12.csv"
+      ],
+      "inspect": {
+        "title": "R2.3 — End-to-End CRC-16 Recovery per Modulation evidence",
+        "view": "r2",
+        "artifact": "outputs/mentor_demo/r2_benchmark_official.json",
+        "details": [
+          "SNR >= 12 dB: overall Top-12 beam CRC 82/162 = 50.62% (payload exact 50.62%); per modulation: BPSK 18/18 = 100.00%; QPSK 17/18 = 94.44%; 8PSK 11/18 = 61.11%; 2-FSK 8/18 = 44.44%; 4-FSK 0/18 = 0.00%; MSK 8/18 = 44.44%; 16QAM 7/18 = 38.89%; OOK 4/18 = 22.22%; 4-ASK 9/18 = 50.00%; 2/9 modulations meet 80%; min modulation 0.00%; Top-1 overall CRC 12.96%. FAIL",
+          "Primary evidence beam: Top-K evidence beam (K=12); Top-1 reported in topk/recovery.snr_ge_12.by_modulation_top1; per-mod Top-1 baseline also reported. Denominator policy: all eligible signal captures at the stated SNR threshold, including CRC failures and frame-not-found; OOD captures are excluded from R2.2/R2.3 denominators and reported separately",
+          "CRC-16-CCITT (poly 0x1021, init 0xFFFF) is computed from recovered bits by scan_crc16_frames; transmitted bits/payloads are never substituted; no FEC/interleaving counted as success.",
+          "False positives / accidental validations: {\"crc_pass_but_payload_mismatch\": 0, \"crc_pass_but_payload_mismatch_top1\": 0, \"ood_noise_crc_passes\": 0, \"ood_noise_crc_passes_top1\": 0, \"ood_captures\": 18, \"ood_false_positive_rate_pct\": 0.0, \"total_signal_crc_passes_with_mismatch\": 0, \"note\": \"A CRC-16 pass whose recovered payload does not match the reference payload is reported as an accidental/false-positive validation (never counted as a payload-exact success). OOD captures have no frame; any CRC pass on them is a false validation.\"}",
+          "Failed sync, missing frames and processing failures remain in the denominator. Per-modulation PASS requires >=80% for every selected modulation.",
+          "Known receiver limitations: tight baud tolerance (~0.5%), FSK/OOK sync/demod timing/phase weaknesses; these modulations remain in the denominator and are not hidden."
+        ]
+      }
+    },
+    {
+      "id": "R2.4",
+      "title": "Top-1 vs Top-K Candidate Beam Comparison",
+      "official_requirement": "The Top-K candidate beam is compared with Top-1 only. The improvement in CRC-pass rate must be reported.",
+      "target": "Controlled Top-1 vs Top-K comparison on identical captures/checkpoints/preprocessing/config using actual CRC; improvement reported honestly.",
+      "measured": "SNR >= 12 dB: Top-1 21/162 = 12.96% -> Top-12 82/162 = 50.62% (+37.66 pp absolute; relative +290.59%); payload exact 12.96% -> 50.62%; all-SNR CRC 8.02% -> 38.27% (+30.25 pp); K=12; avg recovery latency 33.88 -> 263.07 ms; false positives Top-1 0 vs Top-12 0.",
+      "measured_text": "SNR >= 12 dB: Top-1 21/162 = 12.96% -> Top-12 82/162 = 50.62% (+37.66 pp absolute; relative +290.59%); payload exact 12.96% -> 50.62%; all-SNR CRC 8.02% -> 38.27% (+30.25 pp); K=12; avg recovery latency 33.88 -> 263.07 ms; false positives Top-1 0 vs Top-12 0.",
+      "status": "VERIFIED",
+      "timestamp_utc": "2026-12-19T07:15:10.243014+00:00",
+      "evidence_summary": "Controlled Top-1 vs Top-K comparison on identical captures/checkpoints/preprocessing/config, using actual CRC-16 evidence; actual absolute and relative improvement reported honestly (zero/negative included).",
+      "evidence_paths": [
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_benchmark_official.json",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.csv",
+        "outputs/mentor_demo/r2_per_mod_recovery_snr_ge_12.csv",
+        "outputs/mentor_demo/r2_topk_comparison.csv",
+        "outputs/mentor_demo/r2_confusion_matrix.csv",
+        "outputs/mentor_demo/r2_accuracy_vs_snr.png",
+        "outputs/mentor_demo/r2_confusion_matrix.png",
+        "outputs/mentor_demo/r2_per_mod_crc_snr_ge_12.png",
+        "outputs/mentor_demo/r2_crc_vs_snr.png",
+        "outputs/mentor_demo/r2_topk_overall.png",
+        "outputs/mentor_demo/r2_topk_per_mod.png",
+        "outputs/mentor_demo/benchmark_dataset/dataset_manifest.json",
+        "outputs/mentor_demo/benchmark_dataset/ground_truth.json",
+        "outputs/mentor_demo/benchmark_dataset/blind_manifest.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.json",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.json",
+        "outputs/mentor_demo/r2_evidence/success_capture.png",
+        "outputs/mentor_demo/r2_evidence/difficult_capture.png",
+        "outputs/mentor_demo/r2_captures_official.csv",
+        "outputs/mentor_demo/r2_topk_overall.png",
+        "outputs/mentor_demo/r2_topk_per_mod.png",
+        "outputs/mentor_demo/r2_topk_comparison.csv"
+      ],
+      "inspect": {
+        "title": "R2.4 — Top-1 vs Top-K Candidate Beam Comparison evidence",
+        "view": "r2",
+        "artifact": "outputs/mentor_demo/r2_benchmark_official.json",
+        "details": [
+          "SNR >= 12 dB: Top-1 21/162 = 12.96% -> Top-12 82/162 = 50.62% (+37.66 pp absolute; relative +290.59%); payload exact 12.96% -> 50.62%; all-SNR CRC 8.02% -> 38.27% (+30.25 pp); K=12; avg recovery latency 33.88 -> 263.07 ms; false positives Top-1 0 vs Top-12 0.",
+          "Mode A: Top-1 only — only the highest-priority blind candidate; Mode B: Top-K evidence beam — multiple ranked candidates evaluated through actual sync/demod/CRC and selected by evidence.",
+          "Same dataset, checkpoints, preprocessing and frame/CRC validation rules in both modes; no ground truth used for candidate selection.",
+          "Status rule: PASS if Top-K CRC rate > Top-1 CRC rate at SNR>=12 with no false-positive increase; PARTIAL if equal or improvement with FP increase; FAIL if Top-K < Top-1. Raw measured rates are always reported regardless of status.",
+          "Candidates evaluated / Hamming: 61",
+          "Per-modulation comparison is available in r2_topk_per_mod.png and r2_topk_comparison.csv; no fabricated gain."
+        ]
+      }
+    }
+  ]
+}

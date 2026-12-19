@@ -1,0 +1,216 @@
+{
+  "schema": "astra.r2.dataset_manifest.v1",
+  "name": "R2 independent framed blind benchmark (ASTRA Mentor Demo)",
+  "generated_at_utc": "2026-12-19T07:12:06.959824+00:00",
+  "mode": "official",
+  "is_official_evidence": true,
+  "config": {
+    "mode": "official",
+    "seed": 20261219,
+    "snr_levels_db": [
+      0.0,
+      5.0,
+      10.0,
+      12.0,
+      15.0,
+      20.0
+    ],
+    "per_cell": 6,
+    "n_ood": 18,
+    "top_k_beam": 12,
+    "top_mods": 4,
+    "top_bauds": 6,
+    "n_samples": 4096,
+    "payload_len": 8,
+    "sample_rate_hz": 192000.0,
+    "frame": {
+      "sync_word_hex": "1ACFFC1D",
+      "crc": "CRC-16-CCITT",
+      "layout": "[SYNC(32b)][LEN(8b)][PAYLOAD(N*8b)][CRC-16(16b)]",
+      "sync_hamming_tolerance_bits": 2
+    },
+    "candidate_policy": {
+      "top_mods": 4,
+      "top_bauds": 6,
+      "beam_K": 12,
+      "ordering": "modulation candidates = fusion probabilities restricted to the deployment's trained/eligible signal classes; baud candidates = SR top-3 + transition candidate + SR ranks 4-5 + transition; pairs ordered by priority = baud_rank + 2*(mod_rank-1) (ties: mod_rank, baud_rank), so Top-1 mod covers bauds 1-6, 2nd mod bauds 1-4, 3rd mod bauds 1-2 for K=12; candidate #1 = (top allowed fusion class, SR top-1)"
+    },
+    "classification_window_policy": "3 windows of 2048 samples (start, center, end) averaged; deployed per-window fusion (0.65/0.35, T=1.5) with deployed statistical prior gating"
+  },
+  "dataset_hash_sha256": "5298028295001bb25e2fafbbe469fdec55c3445351a9325be0b60df3a621b0aa",
+  "generator": "framing-aware synth_iq_window channel model: training-matched SPS {4,6,8,10,12,16,20,24} (constrained so >=2 full CRC frames fit), RRC alpha U(0.20,0.45), multipath 50% (tau 1-4, gain U(0.05,0.28)), CFO U(-1.5%,+1.5%) Fs, random phase, IQ imbalance U(+-0.04), AWGN at target SNR, DC removal + RMS normalization; payloads independently generated per capture; frames = [SYNC 0x1ACFFC1D][LEN][8-byte payload][CRC-16-CCITT] repeated with random gaps",
+  "n_captures": 342,
+  "n_signal_captures": 324,
+  "n_ood_captures": 18,
+  "snr_levels_db": [
+    0.0,
+    5.0,
+    10.0,
+    12.0,
+    15.0,
+    20.0
+  ],
+  "per_cell": 6,
+  "modulations": [
+    "BPSK",
+    "QPSK",
+    "8PSK",
+    "2-FSK",
+    "4-FSK",
+    "MSK",
+    "16QAM",
+    "OOK",
+    "4-ASK"
+  ],
+  "n_modulations": 9,
+  "snr_distribution": {
+    "0": 54,
+    "5": 54,
+    "10": 54,
+    "12": 54,
+    "15": 54,
+    "20": 54
+  },
+  "modulation_distribution": {
+    "QPSK": 36,
+    "4-FSK": 36,
+    "4-ASK": 36,
+    "2-FSK": 36,
+    "OOK": 36,
+    "8PSK": 36,
+    "BPSK": 36,
+    "MSK": 36,
+    "16QAM": 36
+  },
+  "modulation_snr_matrix": {
+    "QPSK": {
+      "20": 6,
+      "5": 6,
+      "12": 6,
+      "0": 6,
+      "10": 6,
+      "15": 6
+    },
+    "4-FSK": {
+      "5": 6,
+      "12": 6,
+      "10": 6,
+      "20": 6,
+      "0": 6,
+      "15": 6
+    },
+    "4-ASK": {
+      "0": 6,
+      "12": 6,
+      "10": 6,
+      "5": 6,
+      "20": 6,
+      "15": 6
+    },
+    "2-FSK": {
+      "10": 6,
+      "20": 6,
+      "15": 6,
+      "12": 6,
+      "0": 6,
+      "5": 6
+    },
+    "OOK": {
+      "20": 6,
+      "10": 6,
+      "5": 6,
+      "15": 6,
+      "12": 6,
+      "0": 6
+    },
+    "8PSK": {
+      "10": 6,
+      "20": 6,
+      "15": 6,
+      "5": 6,
+      "0": 6,
+      "12": 6
+    },
+    "BPSK": {
+      "15": 6,
+      "0": 6,
+      "20": 6,
+      "12": 6,
+      "10": 6,
+      "5": 6
+    },
+    "MSK": {
+      "10": 6,
+      "20": 6,
+      "12": 6,
+      "15": 6,
+      "0": 6,
+      "5": 6
+    },
+    "16QAM": {
+      "15": 6,
+      "10": 6,
+      "5": 6,
+      "20": 6,
+      "0": 6,
+      "12": 6
+    }
+  },
+  "sps_distribution": {
+    "20": 24,
+    "6": 50,
+    "12": 50,
+    "4": 52,
+    "8": 51,
+    "24": 23,
+    "10": 51,
+    "16": 23
+  },
+  "capture_length_samples": 4096,
+  "sample_rate_hz": 192000.0,
+  "frame": {
+    "sync_word_hex": "1ACFFC1D",
+    "crc": "CRC-16-CCITT",
+    "layout": "[SYNC(32b)][LEN(8b)][PAYLOAD(N*8b)][CRC-16(16b)]",
+    "sync_hamming_tolerance_bits": 2
+  },
+  "independent_payloads": true,
+  "unique_payloads": 324,
+  "duplicate_capture_count": 0,
+  "train_eval_overlap": {
+    "verified": true,
+    "method": "eval captures use seed 20261219 with independent per-capture RNG streams; training used seed 42 for CSPB+Locked10 synthetic windows. Benchmark generator is a framing-aware variant (sync+CRC framed payloads, 4096 samples) not the training corpus. SHA-256 of every benchmark capture is compared against all existing .npy dataset files under datasets/ (reuse check). No training corpus is bundled.",
+    "eval_seed": 20261219,
+    "training_seed": 42,
+    "overlap_count": 0,
+    "existing_dataset_files_scanned": 1050,
+    "existing_dataset_hashes_scanned": 1050,
+    "existing_dataset_scan_roots": [
+      "datasets",
+      "test_signals",
+      "full_verification_suite"
+    ],
+    "duplicate_capture_count": 0,
+    "duplicate_ood_capture_count": 0,
+    "unique_payloads": 324,
+    "n_signal_captures": 324,
+    "framed_payload_in_training": false
+  },
+  "ood_captures": {
+    "kinds": {
+      "noise": 6,
+      "cw": 6,
+      "chirp": 6
+    },
+    "note": "OOD captures (noise/two-tone CW/chirp from the UNKNOWN training distribution) are persisted separately and excluded from accuracy/CRC denominators; used only for accidental-validation/OOD reporting."
+  },
+  "blind_manifest_path": "outputs/mentor_demo/benchmark_dataset/blind_manifest.json",
+  "ground_truth_path": "outputs/mentor_demo/benchmark_dataset/ground_truth.json",
+  "dataset_manifest_path": "outputs/mentor_demo/benchmark_dataset/dataset_manifest.json",
+  "captures_dir": "outputs/mentor_demo/benchmark_dataset/captures",
+  "ood_captures_dir": "outputs/mentor_demo/benchmark_dataset/ood_captures",
+  "file_sha256": {
+    "blind_manifest": "06c9fbe3209e669bf0a65717fa895ed84c53691c2b2c6b2497013d845b947d59",
+    "ground_truth": "499bbb19304307cc442645f3df74a61042ee6f64dcdc24a9d59575f968bce23d"
+  }
+}

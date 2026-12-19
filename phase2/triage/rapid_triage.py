@@ -75,7 +75,7 @@ class RapidTriageEngine:
         if self._sr_engine is None:
             from astra_symbol_rate.src.inference import SymbolRateEstimator
 
-            self._sr_engine = SymbolRateEstimator()
+            self._sr_engine = SymbolRateEstimator(top_k=max(3, self.top_k))
         return self._sr_engine
 
     def _get_rf(self) -> Any:
@@ -192,15 +192,22 @@ class RapidTriageEngine:
             sr = self._get_sr()
             sr_res = sr.estimate(iq_norm[: min(len(iq_norm), 16384)], sample_rate_hz=fs)
             pred_baud = float(getattr(sr_res, "best_symbol_rate_hz", getattr(sr_res, "estimated_baud", 0.0)))
-            for c in list(getattr(sr_res, "top_candidates", []))[: self.top_k]:
+            # SymbolRatePrediction exposes ranked candidates on `.top_k` as dicts
+            # with keys rate_hz / score / samples_per_symbol.  Older code looked
+            # for `.top_candidates` and `symbol_rate_hz`, which silently produced
+            # an empty XGBoost candidate list and hid the real estimator output.
+            raw_top = list(getattr(sr_res, "top_k", None) or getattr(sr_res, "top_candidates", []) or [])
+            for c in raw_top[: self.top_k]:
                 if isinstance(c, dict):
                     sr_top_k.append({
-                        "symbol_rate_hz": round(float(c.get("symbol_rate_hz", c.get("baud", 0.0))), 2),
+                        "symbol_rate_hz": round(float(c.get("rate_hz", c.get("symbol_rate_hz", c.get("baud", 0.0)))), 2),
+                        "samples_per_symbol": round(float(c.get("samples_per_symbol", 0.0)), 3),
                         "probability": round(float(c.get("probability", c.get("score", 0.0))), 4),
                     })
                 else:
                     sr_top_k.append({
-                        "symbol_rate_hz": round(float(getattr(c, "symbol_rate_hz", getattr(c, "baud", 0.0))), 2),
+                        "symbol_rate_hz": round(float(getattr(c, "rate_hz", getattr(c, "symbol_rate_hz", getattr(c, "baud", 0.0)))), 2),
+                        "samples_per_symbol": round(float(getattr(c, "samples_per_symbol", 0.0)), 3),
                         "probability": round(float(getattr(c, "probability", getattr(c, "score", 0.0))), 4),
                     })
             if not sr_top_k and pred_baud > 0:

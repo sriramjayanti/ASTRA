@@ -1,0 +1,161 @@
+{
+  "checked_utc": "2026-12-19T13:28:05.041067+00:00",
+  "python": "3.10.11",
+  "executable": "C:\\Users\\srira\\Downloads\\ASTRA_SIH\\.venv\\Scripts\\python.exe",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "root": "C:\\Users\\srira\\Downloads\\ASTRA_SIH",
+  "warnings": [
+    "Optional dependency not installed: pyrtlsdr (RTL-SDR)",
+    "Optional dependency not installed: sigmf"
+  ],
+  "errors": [],
+  "dependencies": {
+    "numpy": true,
+    "scipy": true,
+    "torch": true,
+    "PySide6": true,
+    "pyqtgraph": true,
+    "matplotlib": true,
+    "xgboost": true,
+    "scikit-learn": true,
+    "joblib": true,
+    "PyYAML": true,
+    "httpx": true,
+    "websockets": true,
+    "pyrtlsdr (RTL-SDR)": false,
+    "sigmf": false
+  },
+  "checkpoints": [
+    {
+      "model": "astra_resnet1d_v2",
+      "file": "checkpoints/astra_resnet1d_v2.pt",
+      "exists": true,
+      "sha256_expected": "449234156e5271f5a067c779dd376be09fb280a19ca3b0c9fabdc1f20d38bf7e",
+      "sha256_actual": "449234156e5271f5a067c779dd376be09fb280a19ca3b0c9fabdc1f20d38bf7e",
+      "hash_match": true
+    },
+    {
+      "model": "astra_spectrogram_cnn_v2",
+      "file": "checkpoints/astra_spectrogram_cnn_v2.pt",
+      "exists": true,
+      "sha256_expected": "510565ba69df104e849a4bcb8726937317486da7c08970b0ab8b9809b40cc682",
+      "sha256_actual": "510565ba69df104e849a4bcb8726937317486da7c08970b0ab8b9809b40cc682",
+      "hash_match": true
+    },
+    {
+      "model": "fusion",
+      "file": "astra_fusion\\configs\\fusion_config.yaml",
+      "exists": true,
+      "sha256_expected": null,
+      "sha256_actual": "19b10e5985fa7807daf2d470e3fe721fccdde5c1bcf921b66361c5ed795e3f6d"
+    },
+    {
+      "model": "fusion",
+      "file": "checkpoints\\fusion_calibration.json",
+      "exists": true,
+      "sha256_expected": "5e01618461f6ddc1d5b458076aa2f0a8686ab98efd8e67ccdb22a6d5a3e18728",
+      "sha256_actual": "5e01618461f6ddc1d5b458076aa2f0a8686ab98efd8e67ccdb22a6d5a3e18728"
+    },
+    {
+      "model": "symbol_rate_ranker",
+      "file": "checkpoints/symbol_rate_ranker.joblib",
+      "exists": true,
+      "sha256_expected": "d9d473a06dcfdb27e0d154a18ce472cbe2db1400428b5676d7c8e81c85adabf4",
+      "sha256_actual": "d9d473a06dcfdb27e0d154a18ce472cbe2db1400428b5676d7c8e81c85adabf4",
+      "hash_match": true
+    },
+    {
+      "model": "pipeline_scorer_xgb",
+      "file": "checkpoints/pipeline_scorer_xgb/xgboost_model.json",
+      "exists": true,
+      "sha256_expected": "c4b8ebc27512decc020563f0132f383496b27594d4c90b58754a2ad1e1e9115c",
+      "sha256_actual": "c4b8ebc27512decc020563f0132f383496b27594d4c90b58754a2ad1e1e9115c",
+      "hash_match": true
+    }
+  ],
+  "artifacts": {
+    "r1_measurements": {
+      "path": "outputs/mentor_demo/r1_measurements.json",
+      "exists": true,
+      "bytes": 2655545,
+      "mtime_utc": "2026-12-19T12:49:18.273604+00:00",
+      "keys": [
+        "artifacts",
+        "classification_labels",
+        "classification_policy",
+        "environment",
+        "generated_at_utc",
+        "latency_stats",
+        "limitations",
+        "live_index",
+        "live_reception",
+        "live_transmission_slots",
+        "live_transmissions",
+        "requirements",
+        "run_id",
+        "runner",
+        "schema_version",
+        "source_index",
+        "sources",
+        "synthetic_reference",
+        "transmission_slots"
+      ]
+    },
+    "r2_benchmark_official": {
+      "path": "outputs/mentor_demo/r2_benchmark_official.json",
+      "exists": true,
+      "bytes": 3059072,
+      "mtime_utc": "2026-12-19T07:15:15.872933+00:00",
+      "keys": [
+        "artifacts",
+        "blind_integrity",
+        "captures",
+        "classification",
+        "dataset",
+        "generated_at_utc",
+        "is_official_evidence",
+        "limitations",
+        "mode",
+        "provenance",
+        "recovery",
+        "requirements",
+        "run_id",
+        "schema_version",
+        "summary",
+        "technical_evidence",
+        "topk"
+      ]
+    },
+    "requirements": {
+      "path": "outputs/mentor_demo/requirements.json",
+      "exists": true,
+      "bytes": 55556,
+      "mtime_utc": "2026-12-19T12:49:49.289578+00:00",
+      "keys": [
+        "artifacts",
+        "authority_note",
+        "generated_utc",
+        "overall",
+        "requirements",
+        "schema_version",
+        "summary",
+        "title"
+      ]
+    }
+  },
+  "recordings": {
+    "recordings/ota/r1_a_433920khz_ism_hdsdr.wav": true,
+    "recordings/ota/r1_b_pocsag_2fsk_128khz.wav": true,
+    "recordings/ota/r1_c_410850khz_sdrsharp_iq.wav": true,
+    "_count": 3
+  },
+  "sdr": {
+    "rtlsdr_python_module": false,
+    "hardware_verified": false,
+    "note": "No RTL-SDR/SoapySDR device will be assumed. Live SDR mode requires an actually attached receiver; OTA replay uses declared recordings."
+  },
+  "cuda_available": true,
+  "torch_version": "2.6.0+cu124",
+  "cuda_device": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "ready_for_launch": true
+}

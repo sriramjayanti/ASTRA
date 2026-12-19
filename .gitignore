@@ -70,3 +70,9 @@ logs/
 secrets/
 *credentials*.json
 team_zips/
+
+# Phase 2 Mentor Connect 02 verified evidence (explicitly tracked so the demo is reproducible)
+!outputs/
+outputs/*
+!outputs/mentor_demo/
+!outputs/mentor_demo/**

@@ -1,0 +1,180 @@
+{
+  "schema": "astra.r2.dataset_manifest.v1",
+  "name": "R2 independent framed blind benchmark (ASTRA Mentor Demo)",
+  "generated_at_utc": "2026-12-19T12:35:39.003269+00:00",
+  "mode": "quick",
+  "is_official_evidence": false,
+  "config": {
+    "mode": "quick",
+    "seed": 20261219,
+    "snr_levels_db": [
+      0.0,
+      10.0,
+      20.0
+    ],
+    "per_cell": 1,
+    "n_ood": 6,
+    "top_k_beam": 12,
+    "top_mods": 4,
+    "top_bauds": 6,
+    "n_samples": 4096,
+    "payload_len": 8,
+    "sample_rate_hz": 192000.0,
+    "frame": {
+      "sync_word_hex": "1ACFFC1D",
+      "crc": "CRC-16-CCITT",
+      "layout": "[SYNC(32b)][LEN(8b)][PAYLOAD(N*8b)][CRC-16(16b)]",
+      "sync_hamming_tolerance_bits": 2
+    },
+    "candidate_policy": {
+      "top_mods": 4,
+      "top_bauds": 6,
+      "beam_K": 12,
+      "ordering": "modulation candidates = fusion probabilities restricted to the deployment's trained/eligible signal classes; baud candidates = SR top-3 + transition candidate + SR ranks 4-5 + transition; pairs ordered by priority = baud_rank + 2*(mod_rank-1) (ties: mod_rank, baud_rank), so Top-1 mod covers bauds 1-6, 2nd mod bauds 1-4, 3rd mod bauds 1-2 for K=12; candidate #1 = (top allowed fusion class, SR top-1)"
+    },
+    "classification_window_policy": "3 windows of 2048 samples (start, center, end) averaged; deployed per-window fusion (0.65/0.35, T=1.5) with deployed statistical prior gating"
+  },
+  "dataset_hash_sha256": "ef5925e4fa4269c19d49c6190897f8c94905a8440df575a70074e0bc0853d528",
+  "generator": "framing-aware synth_iq_window channel model: training-matched SPS {4,6,8,10,12,16,20,24} (constrained so >=2 full CRC frames fit), RRC alpha U(0.20,0.45), multipath 50% (tau 1-4, gain U(0.05,0.28)), CFO U(-1.5%,+1.5%) Fs, random phase, IQ imbalance U(+-0.04), AWGN at target SNR, DC removal + RMS normalization; payloads independently generated per capture; frames = [SYNC 0x1ACFFC1D][LEN][8-byte payload][CRC-16-CCITT] repeated with random gaps",
+  "n_captures": 33,
+  "n_signal_captures": 27,
+  "n_ood_captures": 6,
+  "snr_levels_db": [
+    0.0,
+    10.0,
+    20.0
+  ],
+  "per_cell": 1,
+  "modulations": [
+    "BPSK",
+    "QPSK",
+    "8PSK",
+    "2-FSK",
+    "4-FSK",
+    "MSK",
+    "16QAM",
+    "OOK",
+    "4-ASK"
+  ],
+  "n_modulations": 9,
+  "snr_distribution": {
+    "0": 9,
+    "10": 9,
+    "20": 9
+  },
+  "modulation_distribution": {
+    "8PSK": 3,
+    "BPSK": 3,
+    "2-FSK": 3,
+    "OOK": 3,
+    "MSK": 3,
+    "QPSK": 3,
+    "4-FSK": 3,
+    "16QAM": 3,
+    "4-ASK": 3
+  },
+  "modulation_snr_matrix": {
+    "8PSK": {
+      "0": 1,
+      "20": 1,
+      "10": 1
+    },
+    "BPSK": {
+      "0": 1,
+      "20": 1,
+      "10": 1
+    },
+    "2-FSK": {
+      "0": 1,
+      "20": 1,
+      "10": 1
+    },
+    "OOK": {
+      "20": 1,
+      "10": 1,
+      "0": 1
+    },
+    "MSK": {
+      "10": 1,
+      "0": 1,
+      "20": 1
+    },
+    "QPSK": {
+      "0": 1,
+      "10": 1,
+      "20": 1
+    },
+    "4-FSK": {
+      "20": 1,
+      "10": 1,
+      "0": 1
+    },
+    "16QAM": {
+      "20": 1,
+      "0": 1,
+      "10": 1
+    },
+    "4-ASK": {
+      "0": 1,
+      "20": 1,
+      "10": 1
+    }
+  },
+  "sps_distribution": {
+    "8": 6,
+    "4": 5,
+    "10": 4,
+    "12": 4,
+    "6": 4,
+    "20": 2,
+    "16": 1,
+    "24": 1
+  },
+  "capture_length_samples": 4096,
+  "sample_rate_hz": 192000.0,
+  "frame": {
+    "sync_word_hex": "1ACFFC1D",
+    "crc": "CRC-16-CCITT",
+    "layout": "[SYNC(32b)][LEN(8b)][PAYLOAD(N*8b)][CRC-16(16b)]",
+    "sync_hamming_tolerance_bits": 2
+  },
+  "independent_payloads": true,
+  "unique_payloads": 27,
+  "duplicate_capture_count": 0,
+  "train_eval_overlap": {
+    "verified": true,
+    "method": "eval captures use seed 20261219 with independent per-capture RNG streams; training used seed 42 for CSPB+Locked10 synthetic windows. Benchmark generator is a framing-aware variant (sync+CRC framed payloads, 4096 samples) not the training corpus. SHA-256 of every benchmark capture is compared against all existing .npy dataset files under datasets/ (reuse check). No training corpus is bundled.",
+    "eval_seed": 20261219,
+    "training_seed": 42,
+    "overlap_count": 0,
+    "existing_dataset_files_scanned": 1050,
+    "existing_dataset_hashes_scanned": 1050,
+    "existing_dataset_scan_roots": [
+      "datasets",
+      "test_signals",
+      "full_verification_suite"
+    ],
+    "duplicate_capture_count": 0,
+    "duplicate_ood_capture_count": 0,
+    "unique_payloads": 27,
+    "n_signal_captures": 27,
+    "framed_payload_in_training": false
+  },
+  "ood_captures": {
+    "kinds": {
+      "noise": 2,
+      "cw": 2,
+      "chirp": 2
+    },
+    "note": "OOD captures (noise/two-tone CW/chirp from the UNKNOWN training distribution) are persisted separately and excluded from accuracy/CRC denominators; used only for accidental-validation/OOD reporting."
+  },
+  "blind_manifest_path": "outputs/mentor_demo/quick/benchmark_dataset/blind_manifest.json",
+  "ground_truth_path": "outputs/mentor_demo/quick/benchmark_dataset/ground_truth.json",
+  "dataset_manifest_path": "outputs/mentor_demo/quick/benchmark_dataset/dataset_manifest.json",
+  "captures_dir": "outputs/mentor_demo/quick/benchmark_dataset/captures",
+  "ood_captures_dir": "outputs/mentor_demo/quick/benchmark_dataset/ood_captures",
+  "file_sha256": {
+    "blind_manifest": "b05ebe534a041b331cc9385218214b0c5c6c70dd8502b2a72596d28aa48c1025",
+    "ground_truth": "ea9de98a7a9da161107978568b4205d064da4b92ba17798394b32aa001a904e6"
+  }
+}

@@ -1,0 +1,579 @@
+{
+  "capture_id": "cap_0010",
+  "blind_input_npy": "outputs/mentor_demo/benchmark_dataset/captures/cap_0010.npy",
+  "blind:": true,
+  "predictions": {
+    "resnet1d": {
+      "predicted_class": "BPSK",
+      "confidence": 0.787552,
+      "top_k": [
+        {
+          "rank": 1,
+          "class": "BPSK",
+          "probability": 0.787552
+        },
+        {
+          "rank": 2,
+          "class": "QPSK",
+          "probability": 0.020155
+        },
+        {
+          "rank": 3,
+          "class": "OOK",
+          "probability": 0.018722
+        },
+        {
+          "rank": 4,
+          "class": "UNKNOWN",
+          "probability": 0.016275
+        },
+        {
+          "rank": 5,
+          "class": "256QAM",
+          "probability": 0.016262
+        }
+      ],
+      "probabilities": {
+        "2-FSK": 0.015218,
+        "4-FSK": 0.015437,
+        "BPSK": 0.787552,
+        "QPSK": 0.020155,
+        "8PSK": 0.010816,
+        "16PSK": 0.013989,
+        "DQPSK": 0.014906,
+        "MSK": 0.013672,
+        "16QAM": 0.0087,
+        "32QAM": 0.015236,
+        "64QAM": 0.014087,
+        "256QAM": 0.016262,
+        "4-ASK": 0.007893,
+        "8-ASK": 0.01108,
+        "OOK": 0.018722,
+        "UNKNOWN": 0.016275
+      }
+    },
+    "spectrogram_cnn": {
+      "predicted_class": "BPSK",
+      "confidence": 0.798585,
+      "top_k": [
+        {
+          "rank": 1,
+          "class": "BPSK",
+          "probability": 0.798585
+        },
+        {
+          "rank": 2,
+          "class": "QPSK",
+          "probability": 0.026417
+        },
+        {
+          "rank": 3,
+          "class": "8PSK",
+          "probability": 0.021902
+        },
+        {
+          "rank": 4,
+          "class": "4-ASK",
+          "probability": 0.018959
+        },
+        {
+          "rank": 5,
+          "class": "OOK",
+          "probability": 0.015959
+        }
+      ],
+      "probabilities": {
+        "2-FSK": 0.007027,
+        "4-FSK": 0.012168,
+        "BPSK": 0.798585,
+        "QPSK": 0.026417,
+        "8PSK": 0.021902,
+        "16PSK": 0.011158,
+        "DQPSK": 0.012186,
+        "MSK": 0.012953,
+        "16QAM": 0.01037,
+        "32QAM": 0.0105,
+        "64QAM": 0.010761,
+        "256QAM": 0.011172,
+        "4-ASK": 0.018959,
+        "8-ASK": 0.010653,
+        "OOK": 0.015959,
+        "UNKNOWN": 0.00923
+      }
+    },
+    "fusion": {
+      "predicted_class": "BPSK",
+      "confidence": 0.6923,
+      "top_k": [
+        {
+          "rank": 1,
+          "class": "BPSK",
+          "probability": 0.6923
+        },
+        {
+          "rank": 2,
+          "class": "OOK",
+          "probability": 0.04655
+        },
+        {
+          "rank": 3,
+          "class": "256QAM",
+          "probability": 0.037982
+        },
+        {
+          "rank": 4,
+          "class": "32QAM",
+          "probability": 0.035623
+        },
+        {
+          "rank": 5,
+          "class": "64QAM",
+          "probability": 0.033902
+        }
+      ],
+      "probabilities": {
+        "2-FSK": 0.00054,
+        "4-FSK": 0.000625,
+        "BPSK": 0.6923,
+        "QPSK": 0.01956,
+        "8PSK": 0.012863,
+        "16PSK": 0.011367,
+        "DQPSK": 0.012206,
+        "MSK": 0.000587,
+        "16QAM": 0.024349,
+        "32QAM": 0.035623,
+        "64QAM": 0.033902,
+        "256QAM": 0.037982,
+        "4-ASK": 0.030815,
+        "8-ASK": 0.028657,
+        "OOK": 0.04655,
+        "UNKNOWN": 0.012072
+      }
+    },
+    "window_policy": "3 x 2048-sample windows averaged; deployed per-window fusion (0.65/0.35, T=1.5, statistical prior gating)",
+    "per_window": [
+      {
+        "window_start": 0,
+        "fusion_predicted_class": "BPSK",
+        "fusion_confidence": 0.68809
+      },
+      {
+        "window_start": 1024,
+        "fusion_predicted_class": "BPSK",
+        "fusion_confidence": 0.71111
+      },
+      {
+        "window_start": 2048,
+        "fusion_predicted_class": "BPSK",
+        "fusion_confidence": 0.6777
+      }
+    ]
+  },
+  "baud_estimation": {
+    "best_symbol_rate_hz": 32000.0,
+    "confidence": 120.2417,
+    "status": "ESTIMATED",
+    "top_candidates": [
+      {
+        "rank": 1,
+        "rate_hz": 32000.0,
+        "score": 120.2417,
+        "samples_per_symbol": 6.0
+      },
+      {
+        "rank": 2,
+        "rate_hz": 25261.93,
+        "score": 58.855,
+        "samples_per_symbol": 7.6
+      },
+      {
+        "rank": 3,
+        "rate_hz": 26379.49,
+        "score": 43.3356,
+        "samples_per_symbol": 7.278
+      },
+      {
+        "rank": 4,
+        "rate_hz": 28574.68,
+        "score": 31.5645,
+        "samples_per_symbol": 6.719
+      },
+      {
+        "rank": 5,
+        "rate_hz": 30671.04,
+        "score": 26.1638,
+        "samples_per_symbol": 6.26
+      },
+      {
+        "rank": 6,
+        "rate_hz": 23992.23,
+        "score": 25.7618,
+        "samples_per_symbol": 8.003
+      },
+      {
+        "rank": 7,
+        "rate_hz": 19169.4,
+        "score": 13.5983,
+        "samples_per_symbol": 10.016
+      },
+      {
+        "rank": 8,
+        "rate_hz": 19784.62,
+        "score": 9.1002,
+        "samples_per_symbol": 9.705
+      },
+      {
+        "rank": 9,
+        "rate_hz": 4825.12,
+        "score": 4.2466,
+        "samples_per_symbol": 39.792
+      },
+      {
+        "rank": 10,
+        "rate_hz": 39425.27,
+        "score": 4.1088,
+        "samples_per_symbol": 4.87
+      }
+    ],
+    "latency_ms": 172.43,
+    "error": null,
+    "model_version": "astra_symbol_rate_xgb_v1.0",
+    "ranker_fitted": true
+  },
+  "candidate_generation": {
+    "modulation_candidates": [
+      {
+        "modulation": "BPSK",
+        "probability": 0.6923,
+        "mod_rank": 1
+      },
+      {
+        "modulation": "OOK",
+        "probability": 0.04655,
+        "mod_rank": 2
+      },
+      {
+        "modulation": "4-ASK",
+        "probability": 0.030815,
+        "mod_rank": 3
+      },
+      {
+        "modulation": "16QAM",
+        "probability": 0.024349,
+        "mod_rank": 4
+      }
+    ],
+    "baud_candidates": [
+      {
+        "rate_hz": 32000.0,
+        "score": 120.2417,
+        "source": "symbol_rate_xgb",
+        "rank": 1,
+        "baud_rank": 1
+      },
+      {
+        "rate_hz": 25261.93,
+        "score": 58.855,
+        "source": "symbol_rate_xgb",
+        "rank": 2,
+        "baud_rank": 2
+      },
+      {
+        "rate_hz": 26379.49,
+        "score": 43.3356,
+        "source": "symbol_rate_xgb",
+        "rank": 3,
+        "baud_rank": 3
+      },
+      {
+        "rate_hz": 24000.0,
+        "score": 196849971828823.78,
+        "source": "transition_rate_inst_freq",
+        "peak_rank": 1,
+        "baud_rank": 4
+      },
+      {
+        "rate_hz": 28574.68,
+        "score": 31.5645,
+        "source": "symbol_rate_xgb",
+        "rank": 4,
+        "baud_rank": 5
+      },
+      {
+        "rate_hz": 30671.04,
+        "score": 26.1638,
+        "source": "symbol_rate_xgb",
+        "rank": 5,
+        "baud_rank": 6
+      }
+    ],
+    "transition_baud_candidates": [
+      {
+        "rate_hz": 24000.0,
+        "score": 196849971828823.78,
+        "source": "transition_rate_inst_freq",
+        "peak_rank": 1
+      },
+      {
+        "rate_hz": 24000.0,
+        "score": 573.6107,
+        "source": "transition_rate_envelope",
+        "peak_rank": 1
+      },
+      {
+        "rate_hz": 48000.0,
+        "score": 183555273746306.4,
+        "source": "transition_rate_inst_freq",
+        "peak_rank": 2
+      },
+      {
+        "rate_hz": 48000.0,
+        "score": 526.8949,
+        "source": "transition_rate_envelope",
+        "peak_rank": 2
+      },
+      {
+        "rate_hz": 15421.88,
+        "score": 179378998878914.3,
+        "source": "transition_rate_inst_freq",
+        "peak_rank": 3
+      },
+      {
+        "rate_hz": 15421.88,
+        "score": 525.6041,
+        "source": "transition_rate_envelope",
+        "peak_rank": 3
+      },
+      {
+        "rate_hz": 12000.0,
+        "score": 0.0,
+        "source": "transition_rate_inst_freq_half",
+        "peak_rank": 99
+      },
+      {
+        "rate_hz": 12000.0,
+        "score": 0.0,
+        "source": "transition_rate_envelope_half",
+        "peak_rank": 99
+      },
+      {
+        "rate_hz": 48000.0,
+        "score": 0.0,
+        "source": "transition_rate_inst_freq_double",
+        "peak_rank": 99
+      },
+      {
+        "rate_hz": 48000.0,
+        "score": 0.0,
+        "source": "transition_rate_envelope_double",
+        "peak_rank": 99
+      }
+    ],
+    "beam_size_K": 12,
+    "candidates_evaluated": 5
+  },
+  "candidate_evidence": [
+    {
+      "rank": 1,
+      "modulation": "BPSK",
+      "symbol_rate_hz": 32000.0,
+      "sps": 6.0,
+      "mod_rank": 1,
+      "baud_rank": 1,
+      "baud_source": "symbol_rate_xgb",
+      "sync_success": true,
+      "sync_score": 0.7836,
+      "sync_found": false,
+      "symbol_count": 682,
+      "demod_status": "DEMOD_WEAK",
+      "demod_success": true,
+      "evm_percent": 38.11,
+      "crc_passed": false,
+      "payload_hex": "",
+      "payload_ascii": "",
+      "crc_received": "",
+      "crc_computed": "",
+      "sync_offset_bits": -1,
+      "inverted_polarity": false,
+      "variant_index": null,
+      "n_variants": 3,
+      "selected": false,
+      "is_winner": false,
+      "latency_ms": 57.63,
+      "reason": "No sync word match within Hamming tolerance"
+    },
+    {
+      "rank": 2,
+      "modulation": "BPSK",
+      "symbol_rate_hz": 25261.93,
+      "sps": 7.6,
+      "mod_rank": 1,
+      "baud_rank": 2,
+      "baud_source": "symbol_rate_xgb",
+      "sync_success": true,
+      "sync_score": 0.735,
+      "sync_found": false,
+      "symbol_count": 537,
+      "demod_status": "DEMOD_WEAK",
+      "demod_success": true,
+      "evm_percent": 40.92,
+      "crc_passed": false,
+      "payload_hex": "",
+      "payload_ascii": "",
+      "crc_received": "",
+      "crc_computed": "",
+      "sync_offset_bits": -1,
+      "inverted_polarity": false,
+      "variant_index": null,
+      "n_variants": 3,
+      "selected": false,
+      "is_winner": false,
+      "latency_ms": 29.25,
+      "reason": "No sync word match within Hamming tolerance"
+    },
+    {
+      "rank": 3,
+      "modulation": "BPSK",
+      "symbol_rate_hz": 26379.49,
+      "sps": 7.278,
+      "mod_rank": 1,
+      "baud_rank": 3,
+      "baud_source": "symbol_rate_xgb",
+      "sync_success": true,
+      "sync_score": 0.7512,
+      "sync_found": false,
+      "symbol_count": 561,
+      "demod_status": "DEMOD_WEAK",
+      "demod_success": true,
+      "evm_percent": 38.47,
+      "crc_passed": false,
+      "payload_hex": "",
+      "payload_ascii": "",
+      "crc_received": "",
+      "crc_computed": "",
+      "sync_offset_bits": -1,
+      "inverted_polarity": false,
+      "variant_index": null,
+      "n_variants": 3,
+      "selected": false,
+      "is_winner": false,
+      "latency_ms": 21.55,
+      "reason": "No sync word match within Hamming tolerance"
+    },
+    {
+      "rank": 4,
+      "modulation": "OOK",
+      "symbol_rate_hz": 32000.0,
+      "sps": 6.0,
+      "mod_rank": 2,
+      "baud_rank": 1,
+      "baud_source": "symbol_rate_xgb",
+      "sync_success": true,
+      "sync_score": 0.7783,
+      "sync_found": false,
+      "symbol_count": 682,
+      "demod_status": "DEMOD_WEAK",
+      "demod_success": true,
+      "evm_percent": 100.0,
+      "crc_passed": false,
+      "payload_hex": "",
+      "payload_ascii": "",
+      "crc_received": "",
+      "crc_computed": "",
+      "sync_offset_bits": -1,
+      "inverted_polarity": false,
+      "variant_index": null,
+      "n_variants": 2,
+      "selected": false,
+      "is_winner": false,
+      "latency_ms": 31.28,
+      "reason": "No sync word match within Hamming tolerance"
+    },
+    {
+      "rank": 5,
+      "modulation": "BPSK",
+      "symbol_rate_hz": 24000.0,
+      "sps": 8.0,
+      "mod_rank": 1,
+      "baud_rank": 4,
+      "baud_source": "transition_rate_inst_freq",
+      "sync_success": true,
+      "sync_score": 0.9339,
+      "sync_found": true,
+      "symbol_count": 511,
+      "demod_status": "DEMOD_PASSED",
+      "demod_success": true,
+      "evm_percent": 15.65,
+      "crc_passed": true,
+      "payload_hex": "77363a74756e3076",
+      "payload_ascii": "w6:tun0v",
+      "crc_received": "0xE6A1",
+      "crc_computed": "0xE6A1",
+      "sync_offset_bits": 12,
+      "inverted_polarity": false,
+      "variant_index": 0,
+      "n_variants": 3,
+      "selected": true,
+      "is_winner": true,
+      "latency_ms": 37.94,
+      "reason": "CRC-16-CCITT PASS at bit 12 (inverted=False)"
+    }
+  ],
+  "top1": {
+    "evaluated": true,
+    "crc_pass": false,
+    "payload_hex": "",
+    "sync_found": false,
+    "sync_found_any": false,
+    "latency_ms": 57.63,
+    "candidates_evaluated": 1,
+    "winner_rank": 1,
+    "winner_modulation": "BPSK",
+    "winner_symbol_rate_hz": 32000.0,
+    "reason": "No sync word match within Hamming tolerance"
+  },
+  "topk": {
+    "evaluated": true,
+    "crc_pass": true,
+    "payload_hex": "77363a74756e3076",
+    "sync_found": true,
+    "sync_found_any": true,
+    "latency_ms": 177.65,
+    "candidates_evaluated": 5,
+    "winner_rank": 5,
+    "winner_modulation": "BPSK",
+    "winner_symbol_rate_hz": 24000.0,
+    "reason": "CRC-16-CCITT PASS at bit 12 (inverted=False)"
+  },
+  "timings": {
+    "classification_ms": 96.23,
+    "baud_ms": 172.43,
+    "recovery_topk_ms": 177.65,
+    "recovery_top1_ms": 57.63,
+    "total_ms": 451.99
+  },
+  "reference": {
+    "modulation": "BPSK",
+    "snr_db": 20.0,
+    "sps": 8,
+    "symbol_rate_hz": 24000.0,
+    "cfo_hz": -2412.69,
+    "payload_hex": "77363a74756e3076",
+    "crc16": "0xE6A1",
+    "is_ood": false
+  },
+  "reference_visibility": "Reference is post-hoc only and is NOT used by blind inference/recovery; UI may hide until REVEAL.",
+  "comparison": {
+    "mod_top1_correct": true,
+    "mod_top3_correct": true,
+    "top1_crc_pass": false,
+    "top1_payload_exact": false,
+    "topk_crc_pass": true,
+    "topk_payload_exact": true,
+    "topk_winner_mod": "BPSK",
+    "topk_winner_baud_hz": 24000.0,
+    "topk_winner_rank": 5,
+    "topk_candidates_evaluated": 5,
+    "rescued_by_beam": true
+  }
+}
