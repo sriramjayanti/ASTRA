@@ -46,3 +46,20 @@ def get_monospace_stylesheet() -> str:
     background-color: {bg};
     font-size: 11px;
     """
+
+
+SEMANTIC_BADGE_COLORS = {
+    "pass": ("#E6F4EA", "#2E6F40", "#C5E2CE"),
+    "warn": ("#FEF7E0", "#8A6116", "#F3E2AE"),
+    "fail": ("#FCE8E6", "#9A3B36", "#F2CFCB"),
+    "neutral": ("#F1F5F9", "#475569", "#E2E8F0"),
+}
+
+
+def get_semantic_badge_style(kind: str = "neutral") -> str:
+    """Returns QSS for semantic pill badges (pass, warn, fail, neutral)."""
+    bg, fg, border = SEMANTIC_BADGE_COLORS.get(kind, SEMANTIC_BADGE_COLORS["neutral"])
+    return (
+        f"background-color: {bg}; color: {fg}; border: 1px solid {border}; "
+        "border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600;"
+    )
