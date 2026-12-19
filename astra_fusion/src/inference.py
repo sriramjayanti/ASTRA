@@ -54,9 +54,14 @@ class ASTRAFusionEngine:
         top_k: int = 3,
         thresholds: Optional[Dict[str, float]] = None,
         learned_model: Optional[LearnedFusionMLP] = None,
-        device: str = "cpu",
+        device: str = "auto",
     ):
-        self.device = device
+        if not device or str(device).lower() == "auto":
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        elif str(device).lower().startswith("cuda") and not torch.cuda.is_available():
+            self.device = "cpu"
+        else:
+            self.device = str(device)
         self.config: Dict[str, Any] = {}
 
         if config_path and os.path.exists(config_path):

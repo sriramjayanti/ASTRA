@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 import numpy as np
+import torch
 import websockets
 from scipy import signal as sp_signal
 
@@ -93,7 +94,8 @@ def isolate_narrowband_carrier(
 
 
 async def run_live_broadcaster_check(host: str = "hasenberg01.kiwisdr.ch") -> None:
-    eng = ASTRAFusionEngine(config_path=str(ROOT / "astra_fusion/configs/fusion_config.yaml"), device="cuda")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    eng = ASTRAFusionEngine(config_path=str(ROOT / "astra_fusion/configs/fusion_config.yaml"), device=device)
     xgb_r = XGBoostSymbolRateRanker()
     xgb_r.load(str(ROOT / "checkpoints/symbol_rate_ranker.joblib"))
 
