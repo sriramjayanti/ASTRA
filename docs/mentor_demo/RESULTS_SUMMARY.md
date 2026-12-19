@@ -196,6 +196,10 @@ improvement and no false-positive regression. The beam does **not** solve recove
   `7c38c0f`, branch `master`, dirty-state flag, seed, dataset/config/checkpoint SHA-256,
   Python/dependency versions, CUDA device, timestamps, per-capture rows, OOD rows,
   candidate traces for the demo captures, and audit results.
+- The measurement was made while the deliverables were still uncommitted (`git_dirty=true`);
+  the verified deliverables were subsequently committed as `9b3b87b` on top of the R3/R4
+  commit `16b0205`. This preserves exact run-time provenance while making the evidence
+  reproducible from the tree.
 - Checkpoint hashes (current, matching `models/model_manifest.json`):
   - 1D ResNet `checkpoints/astra_resnet1d_v2.pt` — `449234156e5271f5…`
   - 2D CNN `checkpoints/astra_spectrogram_cnn_v2.pt` — `510565ba69df104e…`

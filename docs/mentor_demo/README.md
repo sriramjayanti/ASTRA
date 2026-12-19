@@ -7,6 +7,7 @@
 | Full R1 methodology & provenance | [`R1_EVIDENCE.md`](R1_EVIDENCE.md) |
 | R2 blind-integrity audit | [`R2_INTEGRITY_AUDIT.md`](R2_INTEGRITY_AUDIT.md) |
 | Machine-readable verification table | [`REQUIREMENTS_VERIFICATION.md`](REQUIREMENTS_VERIFICATION.md) → [`requirements.json`](../../outputs/mentor_demo/requirements.json) |
+| Tests / UI flows executed | [`VERIFICATION_LOG.md`](VERIFICATION_LOG.md) |
 
 ## One-command launch
 
@@ -81,6 +82,17 @@ Full detail, per-modulation numbers, benchmark configuration and limitations are
 # Tests
 .\.venv\Scripts\python.exe -m pytest astra_gui/tests phase2/tests -q
 ```
+
+## Repository state / provenance note
+
+The R1 and R2 measurements were executed while the working tree was on base commit
+`7c38c0f` with uncommitted deliverable changes (`git_dirty=true` is recorded in the R2
+provenance, alongside the full git status summary). The verified deliverables were then
+committed as `9b3b87b` on top of the R3/R4 commit `16b0205`. The evidence is therefore
+reproducible from the committed tree, while the artifact honestly records the exact
+working-tree state at measurement time. R2's `run_id`, dataset/config hashes and
+checkpoint SHA-256 values are the authoritative identifiers for the measurement; do not
+substitute an older run's numbers.
 
 ## Important honesty notes
 
