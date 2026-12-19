@@ -5,11 +5,12 @@ Signal Journey Timeline, and Bottom Scientific Dock.
 """
 
 from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QFileDialog, QMessageBox
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QFileDialog, QMessageBox,
+    QFrame, QLabel, QPushButton, QStackedWidget
 )
 from PySide6.QtCore import Qt, QKeyCombination
 from PySide6.QtGui import QKeySequence, QShortcut, QGuiApplication
-from typing import Optional
+from typing import Optional, List
 import numpy as np
 
 from .state_store import GUIStateStore
@@ -17,12 +18,17 @@ from .pipeline_controller import ASTRAPipelineController
 from ..core.event_bus import VisualizationEventBus
 from ..core.stage_registry import StageRegistry
 from ..theme.theme_manager import ThemeManager
+from ..theme.styles import get_semantic_badge_style
 
 from ..widgets.top_bar import TopBarWidget
 from ..widgets.pipeline_navigator import PipelineNavigator
 from ..widgets.evidence_panel import EvidencePanel
 from ..widgets.timeline import SignalJourneyTimeline
 from ..widgets.scientific_dock import ScientificDock
+from ..widgets.r1_triage_tab import R1LiveTriageTab
+from ..widgets.r2_benchmark_tab import R2BenchmarkTab
+from ..widgets.r3_reports_tab import R3AnalystReportsTab
+from ..widgets.r4_access_tab import R4AccessAuditTab
 from ..world3d.signal_world import SignalWorldWidget
 
 
@@ -49,7 +55,8 @@ class ASTRAMainWindow(QMainWindow):
             self.resize(1280, 800)
 
         self.tm = ThemeManager.get_instance()
-        self.setStyleSheet(self.tm.build_stylesheet())
+        self.setMinimumWidth(360)
+        self.setStyleSheet(self.tm.build_minimal_stylesheet())
 
         self.state = GUIStateStore.get_instance()
         self.bus = VisualizationEventBus.get_instance()
@@ -65,12 +72,66 @@ class ASTRAMainWindow(QMainWindow):
         self.setCentralWidget(central_container)
 
         root_layout = QVBoxLayout(central_container)
-        root_layout.setContentsMargins(4, 4, 4, 4)
-        root_layout.setSpacing(4)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        # 0. Phase-2 Minimal Header Bar (R1-R4 + Workstation)
+        self.header_bar = QFrame()
+        self.header_bar.setObjectName("HeaderBar")
+        h_lay = QHBoxLayout(self.header_bar)
+        h_lay.setContentsMargins(12, 8, 12, 8)
+        h_lay.setSpacing(10)
+
+        rf_badge = QLabel("RF")
+        rf_badge.setFixedSize(28, 28)
+        rf_badge.setAlignment(Qt.AlignCenter)
+        rf_badge.setStyleSheet("background-color: #334155; color: #FFFFFF; border-radius: 6px; font-family: Consolas, monospace; font-weight: 700; font-size: 12px;")
+        h_lay.addWidget(rf_badge)
+
+        brand_lbl = QLabel("ASTRA · Phase 2 (R1–R4)")
+        brand_lbl.setStyleSheet("font-weight: 700; font-size: 14px; color: #1E293B;")
+        h_lay.addWidget(brand_lbl)
+
+        self._nav_container = QWidget()
+        nav_lay = QHBoxLayout(self._nav_container)
+        nav_lay.setContentsMargins(8, 0, 0, 0)
+        nav_lay.setSpacing(4)
+        self._nav_buttons: List[QPushButton] = []
+        nav_items = ["R1 Live Triage", "R2 Benchmark", "R3 Reports", "R4 Access & Log", "Workstation"]
+        for idx, label in enumerate(nav_items):
+            btn = QPushButton(label)
+            btn.setObjectName("NavTab")
+            btn.setProperty("active", "true" if idx == 0 else "false")
+            btn.clicked.connect(lambda _chk=False, i=idx: self.show_phase2_screen(i))
+            nav_lay.addWidget(btn)
+            self._nav_buttons.append(btn)
+        h_lay.addWidget(self._nav_container, 1)
+
+        self.role_pill = QPushButton("Role: Analyst")
+        self.role_pill.setStyleSheet(get_semantic_badge_style("neutral"))
+        self.role_pill.clicked.connect(lambda: self.show_phase2_screen(3))
+        h_lay.addWidget(self.role_pill)
+        root_layout.addWidget(self.header_bar)
+
+        # Stacked Screens (R1, R2, R3, R4, Workstation)
+        self.main_stack = QStackedWidget()
+        self.r1_tab = R1LiveTriageTab()
+        self.r2_tab = R2BenchmarkTab()
+        self.r3_tab = R3AnalystReportsTab()
+        self.r4_tab = R4AccessAuditTab()
+        self.main_stack.addWidget(self.r1_tab)
+        self.main_stack.addWidget(self.r2_tab)
+        self.main_stack.addWidget(self.r3_tab)
+        self.main_stack.addWidget(self.r4_tab)
+
+        self.workstation_view = QWidget()
+        ws_layout = QVBoxLayout(self.workstation_view)
+        ws_layout.setContentsMargins(4, 4, 4, 4)
+        ws_layout.setSpacing(4)
 
         # 1. Top Command Bar
         self.top_bar = TopBarWidget()
-        root_layout.addWidget(self.top_bar)
+        ws_layout.addWidget(self.top_bar)
 
         # 2. Main Middle Splitter (Left: Navigator | Center: 3D World | Right: Evidence)
         self.mid_splitter = QSplitter(Qt.Horizontal)
@@ -105,7 +166,26 @@ class ASTRAMainWindow(QMainWindow):
         self.vert_splitter.addWidget(bottom_container)
         self.vert_splitter.setSizes([620, 360])
 
-        root_layout.addWidget(self.vert_splitter)
+        ws_layout.addWidget(self.vert_splitter)
+        self.main_stack.addWidget(self.workstation_view)
+        root_layout.addWidget(self.main_stack, 1)
+
+        # Mobile Bottom Nav (visible below 760px width for 360px phones)
+        self.bottom_nav = QFrame()
+        self.bottom_nav.setStyleSheet("background-color: #FFFFFF; border-top: 1px solid #E2E8F0;")
+        bn_lay = QHBoxLayout(self.bottom_nav)
+        bn_lay.setContentsMargins(4, 4, 4, 4)
+        bn_lay.setSpacing(4)
+        self._m_nav_buttons: List[QPushButton] = []
+        for idx, short_lbl in enumerate(["R1", "R2", "R3", "R4"]):
+            mb = QPushButton(short_lbl)
+            mb.setObjectName("NavTab")
+            mb.setProperty("active", "true" if idx == 0 else "false")
+            mb.clicked.connect(lambda _chk=False, i=idx: self.show_phase2_screen(i))
+            bn_lay.addWidget(mb)
+            self._m_nav_buttons.append(mb)
+        self.bottom_nav.setVisible(False)
+        root_layout.addWidget(self.bottom_nav)
 
     def _wire_signals(self):
         """Connects state store, pipeline controller, and UI widgets."""
@@ -140,6 +220,40 @@ class ASTRAMainWindow(QMainWindow):
         self.scientific_dock.burst_queue.analyze_all_requested.connect(self._on_analyze_all_bursts)
         self._active_burst_id: Optional[str] = None
         self._run_burst_queue_all: bool = False
+
+        # Phase-2 R1-R4 Cross-Tab Wiring
+        self.r1_tab.burst_selected_for_report.connect(self.r3_tab.load_burst_result)
+        self.r3_tab.audit_event.connect(self.r4_tab.record_audit)
+        self.r4_tab.role_changed.connect(self._on_role_changed)
+
+    def show_phase2_screen(self, index: int) -> None:
+        self.main_stack.setCurrentIndex(index)
+        for i, b in enumerate(self._nav_buttons):
+            b.setProperty("active", "true" if i == index else "false")
+            b.style().unpolish(b)
+            b.style().polish(b)
+        for i, mb in enumerate(self._m_nav_buttons):
+            mb.setProperty("active", "true" if i == index else "false")
+            mb.style().unpolish(mb)
+            mb.style().polish(mb)
+
+    def _on_role_changed(self, user: str, role: str) -> None:
+        from ..core.rbac import ROLE_LABELS, has_role_permission
+        label = ROLE_LABELS.get(role, role.title())
+        self.role_pill.setText(f"{label} ({user})")
+        self.role_pill.setStyleSheet(get_semantic_badge_style("pass" if role == "admin" else ("warn" if role == "student" else "neutral")))
+        can_cap, _ = has_role_permission(role, "capture_rf")
+        can_rep, level_rep = has_role_permission(role, "generate_reports")
+        self.r1_tab.btn_live_cap.setEnabled(can_cap)
+        self.r3_tab.btn_batch.setEnabled(can_rep and level_rep != "sample")
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        narrow = self.width() < 760
+        if hasattr(self, "_nav_container"):
+            self._nav_container.setVisible(not narrow)
+        if hasattr(self, "bottom_nav"):
+            self.bottom_nav.setVisible(narrow)
 
     def _setup_shortcuts(self):
         """Keyboard shortcuts for power users."""
@@ -478,6 +592,8 @@ class ASTRAMainWindow(QMainWindow):
         """Gracefully cancels any active background pipeline worker before exit."""
         try:
             self.controller.cancel_analysis()
+            self.r1_tab.shutdown_workers()
+            self.r3_tab.shutdown_workers()
         except Exception:
             pass
         super().closeEvent(event)
