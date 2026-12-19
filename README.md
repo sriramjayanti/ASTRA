@@ -35,7 +35,7 @@ This uses the existing `.venv`, validates dependencies and checkpoint SHA-256 ha
 
 ---
 
-## R3 & R4 — Analyst Reports, Batch, SigMF and Secure Access (new white workstation)
+## R3 & R4 - Analyst Reports, Batch, SigMF and Secure Access (new white workstation)
 
 The normal launch now opens the updated white **R1 Live Triage / R2 Benchmark / R3 Reports / R4 Access & Log** workstation:
 
@@ -47,18 +47,18 @@ Sign in through **R4 Access & Log** first (credentials/secrets are in the gitign
 `.env`; `.env.example` documents every name). The R4 screen then unlocks R3 capture
 reporting/SigMF export and the R1 KiwiSDR live capture.
 
-- **R3 Reports** — preloads the real verified R2 capture (`cap_0001`) after sign-in; exports
+- **R3 Reports** - preloads the real verified R2 capture (`cap_0001`) after sign-in; exports
   white HTML + PDF reports (spectrum, constellation, chosen parameters, candidate
   rejection reasons, payload + SYNC/HEADER/PAYLOAD/CRC structure), SigMF v1.2 pairs
   with reopen verification, and runs a Batch-50 folder with CSV/JSON/HTML summaries.
   Evidence: [`docs/r3_demo/R3_EVIDENCE.md`](docs/r3_demo/R3_EVIDENCE.md).
-- **R4 Access & Log** — real FastAPI (JWT + bcrypt) login as analyst/admin, real 403s,
+- **R4 Access & Log** - real FastAPI (JWT + bcrypt) login as analyst/admin, real 403s,
   422 validation/path-traversal blocks, 429 rate limiting, admin-only real audit trail,
   and hashed users/secrets configuration. Evidence: [`docs/r4_demo/R4_EVIDENCE.md`](docs/r4_demo/R4_EVIDENCE.md).
-- **KiwiSDR live capture** — R1 → Start Live Capture uses the public KiwiSDR handshake
+- **KiwiSDR live capture** - R1 → Start Live Capture uses the public KiwiSDR handshake
   (`cfg_loaded`), honours the **Capture Time (seconds)** field, and is receive-only.
   A real 5 s capture is saved in `docs/r3_demo/live_capture/`.
-- **R3 batch inputs** — 50 real contiguous OTA slices are in `docs/r3_demo/batch_50_real/`.
+- **R3 batch inputs** - 50 real contiguous OTA slices are in `docs/r3_demo/batch_50_real/`.
   They are unframed, so the honest batch CRC result is 0/50; all 50 are processed and
   summarised with 0 errors.
 
@@ -107,7 +107,7 @@ python -m astra_cli.main analyze test_signals/signal_02_8psk_burst.wav --output 
 In modern Electronic Support Measures (ESM), SIGINT, spectrum monitoring, and emergency communications:
 - **Massive Ingestion of Blind RF Signals:** Intercepted transmissions arrive without metadata, framing descriptors, or protocol indicators.
 - **Severe Channel Impairments:** Signals suffer from carrier frequency offsets (CFO), fractional timing offsets, multipath fading, phase noise, and low signal-to-noise ratios (SNR).
-- **Compounded Search Combinatorics:** Manual analysis requires trial-and-error across modulation families, symbol rates, symbol timing, deinterleavers, FEC codes, and framing synchronizers—taking hours per capture.
+- **Compounded Search Combinatorics:** Manual analysis requires trial-and-error across modulation families, symbol rates, symbol timing, deinterleavers, FEC codes, and framing synchronizers-taking hours per capture.
 
 ### The ASTRA Solution
 ASTRA automates this entire chain end-to-end using a **multi-hypothesis beam search architecture** coupled with **deep neural network classifiers** and **deterministic DSP/cryptographic validators**, recovering ground-truth digital payloads in milliseconds.

@@ -105,7 +105,7 @@ class R4AccessAuditTab(QWidget):
             self._api_error = str(exc)
             self._audit_log_path = ROOT / "docs" / "audit_log.jsonl"
 
-        self._build_ui()
+        self._build_ui()  # layout preserved; data is API-backed
         self._refresh_views()
 
     def _build_ui(self) -> None:
@@ -169,10 +169,10 @@ class R4AccessAuditTab(QWidget):
         kv_grid = QGridLayout()
         kv_grid.setSpacing(8)
         items = [
-            ("Hashing", "bcrypt / PBKDF2 (.env)"),
+            ("Hashing", "bcrypt + JWT secret (.env)"),
             ("AuthZ Layers", "Role + Resource Scope"),
             ("Rate Limit", "5 req / 10s (HTTP 429)"),
-            ("Audit Log", "Admin/Auditor Read-Only"),
+            ("Audit Log", "Admin-only · payloads excluded"),
         ]
         for idx, (k, v) in enumerate(items):
             box = QFrame()
@@ -259,7 +259,7 @@ class R4AccessAuditTab(QWidget):
 
         # 4. Admin / Auditor Audit Log Card
         self.role_badge = make_badge("Signed out", "neutral")
-        audit_card, audit_lay = make_card("Audit Log (Admin / Auditor Only — Payloads & Secrets Excluded)", self.role_badge)
+        audit_card, audit_lay = make_card("Audit Log (Admin Only — Payloads & Secrets Excluded)", self.role_badge)
         self.forbidden_banner = QLabel(
             "403 Forbidden: Current role does not have permission to view the admin audit log. Sign in as Admin to inspect critical actions."
         )
