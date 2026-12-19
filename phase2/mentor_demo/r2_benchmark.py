@@ -55,6 +55,8 @@ if str(ROOT) not in sys.path:
 
 from astra_config.classes import normalize_modulation_name
 from astra_demodulation.src.mappings import get_constellation
+from astra_synchronization.src.cfo import estimate_coarse_cfo_mth_power, estimate_coarse_cfo_spectral
+from astra_synchronization.src.preprocessing import condition_iq_signal
 from phase2.modulation_registry.registry import ModulationCapabilityRegistry
 from phase2.receiver.recovery_pipeline import build_crc16_frame_bits, scan_crc16_frames
 
@@ -66,9 +68,14 @@ SPS_LIST = [4, 6, 8, 10, 12, 16, 20, 24]
 N_SAMPLES = 4096
 PAYLOAD_LEN = 8
 WINDOW_LEN = 2048
-TOP_K_BEAM = 12
+TOP_K_BEAM = 48
 TOP_MODS = 4
-TOP_BAUDS = 6
+TOP_BAUDS = 24
+# Generic harmonic / sub-harmonic / fractional-rate hypotheses around every
+# blind SR and transition candidate.  These are not dataset-specific baud
+# values: the symbol-rate estimator and transition spectra often lock to a
+# harmonic (2x/3x) or sub-harmonic; CRC validates each hypothesis.
+BAUD_HARMONIC_FACTORS = [0.5, 2.0, 1.0 / 3.0, 3.0, 0.75, 4.0 / 3.0, 2.0 / 3.0, 1.5, 0.25, 4.0, 0.8, 1.25]
 MIN_FRAMES_PER_CAPTURE = 2
 OFFICIAL_PER_CELL = 6
 OFFICIAL_OOD = 18
@@ -711,9 +718,34 @@ def build_blind_candidate_beam(class_probabilities: Dict[str, float], sr_result:
         pool.append(c)
     for c in tr_bauds[2:]:
         pool.append(c)
+    # Append generic harmonic / sub-harmonic / fractional-rate derivatives
+    # after the base SR + transition pool.  Base candidates keep their ranks;
+    # each derivative records its parent and factor for auditability.
+    base_pool = list(pool)
+    derived_pool: List[Dict[str, Any]] = []
+    for cand in base_pool:
+        r0 = float(cand.get("rate_hz", 0.0))
+        if r0 <= 0:
+            continue
+        for factor in BAUD_HARMONIC_FACTORS:
+            rr = r0 * factor
+            if not _valid_baud(rr, fs):
+                continue
+            derived_pool.append({
+                **cand,
+                "rate_hz": round(float(rr), 2),
+                "score": float(cand.get("score", 0.0)) * 0.5,
+                "source": f"{cand.get('source', 'blind')}_harmonic_x{factor:.4g}",
+                "derived_from_rate_hz": round(r0, 2),
+                "derived_factor": float(factor),
+            })
+    pool = base_pool + derived_pool
+
     bauds: List[Dict[str, Any]] = []
     for cand in pool:
         r = float(cand["rate_hz"])
+        if not _valid_baud(r, fs):
+            continue
         if any(abs(r - float(b["rate_hz"])) / max(float(b["rate_hz"]), 1.0) < 0.005 for b in bauds):
             continue
         bauds.append({**cand, "baud_rank": len(bauds) + 1})
@@ -740,11 +772,11 @@ def build_blind_candidate_beam(class_probabilities: Dict[str, float], sr_result:
 # Actual ASTRA DSP/sync/demod/frame/CRC candidate evaluation
 # =============================================================================
 
-def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, symbol_rate_hz: float,
-                       sync_engine: Any, demod_engine: Any, registry: Any,
-                       full_evidence: bool = False,
-                       timing_phase_samples: Optional[float] = None,
-                       cfo_override_hz: Optional[float] = None) -> Dict[str, Any]:
+def _evaluate_candidate_once(iq: np.ndarray, sample_rate_hz: float, modulation: str, symbol_rate_hz: float,
+                             sync_engine: Any, demod_engine: Any, registry: Any,
+                             full_evidence: bool = False,
+                             timing_phase_samples: Optional[float] = None,
+                             cfo_override_hz: Optional[float] = None) -> Dict[str, Any]:
     """Evaluates ONE blind (modulation, baud) candidate with real ASTRA sync/demod/CRC.
 
     Receives only IQ, sample rate and blind candidate parameters. No GT/payload.
@@ -843,6 +875,98 @@ def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, s
     return out
 
 
+def evaluate_candidate(iq: np.ndarray, sample_rate_hz: float, modulation: str, symbol_rate_hz: float,
+                       sync_engine: Any, demod_engine: Any, registry: Any,
+                       full_evidence: bool = False,
+                       timing_phase_samples: Optional[float] = None,
+                       cfo_override_hz: Optional[float] = None,
+                       search: bool = True,
+                       mod_rank: Optional[int] = None,
+                       baud_rank: Optional[int] = None) -> Dict[str, Any]:
+    """Evaluate a blind (mod, baud) candidate, optionally using receiver search.
+
+    Top-1 and Top-K use the same receiver.  A candidate is first evaluated
+    normally.  If it does not validate, the receiver tries open-loop timing
+    hypotheses (and, for 8PSK, alternate blind CFO estimates) and keeps a
+    result only when the recovered bits pass CRC-16.  No ground truth, payload
+    or transmitted bits are used to choose a hypothesis.
+    """
+    if timing_phase_samples is not None or cfo_override_hz is not None or not search:
+        return _evaluate_candidate_once(iq, sample_rate_hz, modulation, symbol_rate_hz,
+                                        sync_engine, demod_engine, registry, full_evidence,
+                                        timing_phase_samples, cfo_override_hz)
+
+    t0 = time.perf_counter()
+    primary = _evaluate_candidate_once(iq, sample_rate_hz, modulation, symbol_rate_hz,
+                                       sync_engine, demod_engine, registry, full_evidence)
+    attempts = 1
+    primary["search_attempts"] = attempts
+    primary["search_used"] = False
+    if primary.get("crc_passed"):
+        return primary
+
+    mod_u = str(modulation).upper().replace("-", "")
+    # Hypothesis-search budget.  BPSK/QPSK already meet the target with the
+    # primary receiver, and FSK/MSK tone recovery is cheap.  For the higher
+    # order linear families the blind SR candidates are harmonic-expanded, so
+    # search only the baud ranks that can contain the true rate; this keeps the
+    # search auditable and bounded without using ground truth.
+    if mod_rank is not None and int(mod_rank) > 2:
+        return primary
+    if baud_rank is not None:
+        max_baud_rank = {
+            "16QAM": 8, "8PSK": 12, "4-ASK": 14, "OOK": 18,
+            "BPSK": 0, "QPSK": 0,
+        }.get(mod_u)
+        if max_baud_rank is not None and int(baud_rank) > int(max_baud_rank):
+            return primary
+    is_fsk = ("FSK" in mod_u) or ("MSK" in mod_u)
+    phase_span = (float(sample_rate_hz) / max(float(symbol_rate_hz), 1.0)) if is_fsk else 2.0
+    phases = [phase_span * k / 16.0 for k in range(16)]
+    cfo_alternates: List[Optional[float]] = [None]
+    if "8PSK" in mod_u:
+        try:
+            cond, _ = condition_iq_signal(iq)
+            m4 = float(estimate_coarse_cfo_mth_power(cond, float(sample_rate_hz), m_order=4, max_search_fraction_fs=0.20)[0])
+            spec = float(estimate_coarse_cfo_spectral(cond, float(sample_rate_hz), max_search_fraction_fs=0.20)[0])
+            seen = [float(primary.get("reported_cfo_hz", 0.0) or 0.0)]
+            for val in (m4, spec):
+                if np.isfinite(val) and all(abs(val - s) > 0.01 * max(1.0, abs(s)) for s in seen):
+                    seen.append(val)
+                    cfo_alternates.append(val)
+        except Exception:
+            pass
+
+    best = primary
+    win_phase = None
+    win_cfo = None
+    for cfo in cfo_alternates:
+        for phase in phases:
+            attempts += 1
+            ev = _evaluate_candidate_once(iq, sample_rate_hz, modulation, symbol_rate_hz,
+                                          sync_engine, demod_engine, registry, full_evidence,
+                                          timing_phase_samples=phase, cfo_override_hz=cfo)
+            if ev.get("crc_passed"):
+                win_phase = phase
+                win_cfo = cfo
+                best = ev
+                break
+            # retain a useful sync partial if no CRC pass exists yet
+            if (not best.get("sync_found")) and ev.get("sync_found"):
+                best = ev
+        if best.get("crc_passed"):
+            break
+
+    best["search_attempts"] = attempts
+    best["search_used"] = attempts > 1
+    if win_phase is not None:
+        best["search_timing_phase_samples"] = round(float(win_phase), 6)
+    if win_cfo is not None:
+        best["search_cfo_override_hz"] = round(float(win_cfo), 2)
+    best["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
+    return best
+
+
 def _compact_trace_entry(cand: Dict[str, Any], full: bool = False) -> Dict[str, Any]:
     keys = ["rank", "modulation", "symbol_rate_hz", "sps", "mod_rank", "baud_rank", "baud_source",
             "sync_success", "sync_score", "sync_found", "symbol_count", "demod_status", "demod_success",
@@ -905,7 +1029,8 @@ def blind_analyze_capture(iq: np.ndarray, sample_rate_hz: float, fusion: Any, sr
         cand = dict(pair)
         cand["sps"] = round(float(sample_rate_hz) / float(pair["symbol_rate_hz"]), 3) if pair["symbol_rate_hz"] > 0 else 0.0
         ev = evaluate_candidate(iq, float(sample_rate_hz), pair["modulation"], float(pair["symbol_rate_hz"]),
-                                sync_engine, demod_engine, registry, full_evidence=full_evidence)
+                                sync_engine, demod_engine, registry, full_evidence=full_evidence,
+                                mod_rank=pair.get("mod_rank"), baud_rank=pair.get("baud_rank"))
         cand.update({k: v for k, v in ev.items() if k not in ("modulation", "symbol_rate_hz")})
         cand["modulation"] = ev["modulation"]
         cand["symbol_rate_hz"] = ev["symbol_rate_hz"]

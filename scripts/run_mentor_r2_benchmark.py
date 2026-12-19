@@ -29,6 +29,7 @@ from phase2.mentor_demo.r2_benchmark import (  # noqa: E402
     QUICK_PER_CELL,
     QUICK_SNR_LEVELS,
     R2Config,
+    TOP_K_BEAM,
     run_r2_benchmark,
 )
 
@@ -61,10 +62,10 @@ def main(argv=None) -> int:
 
     if args.mode == "quick":
         cfg = R2Config(mode="quick", snr_levels=list(QUICK_SNR_LEVELS), per_cell=args.per_cell or QUICK_PER_CELL,
-                       n_ood=QUICK_OOD, top_k_beam=args.top_k or 12, save_captures=not args.no_save_captures)
+                       n_ood=QUICK_OOD, top_k_beam=args.top_k or TOP_K_BEAM, save_captures=not args.no_save_captures)
     else:
         cfg = R2Config(mode="official", per_cell=args.per_cell or OFFICIAL_PER_CELL,
-                       top_k_beam=args.top_k or 12, save_captures=not args.no_save_captures)
+                       top_k_beam=args.top_k or TOP_K_BEAM, save_captures=not args.no_save_captures)
     if args.device:
         cfg.device = args.device
     cancel_event = threading.Event() if args.cancel_after else None
