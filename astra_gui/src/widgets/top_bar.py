@@ -24,7 +24,6 @@ class TopBarWidget(QWidget):
     open_capture_clicked = Signal()
     live_ota_clicked = Signal()
     export_report_clicked = Signal()
-    mentor_demo_clicked = Signal()
     sample_selected = Signal(str)
 
     def __init__(self, parent: Optional[QWidget] = None):
@@ -143,40 +142,6 @@ class TopBarWidget(QWidget):
             }
         """)
         layout.addWidget(self.mode_combo)
-
-        # PHASE 2 — MENTOR DEMONSTRATION entry (prominent; opens the evidence workspace)
-        self.btn_mentor_demo = QPushButton("PHASE 2 — MENTOR DEMO")
-        self.btn_mentor_demo.setObjectName("MentorDemoEntry")
-        self.btn_mentor_demo.setToolTip(
-            "Open the Phase 2 Mentor Connect 02 workspace: requirement overview, R1 live triage, "
-            "R2 blind recovery benchmark and technical evidence."
-        )
-        self.btn_mentor_demo.setCursor(Qt.PointingHandCursor)
-        self.btn_mentor_demo.setStyleSheet("""
-            QPushButton#MentorDemoEntry {
-                background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #0b3b4a, stop:0.55 #145a6e, stop:1 #3a2a66);
-                border: 1px solid #00d2ff;
-                color: #d9fbff;
-                border-radius: 4px;
-                padding: 6px 14px;
-                font-weight: 900;
-                font-size: 11px;
-                letter-spacing: 0.4px;
-            }
-            QPushButton#MentorDemoEntry:hover {
-                background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #00d2ff, stop:0.55 #1f7a9c, stop:1 #7b4bd8);
-                border: 1px solid #ffffff;
-                color: #04131a;
-            }
-            QPushButton#MentorDemoEntry:pressed {
-                background-color: #062b3a;
-                color: #9ff3ff;
-            }
-        """)
-        self.btn_mentor_demo.clicked.connect(self.mentor_demo_clicked.emit)
-        layout.addWidget(self.btn_mentor_demo)
 
         # 4. Action Buttons
         self.btn_demo = QPushButton("RUN DEMO ('hi hello')")

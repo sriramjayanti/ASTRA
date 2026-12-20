@@ -146,11 +146,11 @@ class R2BenchmarkTab(QWidget):
         title_box.addWidget(s_lbl)
         hdr.addLayout(title_box, 1)
 
-        self.btn_reload = QPushButton("Reload JSON")
-        self.btn_reload.clicked.connect(self.load_report)
+        self.btn_reload = QPushButton("Reload Saved")
+        self.btn_reload.clicked.connect(lambda: self.load_report(reveal=True))
         hdr.addWidget(self.btn_reload)
 
-        self.btn_run = QPushButton("Run Benchmark")
+        self.btn_run = QPushButton("Run 300+ Signals")
         self.btn_run.setObjectName("PrimaryButton")
         self.btn_run.clicked.connect(self._run_benchmark)
         hdr.addWidget(self.btn_run)
@@ -161,6 +161,64 @@ class R2BenchmarkTab(QWidget):
         self.status_banner.setWordWrap(True)
         lay.addWidget(self.status_banner)
 
+        # Walkthrough & launch gate (shown before benchmark results are revealed)
+        self.intro_card, intro_lay = make_card(
+            "How to Run R2 Benchmark & Operate on Captured Signals",
+            make_badge("Step-by-Step Guide", "neutral"),
+        )
+        walkthrough_lbl = QLabel(
+            "<b>R2 Blind Benchmark (315 synthetic impaired captures, Seed 2026):</b><br>"
+            "1. Click <b>Run 300+ Signals</b> below to generate and blindly evaluate 9 modulations "
+            "(BPSK, QPSK, 8PSK, 2-FSK, 4-FSK, MSK, 16QAM, OOK, 4-ASK) across 0–20 dB SNR.<br>"
+            "2. ASTRA runs without ground truth during inference, comparing <b>Top-1 only</b> vs. "
+            "<b>Top-K evidence beam</b> decoding with real CRC-16-CCITT checks.<br>"
+            "3. When finished, the <b>KPI cards</b>, <b>Accuracy vs. SNR curve</b>, <b>Top-K vs. Top-1 gain chart</b>, "
+            "and <b>Per-Modulation CRC table</b> appear automatically below.<br><br>"
+            "<b>How to Operate on a Captured Signal (End-to-End):</b><br>"
+            "• <b>Step 1 — Capture / Stream (R1):</b> Load a recording (.iq / .wav / .sigmf) or start "
+            "<b>Live Capture</b> in R1. Bursts are auto-detected and queued for &le;10 s rapid triage.<br>"
+            "• <b>Step 2 — Inspect Burst (R1 &rarr; R3):</b> Click any detected burst in the R1 queue to view "
+            "modulation, symbol rate, CFO, SNR, PSD, and constellation plots.<br>"
+            "• <b>Step 3 — Frame &amp; Report (R3):</b> For framed signals (e.g., <i>cap_0001</i>), R3 displays "
+            "<b>SYNC / HEADER / PAYLOAD / CRC-16</b> and exports HTML, PDF, or SigMF reports.<br>"
+            "• <b>Step 4 — Batch &amp; Access (R3 &amp; R4):</b> Run 50-signal batch folders in R3 and review "
+            "role permissions and audit logs in R4."
+        )
+        walkthrough_lbl.setWordWrap(True)
+        walkthrough_lbl.setTextFormat(Qt.RichText)
+        walkthrough_lbl.setStyleSheet("color: #334155; font-size: 12px; line-height: 1.55;")
+        intro_lay.addWidget(walkthrough_lbl)
+
+        intro_btns = QHBoxLayout()
+        intro_btns.setSpacing(8)
+        self.btn_run_intro = QPushButton("Run 300+ Signals")
+        self.btn_run_intro.setObjectName("PrimaryButton")
+        self.btn_run_intro.clicked.connect(self._run_benchmark)
+        intro_btns.addWidget(self.btn_run_intro)
+
+        self.btn_show_saved = QPushButton("View Saved Evidence (315 captures)")
+        self.btn_show_saved.clicked.connect(self._reveal_results)
+        intro_btns.addWidget(self.btn_show_saved)
+        intro_btns.addStretch(1)
+        intro_lay.addLayout(intro_btns)
+        lay.addWidget(self.intro_card)
+
+        # Results container (hidden until the user runs 300+ signals or opens saved evidence)
+        self.results_container = QWidget()
+        res_lay = QVBoxLayout(self.results_container)
+        res_lay.setContentsMargins(0, 0, 0, 0)
+        res_lay.setSpacing(12)
+
+        res_hdr = QHBoxLayout()
+        self.results_summary_lbl = QLabel("Showing verified benchmark results (hover over charts for exact values).")
+        self.results_summary_lbl.setObjectName("MutedLabel")
+        self.results_summary_lbl.setWordWrap(True)
+        res_hdr.addWidget(self.results_summary_lbl, 1)
+        self.btn_toggle_guide = QPushButton("Show Walkthrough")
+        self.btn_toggle_guide.clicked.connect(self._toggle_walkthrough)
+        res_hdr.addWidget(self.btn_toggle_guide)
+        res_lay.addLayout(res_hdr)
+
         # 1. 4 KPI Cards
         kpi_cards = [
             self._make_kpi("Synthetic Captures", "—", "Fixed seed (>= 300)"),
@@ -168,7 +226,7 @@ class R2BenchmarkTab(QWidget):
             self._make_kpi("CRC Pass @ >=12 dB", "—", "Target >= 80%"),
             self._make_kpi("Top-K vs. Top-1 Gain", "—", "Beam improvement"),
         ]
-        lay.addWidget(ResponsiveKPIStrip(kpi_cards))
+        res_lay.addWidget(ResponsiveKPIStrip(kpi_cards))
 
         # 2. SNR Curve + Top-K vs Top-1 Bar Chart
         snr_card, snr_lay = make_card("Accuracy vs. SNR (0–20 dB)", make_badge("Dashed: 90% target", "neutral"))
@@ -202,7 +260,7 @@ class R2BenchmarkTab(QWidget):
         ax = self.bar_plot.getAxis("bottom")
         ax.setTicks([[(0, "Top-1 Only"), (1, "Top-K Beam")]])
         bar_lay.addWidget(self.bar_plot)
-        lay.addWidget(ResponsivePair(snr_card, bar_card))
+        res_lay.addWidget(ResponsivePair(snr_card, bar_card))
 
         # 3. Per-Modulation CRC Table + Bar Chart (9 Modulations / 5 Families)
         tbl_card, tbl_lay = make_card("Per-Modulation Frame Recovery (CRC Pass @ SNR >= 12 dB)", make_badge("9 Modulations · 5 Families", "pass"))
@@ -223,12 +281,24 @@ class R2BenchmarkTab(QWidget):
         self.per_mod_plot.addItem(pg.InfiniteLine(pos=80.0, angle=0, movable=False, pen=pg.mkPen("#9A3B36", width=1.4, style=Qt.DashLine)))
         pmc_lay.addWidget(self.per_mod_plot)
 
-        lay.addWidget(ResponsivePair(tbl_card, per_mod_chart_card))
+        res_lay.addWidget(ResponsivePair(tbl_card, per_mod_chart_card))
+        lay.addWidget(self.results_container)
+        self.results_container.setVisible(False)
         lay.addStretch()
 
-    def load_report(self) -> None:
+    def _reveal_results(self) -> None:
+        self.results_container.setVisible(True)
+        self.intro_card.setVisible(False)
+        self.btn_toggle_guide.setText("Show Walkthrough")
+
+    def _toggle_walkthrough(self) -> None:
+        show = not self.intro_card.isVisible()
+        self.intro_card.setVisible(show)
+        self.btn_toggle_guide.setText("Hide Walkthrough" if show else "Show Walkthrough")
+
+    def load_report(self, reveal: bool = False) -> None:
         if not REPORT_PATH.exists():
-            self.status_banner.setText(f"Benchmark report not found at {REPORT_PATH}. Click 'Run Benchmark' to generate it.")
+            self.status_banner.setText(f"Benchmark report not found at {REPORT_PATH}. Click 'Run 300+ Signals' to generate it.")
             self.status_banner.setStyleSheet("background-color: #FEF7E0; color: #8A6116; border: 1px solid #F3E2AE; border-radius: 7px; padding: 8px;")
             self.status_banner.setVisible(True)
             return
@@ -236,6 +306,8 @@ class R2BenchmarkTab(QWidget):
             data = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
             self._apply_report(data)
             self.status_banner.setVisible(False)
+            if reveal:
+                self._reveal_results()
         except Exception as exc:
             self.status_banner.setText(f"Failed to read benchmark report: {exc}")
             self.status_banner.setStyleSheet("background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB; border-radius: 7px; padding: 8px;")
@@ -362,7 +434,9 @@ class R2BenchmarkTab(QWidget):
         if self._runner and self._runner.isRunning():
             return
         self.btn_run.setEnabled(False)
-        self.status_banner.setText("Running R2 benchmark in background worker...")
+        if hasattr(self, "btn_run_intro"):
+            self.btn_run_intro.setEnabled(False)
+        self.status_banner.setText("Running 315-signal blind R2 benchmark (9 modulations, 0–20 dB SNR) in background worker...")
         self.status_banner.setStyleSheet("background-color: #FEF7E0; color: #8A6116; border: 1px solid #F3E2AE; border-radius: 7px; padding: 8px;")
         self.status_banner.setVisible(True)
 
@@ -373,11 +447,16 @@ class R2BenchmarkTab(QWidget):
 
     def _on_run_done(self, data: Dict[str, Any]) -> None:
         self.btn_run.setEnabled(True)
+        if hasattr(self, "btn_run_intro"):
+            self.btn_run_intro.setEnabled(True)
         self._apply_report(data)
-        self.status_banner.setText("Benchmark complete and reloaded.")
+        self._reveal_results()
+        self.status_banner.setText("Benchmark complete — 300+ signals evaluated and graphs updated below.")
         self.status_banner.setStyleSheet("background-color: #E6F4EA; color: #2E6F40; border: 1px solid #C5E2CE; border-radius: 7px; padding: 8px;")
 
     def _on_run_fail(self, err: str) -> None:
         self.btn_run.setEnabled(True)
+        if hasattr(self, "btn_run_intro"):
+            self.btn_run_intro.setEnabled(True)
         self.status_banner.setText(f"Benchmark run failed: {err}")
         self.status_banner.setStyleSheet("background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB; border-radius: 7px; padding: 8px;")
