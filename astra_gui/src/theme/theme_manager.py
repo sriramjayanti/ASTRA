@@ -366,4 +366,43 @@ class ThemeManager:
             padding: 4px 6px;
             font-size: 11px;
         }
+        QScrollBar:vertical {
+            border: none;
+            background: #F1F5F9;
+            width: 10px;
+            margin: 0px;
+            border-radius: 5px;
+        }
+        QScrollBar::handle:vertical {
+            background: #94A3B8;
+            min-height: 28px;
+            border-radius: 5px;
+        }
+        QScrollBar::handle:vertical:hover {
+            background: #475569;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+            height: 0px;
+        }
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+            background: transparent;
+        }
+        QScrollBar:horizontal {
+            border: none;
+            background: #F1F5F9;
+            height: 10px;
+            margin: 0px;
+            border-radius: 5px;
+        }
+        QScrollBar::handle:horizontal {
+            background: #94A3B8;
+            min-width: 28px;
+            border-radius: 5px;
+        }
+        QScrollBar::handle:horizontal:hover {
+            background: #475569;
+        }
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+            width: 0px;
+        }
         """

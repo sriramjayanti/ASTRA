@@ -110,11 +110,18 @@ class ChunkReplayWorker(QThread):
     finished_replay = Signal()
     failed = Signal(str)
 
-    def __init__(self, sources: List[Tuple[str, Path, float]], chunk_size: int = 4096, chunk_queue: Optional[queue.Queue] = None):
+    def __init__(
+        self,
+        sources: List[Tuple[str, Path, float]],
+        chunk_size: int = 4096,
+        chunk_queue: Optional[queue.Queue] = None,
+        loop: bool = True,
+    ):
         super().__init__()
         self.sources = sources
         self.chunk_size = chunk_size
         self.chunk_queue = chunk_queue or queue.Queue(maxsize=128)
+        self.loop = loop
         self._paused = False
         self._stopped = False
 
@@ -128,28 +135,38 @@ class ChunkReplayWorker(QThread):
         try:
             from astra_cli.analyze import load_iq_file
 
-            for label, fpath, fs_hint in self.sources:
-                if self._stopped:
-                    return
-                iq, fs = load_iq_file(fpath)
-                fs = float(fs if fs and fs > 0 else fs_hint)
-                # Pad short captures with quiet noise floor so burst gate transitions are clear
-                noise = (0.01 * (np.random.randn(self.chunk_size) + 1j * np.random.randn(self.chunk_size))).astype(np.complex64)
-                stream = np.concatenate([noise, iq[: min(len(iq), 32768)], noise])
-                for start in range(0, len(stream), self.chunk_size):
-                    while self._paused and not self._stopped:
-                        self.msleep(50)
+            while not self._stopped:
+                for label, fpath, fs_hint in self.sources:
                     if self._stopped:
                         return
-                    ch = stream[start : start + self.chunk_size]
-                    if len(ch) < 256:
-                        continue
-                    try:
-                        self.chunk_queue.put((ch, fs, label), timeout=0.5)
-                    except queue.Full:
-                        pass
-                    self.chunk_ready.emit(ch, fs, label)
-                    self.msleep(70)
+                    iq, fs = load_iq_file(fpath)
+                    fs = float(fs if fs and fs > 0 else fs_hint)
+                    # Pad short captures with quiet noise floor so burst gate transitions are clear
+                    noise = (0.01 * (np.random.randn(self.chunk_size) + 1j * np.random.randn(self.chunk_size))).astype(np.complex64)
+                    stream = np.concatenate([noise, iq[: min(len(iq), 32768)], noise])
+                    for start in range(0, len(stream), self.chunk_size):
+                        while self._paused and not self._stopped:
+                            self.msleep(50)
+                        if self._stopped:
+                            return
+                        ch = stream[start : start + self.chunk_size]
+                        if len(ch) < 256:
+                            continue
+                        try:
+                            self.chunk_queue.put((ch, fs, label), timeout=0.5)
+                        except queue.Full:
+                            pass
+                        self.chunk_ready.emit(ch, fs, label)
+                        self.msleep(70)
+                if not self.loop:
+                    break
+                # Brief quiet pause between continuous replay cycles
+                for _ in range(6):
+                    if self._stopped:
+                        return
+                    while self._paused and not self._stopped:
+                        self.msleep(50)
+                    self.msleep(50)
             self.finished_replay.emit()
         except Exception as exc:
             if not self._stopped:
@@ -373,6 +390,7 @@ class R1LiveTriageTab(QWidget):
         self._triage_worker: Optional[BurstTriageWorker] = None
         self._custom_file: Optional[Tuple[str, Path, float]] = None
         self._access_role = ""
+        self._pinned_burst_id: Optional[str] = None
 
         # Energy burst detector state
         self._noise_floor: Optional[float] = None
@@ -481,6 +499,8 @@ class R1LiveTriageTab(QWidget):
         self.queue_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.queue_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.queue_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.queue_table.setSelectionMode(QTableWidget.SingleSelection)
+        self.queue_table.setCursor(Qt.PointingHandCursor)
         self.queue_table.setMinimumHeight(170)
         self.queue_table.cellClicked.connect(self._on_queue_row_clicked)
         q_lay.addWidget(self.queue_table)
@@ -676,6 +696,7 @@ class R1LiveTriageTab(QWidget):
         self._hold_chunks = 0
         self._burst_buf.clear()
         self._burst_counter = 0
+        self._pinned_burst_id = None
         self._wave_history.clear()
         self._burst_rows.clear()
         self.queue_table.setRowCount(0)
@@ -692,8 +713,12 @@ class R1LiveTriageTab(QWidget):
         pwr = float(np.mean(np.abs(samples) ** 2))
         if self._noise_floor is None:
             self._noise_floor = max(pwr, 1e-9)
-        elif not self._in_burst:
-            self._noise_floor = 0.85 * self._noise_floor + 0.15 * max(pwr, 1e-9)
+        elif pwr < self._noise_floor:
+            # Track downward quickly so burst energy never permanently raises the gate
+            self._noise_floor = 0.5 * self._noise_floor + 0.5 * max(pwr, 1e-9)
+        elif not self._in_burst and pwr < self._noise_floor * 3.0:
+            # Drift upward slowly only on genuine sub-threshold noise
+            self._noise_floor = 0.98 * self._noise_floor + 0.02 * max(pwr, 1e-9)
 
         thresh_pwr = self._noise_floor * (10.0 ** (8.0 / 10.0))  # +8 dB
         self.thresh_line.setPos(float(np.sqrt(thresh_pwr)))
@@ -761,8 +786,9 @@ class R1LiveTriageTab(QWidget):
                 self.queue_table.setItem(r, 2, QTableWidgetItem(tr_text(res["status"])))
                 self.queue_table.setItem(r, 3, QTableWidgetItem(f"{res['latency_s']:.2f} s"))
                 break
-        self._display_triage(res)
-        self.burst_selected_for_report.emit(res)
+        if self._pinned_burst_id is None or self._pinned_burst_id == bid:
+            self._display_triage(res)
+            self.burst_selected_for_report.emit(res)
         self.alert_event.emit("pass", "burst")
 
         # Update R1.4 Evidence table columns (Rec 1..3)
@@ -773,10 +799,20 @@ class R1LiveTriageTab(QWidget):
         self.ev_table.setItem(3, c_idx, QTableWidgetItem(ok_txt))
 
     def _on_queue_row_clicked(self, row: int, _col: int) -> None:
-        if 0 <= row < len(self._burst_rows) and "modulation" in self._burst_rows[row]:
-            res = self._burst_rows[row]
+        if not (0 <= row < len(self._burst_rows)):
+            return
+        res = self._burst_rows[row]
+        self._pinned_burst_id = res.get("burst_id")
+        self.queue_table.selectRow(row)
+        if "modulation" in res:
             self._display_triage(res)
             self.burst_selected_for_report.emit(res)
+        else:
+            self._kv_vals["Burst ID"].setText(str(res.get("burst_id", "—")))
+            for field in ("Modulation", "Symbol Rate", "CFO Offset", "SNR Estimate", "Confidence"):
+                self._kv_vals[field].setText("Queued...")
+            self.latency_badge.setText(tr_text("Waiting"))
+            self.latency_badge.setStyleSheet(get_semantic_badge_style("warn"))
 
     def _display_triage(self, res: Dict[str, Any]) -> None:
         self._kv_vals["Burst ID"].setText(res["burst_id"])

@@ -166,3 +166,47 @@ def test_r4_password_show_hide_toggles():
         assert btn.text() == "Show"
     win.close()
     _clear_r5_settings()
+
+
+def test_r1_queue_click_shows_done_and_waiting_bursts():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    r1 = win.r1_tab
+    r1.reset_replay()
+    r1._burst_rows = [
+        {"burst_id": "B001", "source": "Rec 1", "modulation": "BPSK", "symbol_rate": 15282.0, "cfo_hz": -6604.4, "snr_db": 7.4, "confidence": 0.72, "latency_s": 1.83, "status": "Done"},
+        {"burst_id": "B002", "source": "Rec 2", "modulation": "QPSK", "symbol_rate": 24000.0, "cfo_hz": 120.0, "snr_db": 18.5, "confidence": 0.94, "latency_s": 1.42, "status": "Done"},
+        {"burst_id": "B003", "source": "Rec 3"},
+    ]
+    r1.queue_table.setRowCount(3)
+
+    # Click Done row B001
+    r1._on_queue_row_clicked(0, 0)
+    assert r1._kv_vals["Burst ID"].text() == "B001"
+    assert r1._kv_vals["Modulation"].text() == "BPSK"
+
+    # Click Done row B002
+    r1._on_queue_row_clicked(1, 0)
+    assert r1._kv_vals["Burst ID"].text() == "B002"
+    assert r1._kv_vals["Modulation"].text() == "QPSK"
+
+    # Click Waiting row B003 -> updates panel to B003 / Queued... instead of staying stuck on B002
+    r1._on_queue_row_clicked(2, 0)
+    assert r1._kv_vals["Burst ID"].text() == "B003"
+    assert r1._kv_vals["Modulation"].text() == "Queued..."
+
+    # New burst B004 triaged in background should NOT overwrite pinned B003
+    r1._burst_rows.append({"burst_id": "B004", "source": "Rec 1"})
+    r1.queue_table.setRowCount(4)
+    r1._on_burst_triaged({"burst_id": "B004", "source": "Rec 1", "modulation": "8PSK", "symbol_rate": 12000.0, "cfo_hz": 0.0, "snr_db": 20.0, "confidence": 0.9, "latency_s": 1.1, "status": "Done"})
+    assert r1._kv_vals["Burst ID"].text() == "B003"
+
+    # When pinned B003 finishes, panel updates to B003's real metrics
+    r1._on_burst_triaged({"burst_id": "B003", "source": "Rec 3", "modulation": "2-FSK", "symbol_rate": 9600.0, "cfo_hz": 50.0, "snr_db": 15.0, "confidence": 0.88, "latency_s": 1.2, "status": "Done"})
+    assert r1._kv_vals["Burst ID"].text() == "B003"
+    assert r1._kv_vals["Modulation"].text() == "2-FSK"
+
+    win.close()
+    _clear_r5_settings()

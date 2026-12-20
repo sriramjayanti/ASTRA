@@ -9,10 +9,11 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -32,6 +34,43 @@ from .responsive_helpers import ResponsiveKPIStrip, ResponsivePair, make_badge, 
 ROOT = Path(__file__).resolve().parents[3]
 REPORT_PATH = ROOT / "docs" / "r2_benchmark_report.json"
 SCRIPT_PATH = ROOT / "scripts" / "run_r2_benchmark.py"
+
+
+class _StaticBarPlotWidget(pg.PlotWidget):
+    """Non-panning, non-zooming bar chart that passes wheel scroll to parent and shows hover metrics."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.setMouseEnabled(x=False, y=False)
+        self.setMenuEnabled(False)
+        self.hideButtons()
+        self.setMouseTracking(True)
+        self._hover_entries: List[Tuple[float, float, str]] = []  # (x_center, height, tooltip)
+        self._half_width: float = 0.32
+
+    def set_hover_entries(self, entries: List[Tuple[float, float, str]], half_width: float = 0.32) -> None:
+        self._hover_entries = entries
+        self._half_width = half_width
+
+    def wheelEvent(self, ev: Any) -> None:
+        # Let parent QScrollArea handle vertical scrolling instead of zooming the bar chart.
+        ev.ignore()
+
+    def mouseMoveEvent(self, ev: Any) -> None:
+        super().mouseMoveEvent(ev)
+        if not self._hover_entries:
+            return
+        pt = self.getPlotItem().vb.mapSceneToView(ev.position())
+        vx, vy = float(pt.x()), float(pt.y())
+        for cx, h, tip in self._hover_entries:
+            if abs(vx - cx) <= self._half_width and 0.0 <= vy <= max(h, 8.0):
+                QToolTip.showText(QCursor.pos(), tip, self)
+                return
+        QToolTip.hideText()
+
+    def leaveEvent(self, ev: Any) -> None:
+        QToolTip.hideText()
+        super().leaveEvent(ev)
 
 
 class BenchmarkRunnerThread(QThread):
@@ -147,13 +186,16 @@ class R2BenchmarkTab(QWidget):
         self.curve_mod = self.snr_plot.plot(pen=pg.mkPen("#2563EB", width=2.2), symbol="s", symbolSize=6, name="Mod Top-1 (Blue)")
         self.curve_sr = self.snr_plot.plot(pen=pg.mkPen("#D97706", width=2.0), symbol="d", symbolSize=6, name="Symbol-Rate Top-1 ±5% (Orange)")
         self.curve_top1 = self.snr_plot.plot(pen=pg.mkPen("#64748B", width=1.6, style=Qt.DotLine), symbol="t", symbolSize=5, name="Top-1 CRC")
+        self._snr_hover_rows: List[Tuple[float, str]] = []
+        self.snr_plot.scene().sigMouseMoved.connect(self._on_snr_hover)
         snr_lay.addWidget(self.snr_plot)
 
         self.gain_badge = make_badge("+0.0% gain", "pass")
         bar_card, bar_lay = make_card("Top-K Candidate Beam vs. Top-1 Only (CRC @ >=12 dB)", self.gain_badge)
-        self.bar_plot = pg.PlotWidget()
+        self.bar_plot = _StaticBarPlotWidget()
         self.bar_plot.setBackground("#FCFDFF")
         self.bar_plot.setMinimumHeight(230)
+        self.bar_plot.setXRange(-0.6, 1.6, padding=0)
         self.bar_plot.setYRange(0, 108)
         self.bar_plot.showGrid(y=True, alpha=0.15)
         self.bar_plot.setLabel("left", "CRC Pass Rate (%)")
@@ -172,7 +214,7 @@ class R2BenchmarkTab(QWidget):
         tbl_lay.addWidget(self.mod_table)
 
         per_mod_chart_card, pmc_lay = make_card("Per-Modulation CRC Pass Rate Chart (@ >=12 dB)", make_badge("Target: >= 80%", "pass"))
-        self.per_mod_plot = pg.PlotWidget()
+        self.per_mod_plot = _StaticBarPlotWidget()
         self.per_mod_plot.setBackground("#FCFDFF")
         self.per_mod_plot.setMinimumHeight(240)
         self.per_mod_plot.setYRange(0, 108)
@@ -231,11 +273,27 @@ class R2BenchmarkTab(QWidget):
             self.curve_top1.setData(snrs, t1_curve)
             self.curve_topk.setData(snrs, tk_curve)
             self.curve_sr.setData(snrs, sr_curve)
+            self._snr_hover_rows = [
+                (
+                    s,
+                    f"SNR {s:.0f} dB\nTop-K Beam: {tk:.2f}%\nMod Top-1: {m:.2f}%\nSymbol-Rate ±5%: {sr:.2f}%\nTop-1 CRC: {t1:.2f}%",
+                )
+                for s, m, t1, tk, sr in zip(snrs, mod_curve, t1_curve, tk_curve, sr_curve)
+            ]
 
         # Bar chart
         self.bar_plot.clear()
         bars = pg.BarGraphItem(x=[0, 1], height=[crc_top1, crc_topk], width=0.45, brushes=["#2563EB", "#2E6F40"])
         self.bar_plot.addItem(bars)
+        self.bar_plot.setXRange(-0.6, 1.6, padding=0)
+        self.bar_plot.setYRange(0, 108, padding=0)
+        self.bar_plot.set_hover_entries(
+            [
+                (0.0, crc_top1, f"Top-1 Only (CRC @ >=12 dB): {crc_top1:.2f}%"),
+                (1.0, crc_topk, f"Top-K Beam (CRC @ >=12 dB): {crc_topk:.2f}% (+{gain:.2f}% gain)"),
+            ],
+            half_width=0.28,
+        )
 
         # Per-mod table & chart
         fam_map = {
@@ -271,6 +329,34 @@ class R2BenchmarkTab(QWidget):
         if pm_x:
             self.per_mod_plot.addItem(pg.BarGraphItem(x=pm_x, height=pm_h, width=0.55, brush="#2E6F40"))
             self.per_mod_plot.getAxis("bottom").setTicks([pm_ticks])
+            self.per_mod_plot.setXRange(-0.6, len(pm_x) - 0.4, padding=0)
+            self.per_mod_plot.setYRange(0, 108, padding=0)
+            self.per_mod_plot.set_hover_entries(
+                [
+                    (
+                        float(x),
+                        h,
+                        f"{mod} ({fam_map.get(mod, 'Other')}): {h:.2f}% (Target >= 80.0%)",
+                    )
+                    for x, h, (_idx, mod) in zip(pm_x, pm_h, pm_ticks)
+                ],
+                half_width=0.34,
+            )
+
+    def _on_snr_hover(self, pos: Any) -> None:
+        if not self._snr_hover_rows or not self.snr_plot.sceneBoundingRect().contains(pos):
+            QToolTip.hideText()
+            return
+        pt = self.snr_plot.getPlotItem().vb.mapSceneToView(pos)
+        vx, vy = float(pt.x()), float(pt.y())
+        if vy < -5.0 or vy > 110.0:
+            QToolTip.hideText()
+            return
+        nearest = min(self._snr_hover_rows, key=lambda item: abs(item[0] - vx))
+        if abs(nearest[0] - vx) <= 1.2:
+            QToolTip.showText(QCursor.pos(), nearest[1], self.snr_plot)
+        else:
+            QToolTip.hideText()
 
     def _run_benchmark(self) -> None:
         if self._runner and self._runner.isRunning():
