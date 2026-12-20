@@ -36,6 +36,7 @@ from ..core.i18n import I18nManager, tr_text
 from .responsive_helpers import FlowLayout, ResponsivePair, make_badge, make_card, make_scroll_screen
 
 ROOT = Path(__file__).resolve().parents[3]
+MAX_CONTINUOUS_BURSTS = 100
 
 _OTA_PLAYLIST: List[Tuple[str, str, float, float, str]] = [
     ("Playlist: 3 Real OTA + 3 Verified Demo Presets", "", 0.0, 0.0, "multi"),
@@ -141,23 +142,31 @@ class ChunkReplayWorker(QThread):
                         return
                     iq, fs = load_iq_file(fpath)
                     fs = float(fs if fs and fs > 0 else fs_hint)
-                    # Pad short captures with quiet noise floor so burst gate transitions are clear
-                    noise = (0.01 * (np.random.randn(self.chunk_size) + 1j * np.random.randn(self.chunk_size))).astype(np.complex64)
-                    stream = np.concatenate([noise, iq[: min(len(iq), 32768)], noise])
-                    for start in range(0, len(stream), self.chunk_size):
-                        while self._paused and not self._stopped:
-                            self.msleep(50)
+                    # Stream the entire recording in 32,768-sample windows with quiet noise gaps
+                    # so each window is triaged as a distinct burst with real signal variability.
+                    window_len = 32768
+                    for offset in range(0, len(iq), window_len):
                         if self._stopped:
                             return
-                        ch = stream[start : start + self.chunk_size]
-                        if len(ch) < 256:
+                        seg = iq[offset : offset + window_len]
+                        if len(seg) < 2048:
                             continue
-                        try:
-                            self.chunk_queue.put((ch, fs, label), timeout=0.5)
-                        except queue.Full:
-                            pass
-                        self.chunk_ready.emit(ch, fs, label)
-                        self.msleep(70)
+                        noise = (0.01 * (np.random.randn(self.chunk_size) + 1j * np.random.randn(self.chunk_size))).astype(np.complex64)
+                        stream = np.concatenate([noise, seg, noise])
+                        for start in range(0, len(stream), self.chunk_size):
+                            while self._paused and not self._stopped:
+                                self.msleep(50)
+                            if self._stopped:
+                                return
+                            ch = stream[start : start + self.chunk_size]
+                            if len(ch) < 256:
+                                continue
+                            try:
+                                self.chunk_queue.put((ch, fs, label), timeout=0.5)
+                            except queue.Full:
+                                pass
+                            self.chunk_ready.emit(ch, fs, label)
+                            self.msleep(70)
                 if not self.loop:
                     break
                 # Brief quiet pause between continuous replay cycles
@@ -413,7 +422,7 @@ class R1LiveTriageTab(QWidget):
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self._chunk_queue: queue.Queue = queue.Queue(maxsize=128)
-        self._analysis_queue: queue.Queue = queue.Queue(maxsize=64)
+        self._analysis_queue: queue.Queue = queue.Queue(maxsize=128)
         self._replay_worker: Optional[ChunkReplayWorker] = None
         self._triage_worker: Optional[BurstTriageWorker] = None
         self._custom_file: Optional[Tuple[str, Path, float]] = None
@@ -463,15 +472,15 @@ class R1LiveTriageTab(QWidget):
         for label, *_ in _OTA_PLAYLIST:
             self.source_combo.addItem(label)
         self.source_combo.currentIndexChanged.connect(self._update_meta_strip)
-        ctrl.addWidget(self.source_combo, 0, 0, 1, 3)
+        ctrl.addWidget(self.source_combo, 0, 0, 1, 4)
 
         self.btn_open = QPushButton("Open Capture...")
         self.btn_open.clicked.connect(self._on_open_file)
-        ctrl.addWidget(self.btn_open, 1, 0)
+        ctrl.addWidget(self.btn_open, 1, 0, 1, 2)
 
         self.btn_live_cap = QPushButton("Live Signal Capture")
         self.btn_live_cap.clicked.connect(self._on_live_signal_capture)
-        ctrl.addWidget(self.btn_live_cap, 1, 1, 1, 2)
+        ctrl.addWidget(self.btn_live_cap, 1, 2, 1, 2)
 
         self.btn_start = QPushButton("Start")
         self.btn_start.setObjectName("PrimaryButton")
@@ -482,9 +491,14 @@ class R1LiveTriageTab(QWidget):
         self.btn_pause.clicked.connect(self.pause_replay)
         ctrl.addWidget(self.btn_pause, 2, 1)
 
+        self.btn_stop = QPushButton("Stop")
+        self.btn_stop.setAccessibleName("Stop burst stream")
+        self.btn_stop.clicked.connect(lambda: self.stop_replay(auto_limit=False))
+        ctrl.addWidget(self.btn_stop, 2, 2)
+
         self.btn_reset = QPushButton("Reset")
         self.btn_reset.clicked.connect(self.reset_replay)
-        ctrl.addWidget(self.btn_reset, 2, 2)
+        ctrl.addWidget(self.btn_reset, 2, 3)
         src_lay.addLayout(ctrl)
 
         self.meta_lbl = QLabel(
@@ -717,8 +731,34 @@ class R1LiveTriageTab(QWidget):
             self.stream_badge.setText(tr_text("Paused"))
             self.stream_badge.setStyleSheet(get_semantic_badge_style("warn"))
 
+    def stop_replay(self, auto_limit: bool = False) -> None:
+        """Stops the continuous replay stream while keeping all queued bursts for inspection."""
+        if self._replay_worker:
+            self._replay_worker.stop()
+            self._replay_worker.wait(1500)
+            self._replay_worker = None
+        if auto_limit:
+            self.stream_badge.setText(f"Stopped ({MAX_CONTINUOUS_BURSTS}/{MAX_CONTINUOUS_BURSTS})")
+            self.stream_badge.setStyleSheet(get_semantic_badge_style("warn"))
+            self.err_banner.setText(
+                f"Reached {MAX_CONTINUOUS_BURSTS}-burst queue limit — stream automatically stopped. "
+                "Click any burst in the queue to inspect its metrics, or click Reset to clear."
+            )
+            self.err_banner.setStyleSheet(
+                "background-color: #FEF7E0; color: #8A6116; border: 1px solid #F3E2AE; border-radius: 8px; padding: 10px;"
+            )
+            self.err_banner.setVisible(True)
+            self.alert_event.emit("warn", "burst")
+        else:
+            self.stream_badge.setText(tr_text("Stopped"))
+            self.stream_badge.setStyleSheet(get_semantic_badge_style("neutral"))
+
     def reset_replay(self) -> None:
         self.shutdown_workers()
+        self.err_banner.setVisible(False)
+        self.err_banner.setStyleSheet(
+            "background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB; border-radius: 8px; padding: 10px;"
+        )
         self._noise_floor = None
         self._in_burst = False
         self._hold_chunks = 0
@@ -805,6 +845,8 @@ class R1LiveTriageTab(QWidget):
             "source": self._burst_src,
             "snr_db": snr_db,
         })
+        if self._burst_counter >= MAX_CONTINUOUS_BURSTS:
+            self.stop_replay(auto_limit=True)
 
     def _on_burst_triaged(self, res: Dict[str, Any]) -> None:
         bid = res["burst_id"]
