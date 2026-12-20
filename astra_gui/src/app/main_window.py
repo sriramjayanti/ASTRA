@@ -6,7 +6,7 @@ Signal Journey Timeline, and Bottom Scientific Dock.
 
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QFileDialog, QMessageBox,
-    QFrame, QLabel, QPushButton, QStackedWidget, QLineEdit, QComboBox, QTableWidget
+    QFrame, QLabel, QPushButton, QStackedWidget, QLineEdit, QComboBox, QTableWidget, QScrollArea
 )
 from PySide6.QtCore import Qt, QKeyCombination, QTimer, QSettings
 from PySide6.QtGui import QKeySequence, QShortcut, QGuiApplication
@@ -16,7 +16,6 @@ import os
 import numpy as np
 
 from ..core.i18n import I18nManager
-from ..core.voice import VoiceService
 from ..core.r5_state import R5State
 
 from .state_store import GUIStateStore
@@ -32,6 +31,7 @@ from ..widgets.pipeline_navigator import PipelineNavigator
 from ..widgets.evidence_panel import EvidencePanel
 from ..widgets.timeline import SignalJourneyTimeline
 from ..widgets.scientific_dock import ScientificDock
+from ..widgets.login_screen import LoginScreenWidget
 from ..widgets.r1_triage_tab import R1LiveTriageTab
 from ..widgets.r2_benchmark_tab import R2BenchmarkTab
 from ..widgets.r3_reports_tab import R3AnalystReportsTab
@@ -64,7 +64,6 @@ class ASTRAMainWindow(QMainWindow):
         self.tm = ThemeManager.get_instance()
         self.setMinimumWidth(360)
         self.i18n = I18nManager.instance()
-        self.voice = VoiceService(self)
         self._current_user = ""
         self._current_role = ""
         self._onboarding_dialog = None
@@ -93,9 +92,20 @@ class ASTRAMainWindow(QMainWindow):
         central_container.setObjectName("CentralContainer")
         self.setCentralWidget(central_container)
 
-        root_layout = QVBoxLayout(central_container)
+        outer_layout = QVBoxLayout(central_container)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(0)
+
+        self.root_stack = QStackedWidget()
+        self.login_screen = LoginScreenWidget()
+        self.root_stack.addWidget(self.login_screen)
+
+        self.app_shell = QWidget()
+        root_layout = QVBoxLayout(self.app_shell)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
+        self.root_stack.addWidget(self.app_shell)
+        outer_layout.addWidget(self.root_stack)
 
         # 0. Phase-2 Minimal Header Bar (R1-R4 + Workstation)
         self.header_bar = QFrame()
@@ -147,12 +157,6 @@ class ASTRAMainWindow(QMainWindow):
             self._lang_buttons[code] = lb
         h_lay.addWidget(self._lang_group)
 
-        self.voice_btn = QPushButton("Voice: ON")
-        self.voice_btn.setAccessibleName("Toggle voice alerts")
-        self.voice_btn.setMinimumHeight(36)
-        self.voice_btn.clicked.connect(self._on_voice_toggled)
-        h_lay.addWidget(self.voice_btn)
-
         self.tour_btn = QPushButton("? Tour")
         self.tour_btn.setAccessibleName("Replay onboarding tour")
         self.tour_btn.setMinimumHeight(36)
@@ -163,6 +167,12 @@ class ASTRAMainWindow(QMainWindow):
         self.role_pill.setStyleSheet(get_semantic_badge_style("neutral"))
         self.role_pill.clicked.connect(lambda: self.show_phase2_screen(3))
         h_lay.addWidget(self.role_pill)
+
+        self.signout_btn = QPushButton("Sign Out")
+        self.signout_btn.setAccessibleName("Sign out")
+        self.signout_btn.setMinimumHeight(36)
+        self.signout_btn.clicked.connect(self._on_sign_out)
+        h_lay.addWidget(self.signout_btn)
         root_layout.addWidget(self.header_bar)
 
         # R5 non-reading alert banner: icon + semantic colour + optional voice.
@@ -191,7 +201,20 @@ class ASTRAMainWindow(QMainWindow):
         self.main_stack.addWidget(self.r4_tab)
 
         self.workstation_view = QWidget()
-        ws_layout = QVBoxLayout(self.workstation_view)
+        ws_outer = QVBoxLayout(self.workstation_view)
+        ws_outer.setContentsMargins(0, 0, 0, 0)
+        ws_scroll = QScrollArea()
+        ws_scroll.setWidgetResizable(True)
+        ws_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        ws_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
+        ws_scroll.setFrameShape(QFrame.NoFrame)
+        ws_outer.addWidget(ws_scroll)
+
+        ws_inner = QWidget()
+        ws_inner.setObjectName("ScrollContent")
+        ws_scroll.setWidget(ws_inner)
+
+        ws_layout = QVBoxLayout(ws_inner)
         ws_layout.setContentsMargins(4, 4, 4, 4)
         ws_layout.setSpacing(4)
 
@@ -292,7 +315,9 @@ class ASTRAMainWindow(QMainWindow):
         self._ota_fetch_inflight: bool = False
         self._ota_task_manager = TaskManager()
 
-        # Phase-2 R1-R4 Cross-Tab Wiring
+        # Phase-2 Login-First & R1-R4 Cross-Tab Wiring
+        self.login_screen.login_submitted.connect(self._on_login_submitted)
+        self.r4_tab.sign_out_requested.connect(self._on_sign_out)
         self.r1_tab.burst_selected_for_report.connect(self.r3_tab.load_burst_result)
         self.r3_tab.audit_event.connect(self.r4_tab.record_audit)
         self.r4_tab.role_changed.connect(self._on_role_changed)
@@ -303,9 +328,25 @@ class ASTRAMainWindow(QMainWindow):
         if hasattr(self.r4_tab, "alert_event"):
             self.r4_tab.alert_event.connect(self._on_alert_event)
         self.i18n.language_changed.connect(self._on_language_changed)
-        # Start signed out: R4 login unlocks capture/report operations.
+        # Start on Login Screen (signed out)
         self._on_role_changed("", "")
         self._apply_language()
+        self.root_stack.setCurrentIndex(0)
+
+    def _on_login_submitted(self, username: str, password: str) -> None:
+        ok, role, err_msg, kind = self.r4_tab.authenticate_credentials(username, password)
+        if not ok:
+            self.login_screen.show_error(err_msg, kind)
+            return
+        self.login_screen.clear_fields()
+        self.root_stack.setCurrentIndex(1)
+        # Route Admin to R4 Admin Overview/Audit, Analyst to R1 Live Triage
+        self.show_phase2_screen(3 if role == "admin" else 0)
+
+    def _on_sign_out(self) -> None:
+        self.r4_tab._revoke_session()
+        self.login_screen.clear_fields()
+        self.root_stack.setCurrentIndex(0)
 
     def show_phase2_screen(self, index: int) -> None:
         self.main_stack.setCurrentIndex(index)
@@ -353,10 +394,8 @@ class ASTRAMainWindow(QMainWindow):
         self.i18n.retranslate(self)
         self.setWindowTitle(self.i18n.text("ASTRA · Phase 2 (R1–R4)") + " — ASTRA")
         self.brand_lbl.setText(self.i18n.text("ASTRA · Phase 2 (R1–R4)"))
-        self.voice_btn.setText(self._voice_label())
         self.tour_btn.setText("? " + self.i18n.t("tour"))
         self.tour_btn.setAccessibleName(self.i18n.t("aria.tour", "Replay onboarding tour"))
-        self.voice_btn.setAccessibleName(self.i18n.t("aria.voice", "Toggle voice alerts"))
         for code, btn in self._lang_buttons.items():
             btn.setAccessibleName(self.i18n.t("aria.language", "Switch language") + ": " + btn.text())
         # active language button visual state
@@ -375,7 +414,7 @@ class ASTRAMainWindow(QMainWindow):
             if i in mobile:
                 mb.setText(mobile[i][0] + "\n" + mobile[i][1])
         # Accessible names for keyboard/screen-reader users.
-        for b in list(self._nav_buttons) + list(self._m_nav_buttons) + [self.role_pill, self.voice_btn, self.tour_btn] + list(self._lang_buttons.values()):
+        for b in list(self._nav_buttons) + list(self._m_nav_buttons) + [self.role_pill, self.signout_btn, self.tour_btn] + list(self._lang_buttons.values()):
             try:
                 b.setAccessibleName(b.text() or b.accessibleName())
             except Exception:
@@ -392,21 +431,11 @@ class ASTRAMainWindow(QMainWindow):
         if self._onboarding_dialog is not None:
             self._onboarding_dialog._refresh()
 
-    def _voice_label(self) -> str:
-        return self.i18n.t("voice.on" if self.voice.enabled else "voice.off")
-
-    def _on_voice_toggled(self) -> None:
-        enabled = self.voice.toggle()
-        self.voice_btn.setText(self._voice_label())
-        self.voice_btn.setAccessibleName(self._voice_label())
-        if enabled:
-            self.voice.speak(self.i18n.t("speech.on"), self.i18n.locale())
-
     def _on_alert_event(self, kind: str, key: str) -> None:
-        self.show_alert(kind, self.i18n.t("alert." + key, key), key)
+        self.show_alert(kind, self.i18n.t("alert." + key, key))
 
     def _on_batch_completed(self, count: int) -> None:
-        self.show_alert("pass", self.i18n.tf("alert.batch"), "batch")
+        self.show_alert("pass", self.i18n.tf("alert.batch"))
 
     def show_alert(self, kind: str, text: str, speech_key: Optional[str] = None) -> None:
         icon = {"pass": "✓", "warn": "!", "fail": "✕"}.get(kind, "•")
@@ -418,9 +447,6 @@ class ASTRAMainWindow(QMainWindow):
         self.alert_banner.setText(f"{icon}  {text}")
         self.alert_banner.setStyleSheet(styles.get(kind, styles["warn"]) + " border-radius: 7px; font-weight: 600;")
         self.alert_banner.setVisible(True)
-        if speech_key:
-            self.voice.speak(self.i18n.t("speech." + speech_key, self.i18n.t("alert." + speech_key)),
-                             self.i18n.locale())
         QTimer.singleShot(7000, lambda: self.alert_banner.setVisible(False))
 
     def _apply_narrow(self) -> None:
@@ -445,8 +471,6 @@ class ASTRAMainWindow(QMainWindow):
                 else:
                     btn.setMinimumWidth(0)
                     btn.setMaximumWidth(16777215)
-        if hasattr(self, "voice_btn"):
-            self.voice_btn.setText("🔊" if narrow else self._voice_label())
         if hasattr(self, "tour_btn"):
             self.tour_btn.setText("?" if narrow else self.i18n.t("tour"))
         # 44px tap targets on mobile controls; shrink text-bearing widgets so

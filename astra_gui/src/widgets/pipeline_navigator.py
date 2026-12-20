@@ -42,7 +42,7 @@ class StageNavItem(QFrame):
 
         # Stage number and title
         self.title_lbl = QLabel(self.meta.display_title)
-        self.title_lbl.setStyleSheet("color: #9bb0cf; font-weight: 600; font-size: 11px;")
+        self.title_lbl.setStyleSheet("color: #1E293B; font-weight: 600; font-size: 11px;")
         layout.addWidget(self.title_lbl)
 
         layout.addStretch()
@@ -50,8 +50,8 @@ class StageNavItem(QFrame):
         # Domain badge
         self.domain_lbl = QLabel(self.meta.domain)
         self.domain_lbl.setStyleSheet("""
-            background-color: #12161f;
-            color: #5d6d88;
+            background-color: #F1F5F9;
+            color: #64748B;
             border-radius: 3px;
             padding: 1px 4px;
             font-size: 9px;
@@ -66,13 +66,13 @@ class StageNavItem(QFrame):
     def set_status(self, status: str):
         self.status = status
         color_map = {
-            "WAITING": "#4a4e69",
-            "RUNNING": "#00d2ff",
-            "DONE": "#00f59b",
-            "WARNING": "#ffbe0b",
-            "FAILED": "#ff0055"
+            "WAITING": "#94A3B8",
+            "RUNNING": "#334155",
+            "DONE": "#2E6F40",
+            "WARNING": "#8A6116",
+            "FAILED": "#9A3B36"
         }
-        col = color_map.get(status, "#4a4e69")
+        col = color_map.get(status, "#94A3B8")
         self.status_lbl.setStyleSheet(f"color: {col}; font-size: 10px;")
         self.update_style()
 
@@ -80,8 +80,8 @@ class StageNavItem(QFrame):
         if self.is_active:
             self.setStyleSheet("""
                 QFrame {
-                    background-color: #212838;
-                    border-left: 3px solid #00d2ff;
+                    background-color: #F1F5F9;
+                    border-left: 3px solid #334155;
                     border-radius: 3px;
                 }
             """)
@@ -93,7 +93,7 @@ class StageNavItem(QFrame):
                     border-radius: 3px;
                 }
                 QFrame:hover {
-                    background-color: #181e2b;
+                    background-color: #F8FAFC;
                 }
             """)
 
@@ -118,12 +118,14 @@ class PipelineNavigator(QWidget):
         layout.setSpacing(4)
 
         header = QLabel("PIPELINE NAVIGATOR")
-        header.setStyleSheet("color: #5d6d88; font-weight: bold; font-size: 10px; letter-spacing: 1px; padding-left: 8px;")
+        header.setStyleSheet("color: #64748B; font-weight: bold; font-size: 10px; letter-spacing: 1px; padding-left: 8px;")
         layout.addWidget(header)
 
-        # Scroll area for stages
+        # Scroll area for stages (vertical only, no horizontal scrollbar)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setStyleSheet("background: transparent;")
 

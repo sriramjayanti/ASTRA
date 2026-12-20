@@ -36,9 +36,9 @@ class SignalWorldWidget(QWidget):
         self.layout.setContentsMargins(0, 0, 0, 0)
         self.layout.setSpacing(0)
 
-        # 1. 3D OpenGL Viewport with smooth zoom dampening
+        # 1. 3D OpenGL Viewport with smooth zoom dampening (synced to minimal light theme)
         self.gl_view = SmoothGLViewWidget()
-        self.gl_view.setBackgroundColor(self.tm.get_color("background_deep"))
+        self.gl_view.setBackgroundColor("#F7F8FA")
         self.layout.addWidget(self.gl_view)
 
         # 2. Camera & Scene Controllers
@@ -63,20 +63,20 @@ class SignalWorldWidget(QWidget):
         self.hud_frame.setGeometry(12, 12, 420, 36)
         self.hud_frame.setStyleSheet("""
             QFrame {
-                background-color: rgba(18, 22, 31, 0.85);
-                border: 1px solid #263043;
+                background-color: rgba(255, 255, 255, 0.94);
+                border: 1px solid #E2E8F0;
                 border-radius: 6px;
             }
             QPushButton {
                 background-color: transparent;
                 border: none;
-                color: #9bb0cf;
+                color: #475569;
                 font-size: 11px;
                 font-weight: 600;
                 padding: 4px 8px;
             }
             QPushButton:hover {
-                color: #00d2ff;
+                color: #1E293B;
             }
         """)
 
@@ -84,7 +84,7 @@ class SignalWorldWidget(QWidget):
         hud_layout.setContentsMargins(6, 2, 6, 2)
 
         lbl = QLabel("3D WORLD:")
-        lbl.setStyleSheet("color: #00d2ff; font-weight: bold; font-size: 10px; border: none;")
+        lbl.setStyleSheet("color: #334155; font-weight: bold; font-size: 10px; border: none;")
         hud_layout.addWidget(lbl)
 
         btn_reset = QPushButton("RESET")
@@ -110,8 +110,8 @@ class SignalWorldWidget(QWidget):
         self.topk_frame = QFrame(self)
         self.topk_frame.setStyleSheet("""
             QFrame {
-                background-color: rgba(18, 22, 31, 0.88);
-                border: 1px solid #263043;
+                background-color: rgba(255, 255, 255, 0.94);
+                border: 1px solid #E2E8F0;
                 border-radius: 6px;
             }
         """)
@@ -120,7 +120,7 @@ class SignalWorldWidget(QWidget):
         self.topk_layout.setSpacing(6)
 
         hdr = QLabel("TOP-K CANDIDATES")
-        hdr.setStyleSheet("color: #00d2ff; font-weight: bold; font-size: 10px; letter-spacing: 1px; border: none;")
+        hdr.setStyleSheet("color: #64748B; font-weight: bold; font-size: 10px; letter-spacing: 1px; border: none;")
         self.topk_layout.addWidget(hdr)
 
         self.topk_rows_layout = QVBoxLayout()
@@ -170,10 +170,10 @@ class SignalWorldWidget(QWidget):
             baud = float(cand.get("symbol_rate", cand.get("symbol_rate_hz", 0.0)) or 0.0)
 
             row = QFrame()
-            border_col = "#00f59b" if idx == 0 else "#263043"
+            border_col = "#2E6F40" if idx == 0 else "#E2E8F0"
             row.setStyleSheet(f"""
                 QFrame {{
-                    background-color: rgba(10, 12, 16, 0.85);
+                    background-color: {'#E6F4EA' if idx == 0 else '#F7F8FA'};
                     border: 1px solid {border_col};
                     border-radius: 4px;
                 }}
@@ -186,11 +186,11 @@ class SignalWorldWidget(QWidget):
                 left_txt += f" @ {baud:,.0f} Bd"
             lbl_left = QLabel(left_txt)
             lbl_left.setStyleSheet(
-                f"color: {'#00f59b' if idx == 0 else '#f0f4fc'}; font-size: 11px; font-weight: bold; border: none;"
+                f"color: {'#2E6F40' if idx == 0 else '#1E293B'}; font-size: 11px; font-weight: bold; border: none;"
             )
             lbl_score = QLabel(f"{score:.3f}")
             lbl_score.setStyleSheet(
-                f"color: {'#64dfdf' if idx == 0 else '#9bb0cf'}; font-size: 11px; font-family: Consolas, monospace; font-weight: bold; border: none;"
+                f"color: {'#2E6F40' if idx == 0 else '#64748B'}; font-size: 11px; font-family: Consolas, monospace; font-weight: bold; border: none;"
             )
             lbl_score.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
 

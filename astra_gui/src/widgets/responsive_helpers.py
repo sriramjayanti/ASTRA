@@ -51,6 +51,7 @@ def make_scroll_screen() -> Tuple[QScrollArea, QWidget, QVBoxLayout]:
     scroll = QScrollArea()
     scroll.setWidgetResizable(True)
     scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
     scroll.setFrameShape(QFrame.NoFrame)
 
     content = QWidget()
