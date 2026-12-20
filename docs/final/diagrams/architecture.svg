@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 900" width="1560" height="900">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#071024"/>
+      <stop offset="100%" stop-color="#0B1936"/>
+    </linearGradient>
+  </defs>
+  <rect width="1560" height="900" fill="url(#bg)"/>
+  <text x="780" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">ASTRA — Autonomous Signal Triage, Recovery &amp; Analysis (HWA26-WM33)</text>
+  <text x="780" y="66" text-anchor="middle" fill="#BAE6FD" font-family="Segoe UI, Arial, sans-serif" font-size="13">Phase-2 Final Code-First System Architecture  ·  Solid = Operational  ·  Dashed = Optional / Fallback</text>
+
+  <rect x="40" y="92" width="1480" height="108" rx="12" fill="#0A1730" stroke="#1E3A5F" stroke-width="1.2"/>
+  <text x="60" y="114" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">1. INPUT SOURCES (RECEIVE-ONLY)</text>
+  <rect x="80" y="126" width="410" height="60" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="285.0" y="152" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Live SDR Reception</text><text x="285.0" y="172" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">kiwisdr wss://  ·  optional rtl-sdr / soapysdr</text>
+  <rect x="575" y="126" width="410" height="60" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="780.0" y="152" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Declared Recorded OTA Replay</text><text x="780.0" y="172" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">numpy / scipy  ·  .iq  .wav  .npy  .bin</text>
+  <rect x="1070" y="126" width="410" height="60" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="1275.0" y="152" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">SigMF Interoperable Captures</text><text x="1275.0" y="172" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">sigmf v1.2  ·  .sigmf-data  +  .sigmf-meta</text>
+
+  <rect x="40" y="230" width="1480" height="108" rx="12" fill="#0A1730" stroke="#1E3A5F" stroke-width="1.2"/>
+  <text x="60" y="252" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">2. SECURITY GATE, INGESTION &amp; STREAMING</text>
+  <rect x="80" y="264" width="440" height="60" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="300.0" y="290" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">R4 FastAPI Security Gate</text><text x="300.0" y="310" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">fastapi · jwt (hs256) · bcrypt · pydantic · 403 / 422 / 429</text>
+  <rect x="560" y="264" width="440" height="60" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="780.0" y="290" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Streaming &amp; Burst Detection</text><text x="780.0" y="310" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">queue.queue · energy gate +8 db · hold 2 chunks</text>
+  <rect x="1040" y="264" width="440" height="60" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="1260.0" y="290" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">DSP Preprocessing</text><text x="1260.0" y="310" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">dc offset · norm · fft · stft · welch psd · snr · cfo</text>
+
+  <rect x="40" y="368" width="1480" height="118" rx="12" fill="#0A1730" stroke="#1E3A5F" stroke-width="1.2"/>
+  <text x="60" y="390" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">3. PATH A — AI MODULATION INTELLIGENCE &amp; PARAMETER ESTIMATION (&lt;= 10 s TRIAGE)</text>
+  <rect x="70" y="404" width="330" height="64" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="235.0" y="430" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">ResNet1DV2 (1D IQ)</text><text x="235.0" y="450" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">pytorch · 2x2048 iq · weight 0.65</text>
+  <rect x="425" y="404" width="330" height="64" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="590.0" y="430" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">SpectrogramCNN2DV2 (2D)</text><text x="590.0" y="450" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">pytorch · stft 128/32 · weight 0.35</text>
+  <rect x="780" y="404" width="340" height="64" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="950.0" y="430" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Weighted Probability Fusion</text><text x="950.0" y="450" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">16-class head · 10 locked r2 classes</text>
+  <rect x="1145" y="404" width="345" height="64" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="1317.5" y="430" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Symbol-Rate XGBoost Ranker</text><text x="1317.5" y="450" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">cyclostationary + xgboost · top-k bauds</text>
+
+  <rect x="40" y="516" width="1480" height="124" rx="12" fill="#0A1730" stroke="#1E3A5F" stroke-width="1.2"/>
+  <text x="60" y="538" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">4. PATH B — MULTI-HYPOTHESIS RECOVERY &amp; VALIDATION (K=48 BEAM)</text>
+  <rect x="70" y="554" width="265" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="202.5" y="580" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Candidate Engine</text><text x="202.5" y="600" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">mod x baud beam · k=48</text>
+  <rect x="358" y="554" width="265" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="490.5" y="580" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Sync &amp; Demodulation</text><text x="490.5" y="600" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">cfo · timing · phase · soft llr</text>
+  <rect x="646" y="554" width="265" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="778.5" y="580" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Deinterleave &amp; FEC</text><text x="778.5" y="600" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">viterbi · reed-solomon · ldpc</text>
+  <rect x="934" y="554" width="265" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="1066.5" y="580" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">Frame &amp; CRC-16-CCITT</text><text x="1066.5" y="600" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">0x1acffc1d · 0xeb90 · crc check</text>
+  <rect x="1222" y="554" width="268" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6" stroke-dasharray="6,4"/><text x="1356.0" y="580" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">CNN-Transformer Fallback</text><text x="1356.0" y="600" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">estimated / unverified regions</text>
+
+  <rect x="40" y="670" width="1480" height="128" rx="12" fill="#0A1730" stroke="#1E3A5F" stroke-width="1.2"/>
+  <text x="60" y="692" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">5. STORAGE, REPORTING &amp; ACCESSIBLE DESKTOP WORKSTATION (PYSIDE6 · EN / TE / HI · 360 PX)</text>
+  <rect x="70" y="710" width="330" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="235.0" y="736" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">R1 Live Triage Screen</text><text x="235.0" y="756" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">pyqtgraph · burst queue · <= 10 s</text>
+  <rect x="425" y="710" width="330" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="590.0" y="736" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">R2 Blind Benchmark</text><text x="590.0" y="756" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">324 captures · walkthrough · k=48</text>
+  <rect x="780" y="710" width="340" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="950.0" y="736" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">R3 Reports &amp; Batch-50</text><text x="950.0" y="756" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">reportlab pdf · jinja2 html · sigmf</text>
+  <rect x="1145" y="710" width="345" height="68" rx="10" fill="#0F2547" stroke="#38BDF8" stroke-width="1.6"/><text x="1317.5" y="736" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">R4 Access &amp; R5 Accessibility</text><text x="1317.5" y="756" text-anchor="middle" fill="#93C5FD" font-family="Consolas, monospace" font-size="10.5">audit jsonl · te/hi i18n · tts · tour</text>
+
+  <text x="780" y="840" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Storage: local filesystem (.npy / .wav / .sigmf / .json / .csv) + append-only audit JSONL  ·  CI/CD: github actions + docker compose  ·  Tests: pytest (79% phase2 coverage)</text>
+  <text x="780" y="866" text-anchor="middle" fill="#64748B" font-family="Consolas, monospace" font-size="10.5">Note: LearnedFusionMLP (43.33% val) is archived/bypassed in favor of weighted_probability (0.65 / 0.35). PipelineScorer XGBoost &amp; RF support are verified offline artifacts.</text>
+
+  <line x1="285" y1="186" x2="285" y2="264" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="780" y1="186" x2="780" y2="264" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1275" y1="186" x2="1275" y2="264" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="520" y1="294" x2="560" y2="294" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1000" y1="294" x2="1040" y2="294" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1260" y1="324" x2="1260" y2="368" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="235" y1="368" x2="235" y2="404" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="590" y1="368" x2="590" y2="404" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="950" y1="368" x2="950" y2="404" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1317" y1="368" x2="1317" y2="404" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="400" y1="436" x2="425" y2="436" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="755" y1="436" x2="780" y2="436" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="950" y1="468" x2="202" y2="554" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1317" y1="468" x2="202" y2="554" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="335" y1="588" x2="358" y2="588" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="623" y1="588" x2="646" y2="588" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="911" y1="588" x2="934" y2="588" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1199" y1="588" x2="1222" y2="588" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)" stroke-dasharray="5,4"/>
+  <line x1="202" y1="622" x2="235" y2="710" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="778" y1="622" x2="590" y2="710" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1066" y1="622" x2="950" y2="710" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1356" y1="622" x2="1317" y2="710" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr)"/>
+</svg>

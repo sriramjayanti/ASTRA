@@ -1,0 +1,73 @@
+{
+  "global": {
+    "core:datatype": "cf32_le",
+    "core:sample_rate": 192000.0,
+    "core:version": "1.2.0",
+    "core:num_channels": 1,
+    "core:sha512": "bb8a049610c39ab56c1dcf414f6eece31624102a0fa568f8523c5576f1132ed26d4b42bdce336634e1093e74a1998b8f7238a8401b22ac927660ec881b8db290",
+    "core:author": "ASTRA Analyst",
+    "core:description": "ASTRA Phase-2 blind recovery capture (sig_008)",
+    "core:extensions": [
+      {
+        "name": "astra",
+        "version": "2.0.0",
+        "optional": true
+      }
+    ],
+    "astra:recovery": {
+      "source_name": "sig_008",
+      "status": "CONFIRMED",
+      "overall_confidence": 0.8949,
+      "modulation": "OOK",
+      "symbol_rate_hz": 8379.3959,
+      "cfo_hz": 1028.02,
+      "crc_passed": false,
+      "payload_hex_preview": "",
+      "exported_at_utc": "2026-12-20T04:58:44.583571+00:00"
+    }
+  },
+  "captures": [
+    {
+      "core:sample_start": 0,
+      "core:datetime": "2026-12-20T04:58:44.583571+00:00",
+      "core:frequency": 0.0,
+      "astra:center_frequency_hz": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "OOK @ 8379.4 Bd | CRC=FAIL",
+      "core:comment": "ASTRA blind recovery: mod=OOK, baud=8379.40 Hz, cfo=+1028.02 Hz, confidence=0.8949",
+      "astra:modulation": "OOK",
+      "astra:symbol_rate_hz": 8379.3959,
+      "astra:cfo_hz": 1028.02,
+      "astra:crc_passed": false
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [0..64]",
+      "astra:bit_start": 0,
+      "astra:bit_end": 64,
+      "astra:region_confidence": 0.6006
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [64..172]",
+      "astra:bit_start": 64,
+      "astra:bit_end": 172,
+      "astra:region_confidence": 0.7901
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [172..177]",
+      "astra:bit_start": 172,
+      "astra:bit_end": 177,
+      "astra:region_confidence": 0.5697
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "global": {
+    "core:datatype": "cf32_le",
+    "core:sample_rate": 192000.0,
+    "core:version": "1.2.0",
+    "core:num_channels": 1,
+    "core:sha512": "4583cf33a20bb8e0719d574997d7ccc3b25573d65f55fa3e5e3a680984ffca48058d3bcb7c3bf6a933de14c40a1cf29fe4d51a9c5a105237fe8548f4a1e88bdc",
+    "core:author": "ASTRA Analyst",
+    "core:description": "ASTRA Phase-2 blind recovery capture (sig_011)",
+    "core:extensions": [
+      {
+        "name": "astra",
+        "version": "2.0.0",
+        "optional": true
+      }
+    ],
+    "astra:recovery": {
+      "source_name": "sig_011",
+      "status": "UNKNOWN",
+      "overall_confidence": 0.4265,
+      "modulation": "QPSK",
+      "symbol_rate_hz": 15715.4984,
+      "cfo_hz": 3024.96,
+      "crc_passed": false,
+      "payload_hex_preview": "",
+      "exported_at_utc": "2026-12-20T04:58:47.342886+00:00"
+    }
+  },
+  "captures": [
+    {
+      "core:sample_start": 0,
+      "core:datetime": "2026-12-20T04:58:47.342886+00:00",
+      "core:frequency": 0.0,
+      "astra:center_frequency_hz": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "QPSK @ 15715.5 Bd | CRC=FAIL",
+      "core:comment": "ASTRA blind recovery: mod=QPSK, baud=15715.50 Hz, cfo=+3024.96 Hz, confidence=0.4265",
+      "astra:modulation": "QPSK",
+      "astra:symbol_rate_hz": 15715.4984,
+      "astra:cfo_hz": 3024.96,
+      "astra:crc_passed": false
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [0..88]",
+      "astra:bit_start": 0,
+      "astra:bit_end": 88,
+      "astra:region_confidence": 0.9822
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [88..668]",
+      "astra:bit_start": 88,
+      "astra:bit_end": 668,
+      "astra:region_confidence": 0.9995
+    }
+  ]
+}

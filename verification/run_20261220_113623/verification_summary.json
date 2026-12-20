@@ -1,0 +1,173 @@
+{
+  "python": "3.10.11",
+  "scope": "Local automated checks only. Review logs before sharing.",
+  "commit": {
+    "exit": 0,
+    "seconds": 0.12
+  },
+  "branch": {
+    "exit": 0,
+    "seconds": 0.14
+  },
+  "tracked": {
+    "exit": 0,
+    "seconds": 0.08
+  },
+  "working_tree": {
+    "exit": 0,
+    "seconds": 0.09
+  },
+  "dependencies": {
+    "exit": 1,
+    "seconds": 8.31
+  },
+  "packages": {
+    "exit": 0,
+    "seconds": 2.27
+  },
+  "tracked_count": 1770,
+  "sensitive_path_review": [],
+  "missing_files": [
+    "EVIDENCE.md"
+  ],
+  "actual_sha256": {
+    "checkpoints/astra_learned_fusion.pt": "a02711ae91404603cc804bee6be29af46864fb5936bf6f5cecbec90481924bb1",
+    "checkpoints/astra_resnet1d_v2.pt": "449234156e5271f5a067c779dd376be09fb280a19ca3b0c9fabdc1f20d38bf7e",
+    "checkpoints/astra_spectrogram_cnn_v2.pt": "510565ba69df104e849a4bcb8726937317486da7c08970b0ab8b9809b40cc682",
+    "checkpoints/blind_benchmark_v2_results.json": "e58b0ddcd127e498059a68670709683544cc4445803398757c5be5c4d865b356",
+    "checkpoints/comprehensive_system_audit_results.json": "5eb28f2f9bf9fa7ce2f54aee7509b5a611ef568b0c223a8418b6d6d786b4cc02",
+    "checkpoints/final_benchmark_results.json": "4fd6d6f431b13427a0dcd131069b4a0e26bc4c5f3b88558881df7adf9878581e",
+    "checkpoints/fusion_calibration.json": "5e01618461f6ddc1d5b458076aa2f0a8686ab98efd8e67ccdb22a6d5a3e18728",
+    "checkpoints/oracle_ladder_results.json": "714425773c20bb3182e60a60c158591479269703ee67263c161fd421b3448a50",
+    "checkpoints/random_forest_support.joblib": "d55acca5d804332baaf2229fe24b0ed11f600a52ed7bce17b75efd67b699867d",
+    "checkpoints/resnet1d_v2_metrics.json": "de7e4711810aefe4db4ae5986b3008bec0bc1fa1e244bd049d0925594ad2c91a",
+    "checkpoints/sample_models_evaluation.json": "0aae8b398192bf7598b331a28d0e01b2fa06fa55af0d72bd9c1b53bbb8cb5de3",
+    "checkpoints/spectrogram_cnn2d_v2_metrics.json": "2f9c22b412b1a357df41be189b0861c490a9317f3e98cadc878fcd6865d9b745",
+    "checkpoints/stage3_ranking_audit_data.json": "661a0faffab31db535e1b2e8f603f4c849bd1ae5f851135a8f38fd9949b19d07",
+    "checkpoints/stage4_harmonic_audit.json": "226e4352e727b7e34d5123c9f4aab934ca84c1d8ca408c00bff635ef711a3590",
+    "checkpoints/symbol_rate_ranker.joblib": "d9d473a06dcfdb27e0d154a18ce472cbe2db1400428b5676d7c8e81c85adabf4",
+    "checkpoints/symbol_rate_xgb.json": "12aff22bee6438f38d0f6b84d51dd72177eb35777af6c114f3dc2829ad7090ba",
+    "checkpoints/true_blind_benchmark_results.json": "6374700b4b195c76d69c0aa691281e08fb3017809cbd39d778d1c390c2ec131d",
+    "checkpoints/v2_evaluation_report.json": "5163339736845765d028ef59edfa9e516dac19511c17fe65db244d2a7286b26e",
+    "checkpoints/v2_fusion_evaluation.json": "97715ec44d16270977b391b4caa68258d8cb410440c3dd6450157b7e4cb7159b",
+    "checkpoints/v2_fusion_metrics.json": "8cc73678f0304e18d85e9e672d81f39a63083723c72b8f4f90d8c49daf847e9e",
+    "checkpoints/v3_evaluation_report.json": "8a3b6e43fc5b2b472b2b547e69aff4fa1e6f0a4ac758a475c7bcb12eb7c58d61",
+    "checkpoints/bitstream_transformer/best_model.pt": "e1273e21f44e5bebe3c2403f61a689b87fab0ac8aeed9a6913011f38717aa677",
+    "checkpoints/bitstream_transformer/best_model.pth": "9d3f5b311f551481558d178eb17f722a5c5dd311e5fcbd141e68f1f7e23d2042",
+    "checkpoints/bitstream_transformer/training_metrics.json": "664511abdaf728e68b8255d2a4a927796c1d7cb7dba4ad97a1583de9a304a0eb",
+    "checkpoints/pipeline_scorer_xgb/calibrator.joblib": "768a264987a9b78517b4ca7806c7e31e6f6cf901e5da3d97287ea6b93c334458",
+    "checkpoints/pipeline_scorer_xgb/feature_schema.json": "d826594eef53db319912d93eb38390934ad2828ca6cfde7a97faf9e5898d7e9e",
+    "checkpoints/pipeline_scorer_xgb/metadata.json": "de8d344bffc8f183b9a52521c225fccf86643803e4edc2829d1bc244f5dae431",
+    "checkpoints/pipeline_scorer_xgb/xgboost_model.json": "c4b8ebc27512decc020563f0132f383496b27594d4c90b58754a2ad1e1e9115c",
+    "outputs/mentor_demo/r1_measurements.json": "920080f437a912b1629a2aaea8b9df8e4eff1680ff7ddac3d107ca7c1c8f889b",
+    "outputs/mentor_demo/r2_benchmark_official.json": "aa32665c9f123c78a4f9363534bc7eed716d2ef165b99b9d2f80b035ad77ffa5"
+  },
+  "installation": {
+    "exit": 0,
+    "seconds": 19.83
+  },
+  "cpu_performance": {
+    "exit": 0,
+    "seconds": 27.06
+  },
+  "internal_accessibility": {
+    "exit": 1,
+    "seconds": 14.86
+  },
+  "test_suite": {
+    "exit": 0,
+    "seconds": 388.38
+  },
+  "phase2_coverage_percent": 75.18,
+  "astra_gui/src_coverage_percent": 27.5,
+  "working_tree_after": {
+    "exit": 0,
+    "seconds": 0.16
+  },
+  "test_counts": {
+    "failure": 0,
+    "error": 0,
+    "skipped": 0,
+    "total": 73,
+    "passed": 73
+  },
+  "integration_test_candidates": [
+    "test_quick_integration_schema_requirements_and_audit",
+    "test_real_ota_streaming_pipeline_gives_honest_end_to_end_measurements",
+    "test_30_full_stage_1_to_15_integration_demo"
+  ],
+  "coverage_scope_note": "phase2 package only for backend threshold. Review other new logic separately.",
+  "commit_id": "d493df79967a64b801877156e6787787e384dc95",
+  "branch_name": "master",
+  "versioned_changes": 7,
+  "published_hash_prefix_checks": {
+    "astra_resnet1d_v2.pt": true,
+    "astra_spectrogram_cnn_v2.pt": true,
+    "fusion_calibration.json": true,
+    "symbol_rate_ranker.joblib": true,
+    "pipeline_scorer_xgb/xgboost_model.json": true
+  },
+  "r1_measurements_sections": [
+    "schema_version",
+    "run_id",
+    "generated_at_utc",
+    "classification_labels",
+    "classification_policy",
+    "environment",
+    "live_reception",
+    "transmission_slots",
+    "live_transmission_slots",
+    "source_index",
+    "live_index",
+    "sources",
+    "live_transmissions",
+    "synthetic_reference",
+    "latency_stats",
+    "requirements",
+    "limitations",
+    "artifacts",
+    "runner"
+  ],
+  "r2_benchmark_official_sections": [
+    "run_id",
+    "mode",
+    "is_official_evidence",
+    "schema_version",
+    "generated_at_utc",
+    "provenance",
+    "dataset",
+    "classification",
+    "recovery",
+    "topk",
+    "captures",
+    "artifacts",
+    "technical_evidence",
+    "blind_integrity",
+    "limitations",
+    "summary",
+    "requirements"
+  ],
+  "r2_seed_mentioned": true,
+  "current_hashes_found_in_r2": [
+    "checkpoints/astra_resnet1d_v2.pt",
+    "checkpoints/astra_spectrogram_cnn_v2.pt",
+    "checkpoints/fusion_calibration.json",
+    "checkpoints/symbol_rate_ranker.joblib",
+    "checkpoints/symbol_rate_xgb.json"
+  ],
+  "release_status": "REQUIRES REVIEW",
+  "review_flags": [
+    "Command did not succeed: dependencies",
+    "Command did not succeed: internal_accessibility",
+    "Missing expected artifact: EVIDENCE.md"
+  ],
+  "remaining_manual_checks": [
+    "Raw R2 paired prediction replay",
+    "CPU full-sample coverage and timing",
+    "R1 real-signal provenance",
+    "R3 report and independent SigMF reader",
+    "R4 logout and file access",
+    "Telugu sound and official accessibility result",
+    "Clean setup and release archive review"
+  ]
+}

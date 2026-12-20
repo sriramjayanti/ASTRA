@@ -1,0 +1,208 @@
+============================= test session starts =============================
+platform win32 -- Python 3.10.11, pytest-9.1.1, pluggy-1.6.0
+rootdir: C:\Users\srira\Downloads\ASTRA_SIH
+configfile: pyproject.toml
+plugins: anyio-4.16.0, cov-7.1.0
+collected 73 items
+
+phase2\tests\test_crc_pipeline_diagnosis.py ..                           [  2%]
+phase2\tests\test_investigation_experiments_evidence.py ...              [  6%]
+phase2\tests\test_mentor_r2.py ..........                                [ 20%]
+phase2\tests\test_r1_mentor_demo.py .........                            [ 32%]
+phase2\tests\test_r1_streaming_triage.py ...                             [ 36%]
+phase2\tests\test_r3_reporting.py ...                                    [ 41%]
+phase2\tests\test_r4_security.py ..                                      [ 43%]
+phase2\tests\test_recovery_and_registry.py ....                          [ 49%]
+astra_gui\tests\test_event_bus.py .                                      [ 50%]
+astra_gui\tests\test_gui_stage_integration.py ....                       [ 56%]
+astra_gui\tests\test_pipeline_controller.py .                            [ 57%]
+astra_gui\tests\test_r1_r4_ui.py ....                                    [ 63%]
+astra_gui\tests\test_r5_i18n_accessibility.py ........                   [ 73%]
+astra_gui\tests\test_scene_manager.py ..                                 [ 76%]
+astra_gui\tests\test_state_store.py ...                                  [ 80%]
+astra_gui\tests\test_timeline.py .                                       [ 82%]
+tests\test_modulation_v2_suite.py ........                               [ 93%]
+tests\test_v2_synthetic_and_demod.py .....                               [100%]
+
+============================== warnings summary ===============================
+.venv\lib\site-packages\starlette\testclient.py:40
+  C:\Users\srira\Downloads\ASTRA_SIH\.venv\lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+phase2/tests/test_crc_pipeline_diagnosis.py::test_blind_clean_qpsk_recovers_known_payload_and_crc
+phase2/tests/test_r1_streaming_triage.py::test_kiwisdr_graceful_fallback_and_rapid_triage_under_10s
+phase2/tests/test_recovery_and_registry.py::test_unified_pipeline_rejects_noise_and_runs_blind
+tests/test_modulation_v2_suite.py::test_fusion_engine_output_contract
+tests/test_modulation_v2_suite.py::test_unknown_signal_rejection
+  C:\Users\srira\Downloads\ASTRA_SIH\.venv\lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator DecisionTreeClassifier from version 1.8.0 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+phase2/tests/test_crc_pipeline_diagnosis.py::test_blind_clean_qpsk_recovers_known_payload_and_crc
+phase2/tests/test_r1_streaming_triage.py::test_kiwisdr_graceful_fallback_and_rapid_triage_under_10s
+phase2/tests/test_recovery_and_registry.py::test_unified_pipeline_rejects_noise_and_runs_blind
+tests/test_modulation_v2_suite.py::test_fusion_engine_output_contract
+tests/test_modulation_v2_suite.py::test_unknown_signal_rejection
+  C:\Users\srira\Downloads\ASTRA_SIH\.venv\lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator RandomForestClassifier from version 1.8.0 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+phase2/tests/test_crc_pipeline_diagnosis.py::test_blind_clean_qpsk_recovers_known_payload_and_crc
+phase2/tests/test_r1_streaming_triage.py::test_kiwisdr_graceful_fallback_and_rapid_triage_under_10s
+phase2/tests/test_recovery_and_registry.py::test_unified_pipeline_rejects_noise_and_runs_blind
+tests/test_modulation_v2_suite.py::test_fusion_engine_output_contract
+tests/test_modulation_v2_suite.py::test_unknown_signal_rejection
+  C:\Users\srira\Downloads\ASTRA_SIH\.venv\lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator MultiOutputClassifier from version 1.8.0 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+phase2/tests/test_crc_pipeline_diagnosis.py::test_blind_clean_qpsk_recovers_known_payload_and_crc
+phase2/tests/test_r1_streaming_triage.py::test_kiwisdr_graceful_fallback_and_rapid_triage_under_10s
+phase2/tests/test_recovery_and_registry.py::test_unified_pipeline_rejects_noise_and_runs_blind
+tests/test_modulation_v2_suite.py::test_fusion_engine_output_contract
+tests/test_modulation_v2_suite.py::test_unknown_signal_rejection
+  C:\Users\srira\Downloads\ASTRA_SIH\.venv\lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator SimpleImputer from version 1.8.0 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+phase2/tests/test_crc_pipeline_diagnosis.py::test_blind_clean_qpsk_recovers_known_payload_and_crc
+  C:\Users\srira\Downloads\ASTRA_SIH\.venv\lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator IsotonicRegression from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+  https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+    warnings.warn(
+
+phase2/tests/test_crc_pipeline_diagnosis.py::test_blind_clean_qpsk_recovers_known_payload_and_crc
+  C:\Users\srira\Downloads\ASTRA_SIH\.venv\lib\site-packages\torch\nn\modules\transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+    warnings.warn(
+
+phase2/tests/test_r4_security.py::test_r4_rbac_403_validation_and_audit
+phase2/tests/test_r4_security.py::test_r4_rbac_403_validation_and_audit
+  C:\Users\srira\Downloads\ASTRA_SIH\astra_random_forest\src\feature_extractor_adapter.py:174: RuntimeWarning: divide by zero encountered in log10
+    snr_db = float(np.clip(10.0 * np.log10(p_sig / p_noise), -20.0, 50.0))
+
+phase2/tests/test_r4_security.py::test_r4_rbac_403_validation_and_audit
+  C:\Users\srira\Downloads\ASTRA_SIH\astra_symbol_rate\src\preprocessing.py:69: RuntimeWarning: divide by zero encountered in log10
+    snr_est_db = float(np.clip(20.0 * np.log10(p_sig / p_noise), -20.0, 50.0))
+
+phase2/tests/test_r4_security.py::test_r4_rbac_403_validation_and_audit
+  C:\Users\srira\Downloads\ASTRA_SIH\astra_symbol_rate\src\preprocessing.py:111: RuntimeWarning: divide by zero encountered in log10
+    return float(np.clip(20.0 * np.log10(p_sig / p_noise), -20.0, 50.0))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: C:\Users\srira\Downloads\ASTRA_SIH\verification\run_20261220_113623\tests.xml -
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.10.11-final-0 _______________
+
+Name                                            Stmts   Miss  Cover   Missing
+-----------------------------------------------------------------------------
+astra_gui\src\__init__.py                           5      0   100%
+astra_gui\src\app\application.py                   24     14    42%   20-29, 34-36, 45-49
+astra_gui\src\app\main_window.py                  766    300    61%   62, 420-421, 426-427, 432, 438, 506-507, 511-512, 518-521, 532, 536-543, 564-566, 570-572, 576-588, 592-603, 612-649, 653-661, 665-669, 673-718, 726-732, 735-737, 754-791, 795-822, 826-841, 904, 908-987, 991-1059, 1063-1069, 1079-1080, 1083-1086, 1091-1106, 1110-1111
+astra_gui\src\app\pipeline_controller.py          279    196    30%   49, 115-118, 122-123, 136, 141-183, 186-190, 193-196, 207-283, 316-453
+astra_gui\src\app\state_store.py                   97      6    94%   131-132, 135-136, 144-145
+astra_gui\src\core\event_bus.py                    27      0   100%
+astra_gui\src\core\i18n.py                        160     22    86%   44-45, 58-60, 72, 76, 80-81, 92, 99-100, 115, 118-119, 121, 169, 175-176, 193, 205, 209
+astra_gui\src\core\r5_state.py                     34      4    88%   24-25, 32-33
+astra_gui\src\core\rbac.py                         25      1    96%   92
+astra_gui\src\core\stage_registry.py               20      0   100%
+astra_gui\src\core\task_manager.py                 79     36    54%   37, 41-70, 79, 98, 103, 111-114, 117-119
+astra_gui\src\core\visualization_events.py         44      1    98%   56
+astra_gui\src\mentor\__init__.py                    2      2     0%   3-5
+astra_gui\src\mentor\charts.py                    843    843     0%   11-1125
+astra_gui\src\mentor\common.py                    811    811     0%   3-1277
+astra_gui\src\mentor\evidence_view.py             577    577     0%   3-803
+astra_gui\src\mentor\fonts.py                      32     32     0%   10-58
+astra_gui\src\mentor\loaders.py                  2591   2591     0%   11-4137
+astra_gui\src\mentor\overview_view.py             170    170     0%   3-246
+astra_gui\src\mentor\r1_view.py                  1559   1559     0%   10-2202
+astra_gui\src\mentor\r2_view.py                  1963   1963     0%   13-2825
+astra_gui\src\mentor\tokens.py                     36     36     0%   7-87
+astra_gui\src\mentor\workers.py                   385    385     0%   9-615
+astra_gui\src\mentor\workspace.py                 234    234     0%   13-322
+astra_gui\src\plots\confidence_plot.py             38     18    53%   36-58
+astra_gui\src\plots\constellation_2d.py            44      7    84%   59-60, 73-78
+astra_gui\src\plots\eye_diagram.py                 29      1    97%   35
+astra_gui\src\plots\fft_plot.py                    38      3    92%   46-47, 61
+astra_gui\src\plots\time_plot.py                   39      3    92%   47-49
+astra_gui\src\plots\waterfall.py                   31      2    94%   46, 63
+astra_gui\src\theme\styles.py                      20      9    55%   25-28, 39-43
+astra_gui\src\theme\theme_manager.py               55     18    67%   35, 66, 68, 70, 74-85, 89-90
+astra_gui\src\widgets\bit_viewer.py                47     21    55%   42-44, 47, 49, 51, 53, 60-78
+astra_gui\src\widgets\burst_queue.py              100     50    50%   91-93, 96-97, 100-104, 107, 110-117, 120-124, 127-151, 154-160, 163-165, 168-169
+astra_gui\src\widgets\candidate_tree.py            55     13    76%   64-66, 69-73, 76-80
+astra_gui\src\widgets\evidence_panel.py           122      0   100%
+astra_gui\src\widgets\frame_table.py               51     28    45%   38, 40, 44-74
+astra_gui\src\widgets\hex_viewer.py                26      8    69%   42-50
+astra_gui\src\widgets\login_screen.py             111      4    96%   145-146, 148-149
+astra_gui\src\widgets\mobile_table.py              66      5    92%   39-40, 52-54, 80
+astra_gui\src\widgets\onboarding_dialog.py        106     12    89%   113-120, 125-126, 132-133
+astra_gui\src\widgets\pipeline_navigator.py        88     10    89%   67-77, 101, 151-152, 159-160
+astra_gui\src\widgets\r1_triage_tab.py            643    322    50%   58, 68-82, 84-90, 95-100, 104, 121-127, 130, 133, 136-182, 186-187, 197-268, 292-294, 297, 300-392, 595-601, 604-626, 635-636, 640-689, 692-726, 729-732, 737-739, 753-754, 774, 786, 789, 797, 817, 821, 873, 900-903, 906-909, 913-915, 917-923
+astra_gui\src\widgets\r2_benchmark_tab.py         274     59    78%   57, 60-69, 72-73, 83-97, 231-234, 239-242, 347-359, 362-372, 375-378, 381-383
+astra_gui\src\widgets\r3_reports_tab.py           486    130    73%   47-50, 53, 56, 69-90, 143, 149, 155-156, 168-169, 174-175, 178, 265-266, 269-285, 533, 633-637, 640-675, 678-680, 683-724, 727-746, 749-750, 753-760, 763-771, 775-777
+astra_gui\src\widgets\r4_access_tab.py            453     92    80%   62, 113, 123-124, 328-329, 343-359, 364-372, 378-380, 390, 397-398, 413-414, 418-419, 425-427, 429-431, 438-443, 448, 451, 455-457, 487-488, 497-517, 520-537, 546, 556, 580-582, 584-585
+astra_gui\src\widgets\responsive_helpers.py       150     43    71%   70-74, 77, 80, 83-85, 88, 91, 94-96, 99, 102, 105, 108-109, 112, 115-120, 123-139
+astra_gui\src\widgets\scientific_dock.py           65      7    89%   101-140
+astra_gui\src\widgets\timeline.py                  96      6    94%   123-125, 138-141
+astra_gui\src\widgets\top_bar.py                  120      8    93%   262-263, 266-269, 275, 277
+astra_gui\src\world3d\base_scene.py                36      6    83%   22, 26, 41, 44, 52-53
+astra_gui\src\world3d\baud_scene.py                33      1    97%   57
+astra_gui\src\world3d\bitstream_scene.py           31      1    97%   49
+astra_gui\src\world3d\camera_controller.py         25      0   100%
+astra_gui\src\world3d\candidate_scene.py           30      4    87%   56, 59-63
+astra_gui\src\world3d\constellation_scene.py       53     22    58%   57-85
+astra_gui\src\world3d\demodulation_scene.py        30     20    33%   19-22, 25-44, 47
+astra_gui\src\world3d\dsp_scene.py                 39     15    62%   41-53, 56-60
+astra_gui\src\world3d\explainability_scene.py      42      1    98%   71
+astra_gui\src\world3d\fec_scene.py                 37      7    81%   52, 55-61
+astra_gui\src\world3d\geometry.py                  24      7    71%   23-25, 34-37
+astra_gui\src\world3d\interleaver_scene.py         40      7    82%   53, 56-63
+astra_gui\src\world3d\modulation_scene.py          38     11    71%   53-75, 78-80
+astra_gui\src\world3d\particles.py                 11      1    91%   21
+astra_gui\src\world3d\payload_scene.py             43     21    51%   40-64
+astra_gui\src\world3d\raw_signal_scene.py          40      0   100%
+astra_gui\src\world3d\scene_manager.py             49      0   100%
+astra_gui\src\world3d\signal_world.py             130     35    73%   20-26, 158-201
+astra_gui\src\world3d\structure_scene.py           32      1    97%   53
+astra_gui\src\world3d\sync_scene.py                45     11    76%   52-53, 56-68
+astra_gui\src\world3d\validation_scene.py          20      1    95%   47
+phase2\__init__.py                                  0      0   100%
+phase2\api\__init__.py                              7      2    71%   13-15
+phase2\api\server.py                              167     47    72%   60-62, 67-71, 83-85, 104-105, 110, 158-162, 169, 221-231, 238-246, 271-273, 288-292, 300
+phase2\evidence\__init__.py                         2      0   100%
+phase2\evidence\graph.py                          106      3    97%   70, 77, 79
+phase2\experiments\__init__.py                      2      0   100%
+phase2\experiments\manager.py                     143     14    90%   92-93, 104, 121-126, 156, 158, 164, 169-175, 185, 189, 239, 247
+phase2\investigation\__init__.py                    2      0   100%
+phase2\investigation\engine.py                    145      7    95%   73, 99-101, 116, 132, 287
+phase2\mentor_demo\__init__.py                      3      0   100%
+phase2\mentor_demo\r1_engine.py                  1650    721    56%   203, 205, 207, 209, 212, 227, 230-231, 235-240, 245, 269-271, 277, 279, 283, 295-296, 309, 365, 367, 373-374, 377, 382, 404-406, 410-412, 416-418, 469-477, 480, 501, 586, 598, 604, 618, 623, 625-626, 641-659, 666, 695, 704, 726, 730, 737-741, 756-758, 784, 798, 815, 820-821, 867, 894-904, 913-935, 938-1043, 1052-1058, 1063-1101, 1107, 1116, 1121, 1125-1127, 1134-1161, 1177-1178, 1185-1197, 1211-1242, 1364-1365, 1425, 1444, 1453, 1457-1458, 1469, 1480, 1550-1553, 1628, 1778-1791, 1877-1879, 1893-1902, 1909-1910, 1913, 1917-1918, 1920, 1923, 1937-1938, 1959-1961, 1998-1999, 2001-2002, 2010, 2019-2023, 2049, 2057-2068, 2136-2148, 2166-2175, 2194-2197, 2201-2203, 2268-2269, 2271-2272, 2274-2275, 2282, 2285-2330, 2397, 2558-2593, 2603-2618, 2627, 2629, 2639-2653, 2661-2706, 2794-2796, 2837-3157, 3172-3301, 3327-3435, 3440-3446, 3451-3525
+phase2\mentor_demo\r2_benchmark.py               1630    159    90%   54, 139-140, 223-224, 240-241, 244-245, 258-261, 283-284, 307, 310-311, 372, 451, 502, 526-534, 548, 566, 615, 625-626, 634-635, 667, 732, 751, 800-802, 812, 815-818, 829-831, 840-843, 855, 899, 926, 939-949, 967, 976, 989, 1011-1012, 1024-1025, 1147, 1173, 1341, 1346, 1350-1352, 1524, 1534, 1685-1686, 1734-1739, 1821-1822, 1825-1826, 1828, 1833-1834, 1836-1837, 1857-1858, 1863, 1874-1875, 1881, 1933-1935, 2236-2237, 2241, 2327-2328, 2352-2355, 2357, 2378-2379, 2388, 2438, 2451-2456, 2471-2473, 2682, 2692-2693, 2725, 2731, 2741, 2750-2752, 2776, 2799-2820
+phase2\modulation_registry\__init__.py              2      0   100%
+phase2\modulation_registry\registry.py             97     18    81%   37, 42-50, 53-55, 110, 179-181, 184
+phase2\orchestration\__init__.py                    2      0   100%
+phase2\orchestration\investigation_loop.py         62      8    87%   29, 88, 118-126, 132
+phase2\receiver\__init__.py                         2      0   100%
+phase2\receiver\recovery_pipeline.py              200     95    52%   79, 114, 122, 178, 207-211, 214-218, 221-223, 231-321, 394-435
+phase2\reporting\__init__.py                        4      0   100%
+phase2\reporting\batch_runner.py                  105     18    83%   73-74, 129-130, 143-144, 167, 186-211
+phase2\reporting\r2_fallback.py                    86     77    10%   28-47, 51-55, 66-189
+phase2\reporting\report_generator.py              157      6    96%   135, 206-207, 227, 233, 262
+phase2\reporting\sigmf_export.py                   49      3    94%   124, 129, 133
+phase2\security\__init__.py                         4      0   100%
+phase2\security\audit_log.py                       44      5    89%   32, 74, 81, 84-85
+phase2\security\auth.py                           106     20    81%   31-35, 51, 64-65, 92, 101, 113, 116-119, 140-143, 148, 152
+phase2\security\rate_limit.py                      31      3    90%   30, 41-42
+phase2\sources\__init__.py                          4      0   100%
+phase2\sources\base.py                             22      1    95%   38
+phase2\sources\kiwisdr_client.py                  111     47    58%   41, 96-148, 154-158, 161, 177
+phase2\sources\ota_sigmf_source.py                 70     25    64%   80-101, 114-116, 125, 136, 139
+phase2\streaming\__init__.py                        3      0   100%
+phase2\streaming\burst_queue.py                   126     13    90%   69-72, 101, 136-138, 153, 161, 175-177
+phase2\streaming\ring_buffer.py                    50     18    64%   14, 26, 29-31, 37-39, 46-53, 62-63
+phase2\triage\__init__.py                           2      0   100%
+phase2\triage\rapid_triage.py                     155     18    88%   90-93, 121, 139-140, 155, 161, 168-169, 185-186, 208, 214-217
+-----------------------------------------------------------------------------
+TOTAL                                           20295  12162    40%
+Coverage HTML written to dir C:\Users\srira\Downloads\ASTRA_SIH\verification\run_20261220_113623\html
+Coverage JSON written to file C:\Users\srira\Downloads\ASTRA_SIH\verification\run_20261220_113623\coverage.json
+================= 73 passed, 27 warnings in 372.34s (0:06:12) =================

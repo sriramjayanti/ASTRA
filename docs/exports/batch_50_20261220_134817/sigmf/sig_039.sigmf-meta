@@ -1,0 +1,81 @@
+{
+  "global": {
+    "core:datatype": "cf32_le",
+    "core:sample_rate": 192000.0,
+    "core:version": "1.2.0",
+    "core:num_channels": 1,
+    "core:sha512": "12da4546366e872043f171d519676bf7cb44072501a65b7332c6a5579e9406e5ba461230f415fd334d3c833b3f3659ab86793bd72b22ed039095a54f309e02a3",
+    "core:author": "ASTRA Analyst",
+    "core:description": "ASTRA Phase-2 blind recovery capture (sig_039)",
+    "core:extensions": [
+      {
+        "name": "astra",
+        "version": "2.0.0",
+        "optional": true
+      }
+    ],
+    "astra:recovery": {
+      "source_name": "sig_039",
+      "status": "VERIFIED",
+      "overall_confidence": 0.8468,
+      "modulation": "8PSK",
+      "symbol_rate_hz": 9600.7493,
+      "cfo_hz": -1041.25,
+      "crc_passed": true,
+      "payload_hex_preview": "3a306a6f3d665c4d",
+      "exported_at_utc": "2026-12-20T08:21:29.240073+00:00"
+    }
+  },
+  "captures": [
+    {
+      "core:sample_start": 0,
+      "core:datetime": "2026-12-20T08:21:29.240073+00:00",
+      "core:frequency": 0.0,
+      "astra:center_frequency_hz": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "8PSK @ 9600.7 Bd | CRC=PASS",
+      "core:comment": "ASTRA blind recovery: mod=8PSK, baud=9600.75 Hz, cfo=-1041.25 Hz, confidence=0.8468",
+      "astra:modulation": "8PSK",
+      "astra:symbol_rate_hz": 9600.7493,
+      "astra:cfo_hz": -1041.25,
+      "astra:crc_passed": true
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [8..40]",
+      "astra:bit_start": 8,
+      "astra:bit_end": 40,
+      "astra:region_confidence": 0.99
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [40..48]",
+      "astra:bit_start": 40,
+      "astra:bit_end": 48,
+      "astra:region_confidence": 0.95
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [48..112]",
+      "astra:bit_start": 48,
+      "astra:bit_end": 112,
+      "astra:region_confidence": 1.0
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [112..128]",
+      "astra:bit_start": 112,
+      "astra:bit_end": 128,
+      "astra:region_confidence": 1.0
+    }
+  ]
+}

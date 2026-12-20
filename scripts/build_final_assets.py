@@ -52,7 +52,6 @@ def load(path):
 
 # ---------------------------------------------------------------- copies
 copies = {
-    "docs/r3_demo/ui_r3_frame_structure.png": "screenshots/fig_r3_frame_structure.png",
     "docs/r3_demo/ui_r3_reports.png": "screenshots/fig_r3_reports_legacy.png",
     "docs/r5_demo/ui_r5_onboarding_telugu.png": "screenshots/fig_r5_onboarding_alt.png",
     "outputs/mentor_demo/r1_waveforms.png": "figures/fig_r1_waveforms_evidence.png",
@@ -98,7 +97,7 @@ fig, ax = plt.subplots(figsize=(8.2, 4.6))
 for key, label, color in [("fusion_top1_pct", "Fusion Top-1", NAVY), ("resnet1d_top1_pct", "ResNet1D Top-1", TEAL), ("spectrogram_cnn_top1_pct", "Spectrogram CNN Top-1", AMBER)]:
     ax.plot(snrs, [x[key] for x in by_snr], marker="o", lw=2, label=label, color=color)
 ax.axvline(10, color=RED, ls="--", lw=1); ax.axhline(90, color=RED, ls=":", lw=1)
-ax.text(10.2, 90.8, "90% target at SNR ≥ 10 dB", color=RED, fontsize=8)
+ax.text(.02, 91.3, "90% target at SNR ≥ 10 dB", color=RED, fontsize=8, transform=ax.get_yaxis_transform())
 ax.set_ylim(50, 103); ax.legend(frameon=False, ncol=3, fontsize=8)
 style(ax, "R2 blind classification accuracy vs SNR", "SNR (dB)", "Top-1 accuracy (%)")
 ax.text(.01, .01, f"324 signal captures · 9 modulations · official run {r2['run_id']}", transform=ax.transAxes, fontsize=8, color=GREY)
@@ -216,7 +215,6 @@ ax.bar(x+w/2, [per_mod[m]["crc_pass"] for m in order], w, label="+ R2 Top-48 fal
 ax.set_xticks(x); ax.set_xticklabels(order, fontsize=8); ax.set_ylim(0, 7.5)
 ax.legend(frameon=False, fontsize=8)
 style(ax, "R3 50-signal GUI set · CRC passes before/after R2 fallback", "Modulation", "CRC passes (of 5 or 6 captures)")
-ax.text(.01, .01, "Same 50 blind WAV files; ground truth kept separate; 42/42 pass payloads exact; 0 false positives.", transform=ax.transAxes, fontsize=8, color=GREY)
 save(fig, FIG / "fig_r3_fallback_before_after.png")
 
 fig, ax = plt.subplots(figsize=(7.4, 3.5))
@@ -236,7 +234,7 @@ save(fig, FIG / "fig_nfr_performance.png")
 
 fig, ax = plt.subplots(figsize=(7.4, 3.4))
 labels = ["Phase-2 backend\n(target 60%)", "GUI src\n(separate, not claimed)"]
-vals = [75.18, 27.50]
+vals = [75.18, 27.77]
 bars = ax.bar(labels, vals, color=[GREEN, AMBER]); ax.axhline(60, color=RED, ls="--", lw=1, label="60% NFR target")
 for b, v in zip(bars, vals): ax.text(b.get_x()+b.get_width()/2, v+1.2, f"{v:.2f}%", ha="center", color=NAVY, fontweight="bold")
 ax.set_ylim(0, 90); ax.legend(frameon=False)

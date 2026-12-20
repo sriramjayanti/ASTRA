@@ -1,0 +1,45 @@
+flowchart TD
+    subgraph IN["Input Sources (Receive-Only)"]
+        A1["Live SDR (kiwisdr wss / optional rtl-sdr)"]
+        A2["Recorded OTA Replay (.iq / .wav / .npy)"]
+        A3["SigMF Captures (.sigmf-data / .sigmf-meta)"]
+    end
+
+    subgraph SEC["Security & Ingestion"]
+        B1["FastAPI + JWT + bcrypt + Rate Limit + Audit"]
+        B2["Burst Queue & Energy Gate (+8 dB, queue.Queue)"]
+    end
+
+    subgraph CORE["DSP & AI Triage Pipeline (Path A <= 10s)"]
+        C1["DSP Preprocessing (dc / norm / fft / welch psd / stft)"]
+        C2["ResNet1DV2 (pytorch 1d iq, weight 0.65)"]
+        C3["SpectrogramCNN2DV2 (pytorch 2d stft, weight 0.35)"]
+        C4["Weighted Probability Fusion (16-class head, 10 locked)"]
+        C5["Symbol-Rate Estimator + XGBoost Ranker"]
+        C6["RF Support Adapter (optional family/quality)"]
+    end
+
+    subgraph REC["Multi-Hypothesis Recovery (Path B, K=48 Beam)"]
+        D1["Candidate Engine (mod x baud beam, K=48)"]
+        D2["Sync & Demod (cfo / timing / phase / soft llr)"]
+        D3["Deinterleave & FEC (viterbi / reed-solomon / ldpc)"]
+        D4["Frame & CRC-16-CCITT Validation"]
+        D5["CNN-Transformer (estimated / unverified structure)"]
+        D6["Payload Explorer & Explainability"]
+    end
+
+    subgraph OUT["Outputs & Accessible UI (EN / TE / HI)"]
+        E1["PySide6 Desktop Workstation (login-first, 360px)"]
+        E2["R1 Live Triage & R2 Blind Benchmark"]
+        E3["R3 Reports (reportlab pdf / jinja2 html / sigmf v1.2)"]
+        E4["R4 Access & JSONL Audit Log"]
+    end
+
+    A1 & A2 & A3 --> B1 --> B2 --> C1
+    C1 --> C2 & C3 & C5
+    C2 & C3 --> C4
+    C1 -.-> C6
+    C4 & C5 --> D1 --> D2 --> D3 --> D4
+    D4 -->|"crc pass"| D6
+    D4 -->|"no known crc"| D5 --> D6
+    D6 --> E1 & E2 & E3 & E4

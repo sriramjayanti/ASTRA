@@ -1,0 +1,65 @@
+{
+  "global": {
+    "core:datatype": "cf32_le",
+    "core:sample_rate": 192000.0,
+    "core:version": "1.2.0",
+    "core:num_channels": 1,
+    "core:sha512": "82faf6af906dfc2884815ce6c622f2b83bb042ba440f60d5037fcaf57b6e6491ab76a3e6514ebecb272fcf5b103f7ea8dd821fe160e76a257e951ff7537133dd",
+    "core:author": "ASTRA Analyst",
+    "core:description": "ASTRA Phase-2 blind recovery capture (sig_025)",
+    "core:extensions": [
+      {
+        "name": "astra",
+        "version": "2.0.0",
+        "optional": true
+      }
+    ],
+    "astra:recovery": {
+      "source_name": "sig_025",
+      "status": "ESTIMATED",
+      "overall_confidence": 0.5684,
+      "modulation": "16QAM",
+      "symbol_rate_hz": 56000.0,
+      "cfo_hz": 3961.88,
+      "crc_passed": false,
+      "payload_hex_preview": "",
+      "exported_at_utc": "2026-12-20T04:59:03.450128+00:00"
+    }
+  },
+  "captures": [
+    {
+      "core:sample_start": 0,
+      "core:datetime": "2026-12-20T04:59:03.450128+00:00",
+      "core:frequency": 0.0,
+      "astra:center_frequency_hz": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "16QAM @ 56000.0 Bd | CRC=FAIL",
+      "core:comment": "ASTRA blind recovery: mod=16QAM, baud=56000.00 Hz, cfo=+3961.88 Hz, confidence=0.5684",
+      "astra:modulation": "16QAM",
+      "astra:symbol_rate_hz": 56000.0,
+      "astra:cfo_hz": 3961.88,
+      "astra:crc_passed": false
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [0..83]",
+      "astra:bit_start": 0,
+      "astra:bit_end": 83,
+      "astra:region_confidence": 1.0337
+    },
+    {
+      "core:sample_start": 0,
+      "core:sample_count": 4096,
+      "core:label": "bitstream:REGION [83..4776]",
+      "astra:bit_start": 83,
+      "astra:bit_end": 4776,
+      "astra:region_confidence": 0.9946
+    }
+  ]
+}
