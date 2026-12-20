@@ -191,7 +191,15 @@
     "All": "सभी",
     "OK": "ठीक",
     "Envelope |x|": "एनवेलप |x|",
-    "Samples (decimated)": "सैंपल (डेसिमेटेड)"
+    "Samples (decimated)": "सैंपल (डेसिमेटेड)",
+    "Phase 2 Sign In · Analyst & Admin": "फेज 2 साइन इन · एनालिस्ट और एडमिन",
+    "Username / Email": "उपयोगकर्ता नाम / ईमेल",
+    "Enter username (e.g. analyst or admin)": "उपयोगकर्ता नाम दर्ज करें (जैसे analyst या admin)",
+    "Password": "पासवर्ड",
+    "Enter your password": "अपना पासवर्ड दर्ज करें",
+    "Sign In": "साइन इन",
+    "Credentials verified via .env & bcrypt · Two roles: Analyst, Admin": "क्रेडेंशियल .env और bcrypt से सत्यापित · दो भूमिकाएँ: एनालिस्ट, एडमिन",
+    "Show password": "पासवर्ड दिखाएँ"
   },
   "keys": {
     "voice.on": "आवाज़: चालू",

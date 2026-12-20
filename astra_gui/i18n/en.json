@@ -193,7 +193,15 @@
     "All": "All",
     "OK": "OK",
     "Envelope |x|": "Envelope |x|",
-    "Samples (decimated)": "Samples (decimated)"
+    "Samples (decimated)": "Samples (decimated)",
+    "Phase 2 Sign In · Analyst & Admin": "Phase 2 Sign In · Analyst & Admin",
+    "Username / Email": "Username / Email",
+    "Enter username (e.g. analyst or admin)": "Enter username (e.g. analyst or admin)",
+    "Password": "Password",
+    "Enter your password": "Enter your password",
+    "Sign In": "Sign In",
+    "Credentials verified via .env & bcrypt · Two roles: Analyst, Admin": "Credentials verified via .env & bcrypt · Two roles: Analyst, Admin",
+    "Show password": "Show password"
   },
   "keys": {
     "voice.on": "Voice: ON",

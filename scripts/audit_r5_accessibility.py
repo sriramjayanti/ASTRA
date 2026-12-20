@@ -39,8 +39,14 @@ def contrast(fg: str, bg: str) -> float:
 
 
 win = ASTRAMainWindow()
+# The current app is login-first; audit the authenticated workstation shell
+# and also verify the login screen itself fits at 360 px.
 win.resize(360, 740)
 win.show()
+app.processEvents()
+login_ok = win.width() == 360
+checks.append(("login screen fits 360px", login_ok, f"width={win.width()}"))
+win.root_stack.setCurrentIndex(1)
 app.processEvents()
 
 for label, fg, bg in [

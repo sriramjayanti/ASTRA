@@ -193,7 +193,15 @@
     "All": "అన్నీ",
     "OK": "సరే",
     "Envelope |x|": "ఎన్వలప్ |x|",
-    "Samples (decimated)": "శాంపిల్స్ (డెసిమేటెడ్)"
+    "Samples (decimated)": "శాంపిల్స్ (డెసిమేటెడ్)",
+    "Phase 2 Sign In · Analyst & Admin": "ఫేజ్ 2 సైన్ ఇన్ · అనలిస్ట్ & అడ్మిన్",
+    "Username / Email": "వినియోగదారు పేరు / ఇమెయిల్",
+    "Enter username (e.g. analyst or admin)": "వినియోగదారు పేరు నమోదు చేయండి (ఉదా. analyst లేదా admin)",
+    "Password": "పాస్‌వర్డ్",
+    "Enter your password": "మీ పాస్‌వర్డ్ నమోదు చేయండి",
+    "Sign In": "సైన్ ఇన్",
+    "Credentials verified via .env & bcrypt · Two roles: Analyst, Admin": "ఆధారాలు .env & bcrypt ద్వారా ధృవీకరించబడతాయి · రెండు పాత్రలు: అనలిస్ట్, అడ్మిన్",
+    "Show password": "పాస్‌వర్డ్ చూపించు"
   },
   "keys": {
     "voice.on": "వాయిస్: ఆన్",

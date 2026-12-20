@@ -17,6 +17,7 @@ import numpy as np
 
 from ..core.i18n import I18nManager
 from ..core.r5_state import R5State
+from ..core.voice import VoiceService
 
 from .state_store import GUIStateStore
 from .pipeline_controller import ASTRAPipelineController
@@ -156,6 +157,13 @@ class ASTRAMainWindow(QMainWindow):
             lang_lay.addWidget(lb)
             self._lang_buttons[code] = lb
         h_lay.addWidget(self._lang_group)
+
+        self.voice = VoiceService()
+        self.voice_btn = QPushButton("Voice: ON")
+        self.voice_btn.setAccessibleName("Toggle voice alerts")
+        self.voice_btn.setMinimumHeight(36)
+        self.voice_btn.clicked.connect(self._on_voice_toggled)
+        h_lay.addWidget(self.voice_btn)
 
         self.tour_btn = QPushButton("? Tour")
         self.tour_btn.setAccessibleName("Replay onboarding tour")
@@ -390,12 +398,22 @@ class ASTRAMainWindow(QMainWindow):
     def _on_language_changed(self, _code: str) -> None:
         self._apply_language()
 
+    def _voice_label(self) -> str:
+        return self.i18n.t("voice.on" if self.voice.enabled else "voice.off", "Voice: ON" if self.voice.enabled else "Voice: OFF")
+
+    def _on_voice_toggled(self) -> None:
+        self.voice.toggle()
+        self.voice_btn.setText(self._voice_label())
+        self.voice_btn.setAccessibleName(self.i18n.t("aria.voice", "Toggle voice alerts"))
+
     def _apply_language(self) -> None:
         self.i18n.retranslate(self)
         self.setWindowTitle(self.i18n.text("ASTRA · Phase 2 (R1–R4)") + " — ASTRA")
         self.brand_lbl.setText(self.i18n.text("ASTRA · Phase 2 (R1–R4)"))
         self.tour_btn.setText("? " + self.i18n.t("tour"))
         self.tour_btn.setAccessibleName(self.i18n.t("aria.tour", "Replay onboarding tour"))
+        self.voice_btn.setText(self._voice_label())
+        self.voice_btn.setAccessibleName(self.i18n.t("aria.voice", "Toggle voice alerts"))
         for code, btn in self._lang_buttons.items():
             btn.setAccessibleName(self.i18n.t("aria.language", "Switch language") + ": " + btn.text())
         # active language button visual state
@@ -414,7 +432,7 @@ class ASTRAMainWindow(QMainWindow):
             if i in mobile:
                 mb.setText(mobile[i][0] + "\n" + mobile[i][1])
         # Accessible names for keyboard/screen-reader users.
-        for b in list(self._nav_buttons) + list(self._m_nav_buttons) + [self.role_pill, self.signout_btn, self.tour_btn] + list(self._lang_buttons.values()):
+        for b in list(self._nav_buttons) + list(self._m_nav_buttons) + [self.role_pill, self.signout_btn, self.voice_btn, self.tour_btn] + list(self._lang_buttons.values()):
             try:
                 b.setAccessibleName(b.text() or b.accessibleName())
             except Exception:
@@ -432,10 +450,10 @@ class ASTRAMainWindow(QMainWindow):
             self._onboarding_dialog._refresh()
 
     def _on_alert_event(self, kind: str, key: str) -> None:
-        self.show_alert(kind, self.i18n.t("alert." + key, key))
+        self.show_alert(kind, self.i18n.t("alert." + key, key), speech_key=key)
 
     def _on_batch_completed(self, count: int) -> None:
-        self.show_alert("pass", self.i18n.tf("alert.batch"))
+        self.show_alert("pass", self.i18n.tf("alert.batch"), speech_key="batch")
 
     def show_alert(self, kind: str, text: str, speech_key: Optional[str] = None) -> None:
         icon = {"pass": "✓", "warn": "!", "fail": "✕"}.get(kind, "•")
@@ -447,6 +465,11 @@ class ASTRAMainWindow(QMainWindow):
         self.alert_banner.setText(f"{icon}  {text}")
         self.alert_banner.setStyleSheet(styles.get(kind, styles["warn"]) + " border-radius: 7px; font-weight: 600;")
         self.alert_banner.setVisible(True)
+        if speech_key:
+            try:
+                self.voice.speak(self.i18n.t("speech." + speech_key, text), self.i18n.locale())
+            except Exception:
+                pass
         QTimer.singleShot(7000, lambda: self.alert_banner.setVisible(False))
 
     def _apply_narrow(self) -> None:
@@ -473,6 +496,8 @@ class ASTRAMainWindow(QMainWindow):
                     btn.setMaximumWidth(16777215)
         if hasattr(self, "tour_btn"):
             self.tour_btn.setText("?" if narrow else self.i18n.t("tour"))
+        if hasattr(self, "voice_btn"):
+            self.voice_btn.setText("🔊" if narrow else self._voice_label())
         # 44px tap targets on mobile controls; shrink text-bearing widgets so
         # no screen acquires a horizontal scrollbar at 360 px.
         try:
