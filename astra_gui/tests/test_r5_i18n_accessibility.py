@@ -236,3 +236,42 @@ def test_r1_stop_button_and_100_burst_limit_notification():
 
     win.close()
     _clear_r5_settings()
+
+
+def test_r3_estimated_unverified_structure_from_transformer_regions():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    r3 = win.r3_tab
+    sample_burst = {
+        "burst_id": "OTA_EST_01",
+        "modulation": "QPSK",
+        "symbol_rate": 9600.0,
+        "crc_passed": False,
+        "crc_valid": False,
+        "frame_regions": [
+            {"type": "SYNC", "start": 0, "end": 16, "confidence": 0.91},
+            {"type": "HEADER", "start": 16, "end": 48, "confidence": 0.78},
+            {"type": "PAYLOAD", "start": 48, "end": 176, "confidence": 0.85},
+            {"type": "CRC", "start": 176, "end": 192, "confidence": 0.64},
+        ],
+    }
+
+    # Signed-out view must hide estimated segments too
+    r3.set_access("")
+    r3.load_burst_result(sample_burst)
+    assert r3._seg_labels["SYNC"].text() == "—"
+    assert "Pass" not in r3.crc_badge.text()
+
+    # Signed-in analyst sees honest Estimated (Unverified) labels (never CRC Pass)
+    r3.set_access("analyst")
+    r3.load_burst_result(sample_burst)
+    assert r3.crc_badge.text() == "Estimated (Unverified)"
+    assert r3._seg_labels["SYNC"].text().startswith("Est. 0–16")
+    assert r3._seg_labels["HEADER / LEN"].text().startswith("Est. 16–48")
+    assert r3._seg_labels["PAYLOAD"].text().startswith("Est. 48–176")
+    assert "unverified" in r3._seg_labels["CRC-16"].text().lower()
+
+    win.close()
+    _clear_r5_settings()

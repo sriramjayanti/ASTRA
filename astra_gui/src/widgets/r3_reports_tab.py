@@ -303,6 +303,39 @@ class R3AnalystReportsTab(QWidget):
             },
         }
 
+    @staticmethod
+    def _estimate_segments_from_regions(regions: List[Dict[str, Any]]) -> Dict[str, str]:
+        """Build honest 'Estimated / Unverified' segment labels from CNN-Transformer regions."""
+        grouped: Dict[str, List[Dict[str, Any]]] = {"SYNC": [], "HEADER": [], "PAYLOAD": [], "CRC": []}
+        for reg in regions or []:
+            rtype = str(reg.get("type") or reg.get("label") or "").upper()
+            if "SYNC" in rtype or "PREAMBLE" in rtype:
+                grouped["SYNC"].append(reg)
+            elif "HEAD" in rtype or "LEN" in rtype or "ADDR" in rtype:
+                grouped["HEADER"].append(reg)
+            elif "CRC" in rtype or "CHECK" in rtype or "TRAIL" in rtype or "PARITY" in rtype:
+                grouped["CRC"].append(reg)
+            elif "PAY" in rtype or "DATA" in rtype or "BODY" in rtype:
+                grouped["PAYLOAD"].append(reg)
+
+        def _fmt(items: List[Dict[str, Any]], suffix: str = "") -> str:
+            if not items:
+                return "Not detected"
+            best = max(items, key=lambda r: float(r.get("confidence", 0.0) or 0.0))
+            st = int(best.get("start", best.get("start_bit", 0)) or 0)
+            en = int(best.get("end", best.get("end_bit", st)) or st)
+            width = max(0, en - st)
+            conf = float(best.get("confidence", 0.0) or 0.0)
+            conf_s = f" · {conf*100:.0f}%" if conf > 0 else ""
+            return f"Est. {st}–{en} ({width} b){conf_s}{suffix}"
+
+        return {
+            "SYNC": _fmt(grouped["SYNC"]),
+            "HEADER / LEN": _fmt(grouped["HEADER"]),
+            "PAYLOAD": _fmt(grouped["PAYLOAD"]),
+            "CRC-16": _fmt(grouped["CRC"], " · unverified"),
+        }
+
     def _update_frame_segments(self) -> None:
         vals = self._active_data.get("frame_segments") or {}
         for key, label in getattr(self, "_seg_labels", {}).items():
@@ -314,8 +347,16 @@ class R3AnalystReportsTab(QWidget):
             "CRC_FAIL": "CRC-16 Fail",
             "FRAME_NOT_FOUND": "Frame Not Found",
             "CRC_UNAVAILABLE": "CRC Unavailable",
+            "ESTIMATED_UNVERIFIED": "Estimated (Unverified)",
         }.get(status, status))
-        kind = "pass" if status == "CRC_PASS" else ("fail" if status in ("CRC_FAIL", "FRAME_NOT_FOUND") else "neutral")
+        if status == "CRC_PASS":
+            kind = "pass"
+        elif status == "ESTIMATED_UNVERIFIED":
+            kind = "warn"
+        elif status in ("CRC_FAIL", "FRAME_NOT_FOUND"):
+            kind = "fail"
+        else:
+            kind = "neutral"
         self.crc_badge.setText(text)
         self.crc_badge.setStyleSheet(make_badge(text, kind).styleSheet())
 
@@ -531,6 +572,19 @@ class R3AnalystReportsTab(QWidget):
             self._unsigned_view = True
         else:
             self._unsigned_view = False
+            # Part 1: When strict CRC did not pass but the CNN-Transformer
+            # produced blind bitstream structure regions, label them honestly
+            # as Estimated / Unverified (never CRC PASS).
+            if not data.get("crc_passed") and not data.get("frame_segments"):
+                regions = list(data.get("frame_regions") or [])
+                if not regions and isinstance(data.get("pipeline_result"), dict):
+                    st = data["pipeline_result"].get("stages", {}) or {}
+                    regions = list((st.get("bitstream_transformer", {}) or {}).get("regions", []) or [])
+                if regions:
+                    data["frame_segments"] = self._estimate_segments_from_regions(regions)
+                    data["crc_status"] = "ESTIMATED_UNVERIFIED"
+                    data["crc_passed"] = False
+                    data["crc_valid"] = False
         self._active_data = data
         self.active_lbl.setText(f"{tr_text('Active Capture:')} {data.get('burst_id', 'Capture')}")
         self._render_active_plots()
