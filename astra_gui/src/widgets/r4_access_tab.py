@@ -154,6 +154,8 @@ class R4AccessAuditTab(QWidget):
         self.pass_input.setEchoMode(QLineEdit.Password)
         self.pass_input.setPlaceholderText("Password from .env (never hardcoded in the UI)")
         in_row.addWidget(self.pass_input, 1)
+        self.pass_toggle_btn = self._make_password_toggle(self.pass_input, "Toggle login password visibility")
+        in_row.addWidget(self.pass_toggle_btn)
         login_lay.addLayout(in_row)
 
         btn_row1 = QHBoxLayout()
@@ -249,6 +251,8 @@ class R4AccessAuditTab(QWidget):
         self.new_pass_edit.setEchoMode(QLineEdit.Password)
         self.new_pass_edit.setPlaceholderText("Temporary password (min 8 chars)")
         u_ctrl.addWidget(self.new_pass_edit, 1)
+        self.new_pass_toggle_btn = self._make_password_toggle(self.new_pass_edit, "Toggle temporary password visibility")
+        u_ctrl.addWidget(self.new_pass_toggle_btn)
 
         self.new_role_combo = QComboBox()
         for r_key in ALL_ROLES:
@@ -311,6 +315,23 @@ class R4AccessAuditTab(QWidget):
         mat_lay.addWidget(self.matrix_table)
         lay.addWidget(mat_card)
         lay.addStretch()
+
+    @staticmethod
+    def _make_password_toggle(line_edit: QLineEdit, accessible_name: str) -> QPushButton:
+        """Create a compact Show/Hide toggle button bound to a password QLineEdit."""
+        btn = QPushButton("Show")
+        btn.setCheckable(True)
+        btn.setFixedWidth(58)
+        btn.setMinimumHeight(30)
+        btn.setAccessibleName(accessible_name)
+        btn.setToolTip("Show or hide password")
+
+        def _toggle(checked: bool) -> None:
+            line_edit.setEchoMode(QLineEdit.Normal if checked else QLineEdit.Password)
+            btn.setText("Hide" if checked else "Show")
+
+        btn.toggled.connect(_toggle)
+        return btn
 
     def _show_alert(self, msg: str, kind: str = "warn") -> None:
         styles = {

@@ -114,12 +114,11 @@ class VoiceService(QObject):
         if not self.enabled or not text or self._suppress:
             return
         self._chime()
-        # Qt native voice if available; otherwise Windows SAPI fallback is
-        # launched detached so the GUI never blocks on a voice call.
-        if self._qt_tts(text, locale_name):
-            return
-        if sys.platform.startswith("win"):
-            threading.Thread(target=self._sapi_speak, args=(text,), daemon=True).start()
+        # Voice speech disabled by request (kept intact for future re-enable):
+        # if self._qt_tts(text, locale_name):
+        #     return
+        # if sys.platform.startswith("win"):
+        #     threading.Thread(target=self._sapi_speak, args=(text,), daemon=True).start()
 
     def stop(self) -> None:
         try:

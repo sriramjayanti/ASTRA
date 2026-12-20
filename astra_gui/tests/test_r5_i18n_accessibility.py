@@ -143,3 +143,26 @@ def test_voice_toggle_and_non_reading_alert_banner():
     assert win.alert_banner.text().startswith("✓")
     win.close()
     _clear_r5_settings()
+
+
+def test_r4_password_show_hide_toggles():
+    _app()
+    from PySide6.QtWidgets import QLineEdit
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+
+    win = ASTRAMainWindow()
+    r4 = win.r4_tab
+    for edit, btn in (
+        (r4.pass_input, r4.pass_toggle_btn),
+        (r4.new_pass_edit, r4.new_pass_toggle_btn),
+    ):
+        assert edit.echoMode() == QLineEdit.Password
+        assert btn.text() == "Show"
+        btn.click()
+        assert edit.echoMode() == QLineEdit.Normal
+        assert btn.text() == "Hide"
+        btn.click()
+        assert edit.echoMode() == QLineEdit.Password
+        assert btn.text() == "Show"
+    win.close()
+    _clear_r5_settings()
