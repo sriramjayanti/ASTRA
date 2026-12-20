@@ -168,6 +168,8 @@ class LiveKiwiSDRDialog(QDialog):
         self.stream_config: dict = {}
 
         self._build_ui()
+        from astra_gui.src.core.i18n import I18nManager
+        I18nManager.instance().retranslate(self)
 
     def _build_ui(self):
         layout = QVBoxLayout(self)

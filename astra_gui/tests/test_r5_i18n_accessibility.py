@@ -236,3 +236,73 @@ def test_r1_stop_button_and_100_burst_limit_notification():
 
     win.close()
     _clear_r5_settings()
+
+
+def test_language_switch_translates_all_screens_and_dialogs():
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+    from astra_gui.src.widgets.live_capture_dialog import LiveCaptureDialog
+
+    win = ASTRAMainWindow()
+    for lang, expected_signin, expected_capture_btn in (
+        ("te", "సైన్ ఇన్", "లైవ్ క్యాప్చర్ ప్రారంభించండి"),
+        ("hi", "साइन इन", "लाइव कैप्चर प्रारंभ करें"),
+        ("en", "Sign In", "START LIVE CAPTURE"),
+    ):
+        win._on_language_clicked(lang)
+        _app().processEvents()
+        assert win.login_screen.btn_signin.text() == expected_signin
+
+        dlg = LiveCaptureDialog(win)
+        assert dlg.btn_start.text() == expected_capture_btn
+        assert dlg.source_combo.itemText(0) != ""
+        if lang != "en":
+            assert dlg.source_combo.itemText(0) != "KiwiSDR Live (wss://)"
+            assert dlg.auto_analyze_check.text() != "Run full ASTRA analysis automatically after capture"
+        dlg.close()
+
+    win.close()
+    _clear_r5_settings()
+
+
+def test_mid_process_language_switch_te_to_hi_and_voice(monkeypatch):
+    _app()
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+    from astra_gui.src.core.i18n import set_tr_text
+
+    win = ASTRAMainWindow()
+    spoken = []
+    monkeypatch.setattr(win.voice, "speak", lambda text, loc="en-IN": spoken.append((text, loc)))
+
+    # Start in Telugu mid-process
+    win._on_language_clicked("te")
+    _app().processEvents()
+    r1 = win.r1_tab
+    r1.reset_replay()
+    set_tr_text(r1.stream_badge, "Replaying")
+    r1._burst_rows.append({"burst_id": "B001", "source": "Rec 1"})
+    r1.queue_table.insertRow(0)
+    r1._on_burst_triaged({
+        "burst_id": "B001", "source": "Rec 1", "modulation": "BPSK",
+        "symbol_rate": 15282.0, "cfo_hz": -120.0, "snr_db": 14.5,
+        "confidence": 0.91, "latency_s": 1.25, "status": "Done",
+    })
+    _app().processEvents()
+    assert r1.queue_table.item(0, 2).text() == "పూర్తి"
+    assert len(spoken) >= 1 and spoken[-1][1] == "te-IN"
+
+    # Switch to Hindi mid-process
+    win._on_language_clicked("hi")
+    _app().processEvents()
+    assert r1.queue_table.item(0, 2).text() == "पूर्ण"
+    assert r1.stream_badge.text() != "రీప్లే అవుతోంది"
+    assert r1._kv_vals["Burst ID"].text() == "B001"
+    assert r1._kv_vals["Modulation"].text() == "BPSK"
+
+    win.r1_tab.alert_event.emit("pass", "burst")
+    _app().processEvents()
+    assert spoken[-1][1] == "hi-IN"
+    assert "सिग्नल" in spoken[-1][0]
+
+    win.close()
+    _clear_r5_settings()

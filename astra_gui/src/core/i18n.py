@@ -13,13 +13,17 @@ from typing import Any, Dict, Optional
 
 from PySide6.QtCore import QObject, Qt, Signal
 from .r5_state import R5State
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QAbstractButton,
     QComboBox,
     QGroupBox,
     QLabel,
     QLineEdit,
+    QMenu,
     QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
 )
 
 
@@ -114,6 +118,17 @@ class I18nManager(QObject):
         if root is None:
             return
         try:
+            if hasattr(root, "windowTitle") and hasattr(root, "setWindowTitle"):
+                wt = root.property("_i18n_en_wt")
+                if wt is None:
+                    wt = root.windowTitle()
+                    if wt:
+                        root.setProperty("_i18n_en_wt", wt)
+                if wt:
+                    root.setWindowTitle(self._language_text(str(wt)))
+        except Exception:
+            pass
+        try:
             objects = root.findChildren(QObject)
         except Exception:
             objects = []
@@ -121,6 +136,8 @@ class I18nManager(QObject):
             objects = [root] + list(objects)
         for obj in objects:
             try:
+                if obj.property("_i18n_skip") is True:
+                    continue
                 if isinstance(obj, (QLabel, QAbstractButton, QGroupBox)):
                     if isinstance(obj, QGroupBox):
                         src = obj.property("_i18n_en_title")
@@ -152,6 +169,23 @@ class I18nManager(QObject):
                                 obj.setItemText(i, self._language_text(str(s)))
                     finally:
                         obj.blockSignals(False)
+                elif isinstance(obj, QTabWidget):
+                    tabs = obj.property("_i18n_en_tabs")
+                    if tabs is None:
+                        tabs = [obj.tabText(i) for i in range(obj.count())]
+                        obj.setProperty("_i18n_en_tabs", tabs)
+                    for i, s in enumerate(tabs or []):
+                        if i < obj.count():
+                            obj.setTabText(i, self._language_text(str(s)))
+                elif isinstance(obj, (QMenu, QAction)):
+                    src = obj.property("_i18n_en_act")
+                    if src is None:
+                        src = obj.text() if isinstance(obj, QAction) else obj.title()
+                        obj.setProperty("_i18n_en_act", src)
+                    if isinstance(obj, QAction):
+                        obj.setText(self._language_text(str(src)))
+                    else:
+                        obj.setTitle(self._language_text(str(src)))
                 elif isinstance(obj, QTableWidget):
                     headers = obj.property("_i18n_en_headers")
                     if headers is None:
@@ -199,6 +233,22 @@ class I18nManager(QObject):
 
 def tr_text(text: str) -> str:
     return I18nManager.instance().text(text)
+
+
+def set_tr_text(obj: Any, english_text: str) -> None:
+    """Set translated text on a widget while preserving its English key for future retranslations."""
+    try:
+        obj.setProperty("_i18n_en", english_text)
+        obj.setText(tr_text(english_text))
+    except Exception:
+        pass
+
+
+def make_tr_item(english_text: str) -> QTableWidgetItem:
+    """Create a QTableWidgetItem that preserves its English key for future retranslations."""
+    item = QTableWidgetItem(tr_text(english_text))
+    item.setData(Qt.UserRole + 17, english_text)
+    return item
 
 
 def tr(key: str, default: Optional[str] = None) -> str:

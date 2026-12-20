@@ -215,6 +215,8 @@ class LiveCaptureDialog(QDialog):
         self._apply_style()
         self._build_ui()
         self._on_source_changed(0)
+        from astra_gui.src.core.i18n import I18nManager
+        I18nManager.instance().retranslate(self)
 
     def _apply_style(self) -> None:
         self.setStyleSheet("""
@@ -387,9 +389,10 @@ class LiveCaptureDialog(QDialog):
             "auto_analyze": self.auto_analyze_check.isChecked(),
         }
         self.btn_start.setEnabled(False)
-        self.status_label.setText("Starting capture...")
+        from astra_gui.src.core.i18n import tr_text
+        self.status_label.setText(tr_text("Starting capture..."))
         self._worker = LiveCaptureWorker(params, parent=self)
-        self._worker.status_updated.connect(self.status_label.setText)
+        self._worker.status_updated.connect(lambda msg: self.status_label.setText(tr_text(msg)))
         self._worker.completed.connect(self._on_completed)
         self._worker.failed.connect(self._on_failed)
         self._worker.start()
@@ -399,9 +402,10 @@ class LiveCaptureDialog(QDialog):
         self.accept()
 
     def _on_failed(self, err: str) -> None:
+        from astra_gui.src.core.i18n import tr_text
         self.btn_start.setEnabled(True)
-        self.status_label.setText(f"Error: {err}")
-        QMessageBox.warning(self, "Live Capture Error", err)
+        self.status_label.setText(f"{tr_text('Error:')} {tr_text(err)}")
+        QMessageBox.warning(self, tr_text("Live Capture Error"), tr_text(err))
 
     def _on_cancel(self) -> None:
         if self._worker is not None and self._worker.isRunning():

@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..theme.styles import get_semantic_badge_style
-from ..core.i18n import I18nManager, tr_text
+from ..core.i18n import I18nManager, make_tr_item, set_tr_text, tr_text
 from .responsive_helpers import FlowLayout, ResponsivePair, make_badge, make_card, make_scroll_screen
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -507,6 +507,7 @@ class R1LiveTriageTab(QWidget):
 
         # 3. Queue + Rapid Triage Pair
         self.queue_badge = make_badge(I18nManager.instance().tf("bursts.count", n=0), "neutral")
+        self.queue_badge.setProperty("_i18n_skip", True)
         q_card, q_lay = make_card("Automatic Burst Queue", self.queue_badge)
         self.queue_table = QTableWidget(0, 4)
         self.queue_table.setHorizontalHeaderLabels(["Burst ID", "Source", "Status", "Latency"])
@@ -533,6 +534,7 @@ class R1LiveTriageTab(QWidget):
             kl = QLabel(k)
             kl.setObjectName("MutedLabel")
             vl = QLabel(v)
+            vl.setProperty("_i18n_skip", True)
             vl.setStyleSheet("font-family: Consolas, monospace; font-size: 14px; font-weight: 700; color: #1E293B;")
             bl.addWidget(kl)
             bl.addWidget(vl)
@@ -604,6 +606,23 @@ class R1LiveTriageTab(QWidget):
         try:
             self.wave_plot.setLabel("left", tr_text("Envelope |x|"))
             self.wave_plot.setLabel("bottom", tr_text("Samples (decimated)"))
+            if hasattr(self, "queue_badge"):
+                self.queue_badge.setText(I18nManager.instance().tf("bursts.count", n=self._burst_counter))
+            if hasattr(self, "stream_badge"):
+                en = self.stream_badge.property("_i18n_en")
+                if en:
+                    self.stream_badge.setText(tr_text(str(en)))
+            if hasattr(self, "latency_badge"):
+                en_lat = self.latency_badge.property("_i18n_en")
+                if en_lat:
+                    self.latency_badge.setText(tr_text(str(en_lat)))
+            # Re-translate any dynamic queued fields in rapid triage detail
+            if hasattr(self, "_kv_vals") and self._pinned_burst_id is not None:
+                for row_data in self._burst_rows:
+                    if row_data.get("burst_id") == self._pinned_burst_id and "modulation" not in row_data:
+                        for field in ("Modulation", "Symbol Rate", "CFO Offset", "SNR Estimate", "Confidence"):
+                            self._kv_vals[field].setText(tr_text("Queued..."))
+                        break
         except Exception:
             pass
 
@@ -626,7 +645,7 @@ class R1LiveTriageTab(QWidget):
                 self._wave_history = dec.tolist()
                 self.wave_curve.setData(self._wave_history)
             self.meta_lbl.setText(f"Live Source: {name}  |  Fs: {fs/1000:.1f} kHz  |  Bursts: {payload.get('burst_count', 0)}")
-            self.stream_badge.setText(tr_text("Live Captured"))
+            set_tr_text(self.stream_badge, "Live Captured")
             self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
 
             for b in payload.get("burst_queue", []):
@@ -635,7 +654,7 @@ class R1LiveTriageTab(QWidget):
                 self.queue_table.insertRow(row)
                 self.queue_table.setItem(row, 0, QTableWidgetItem(bid))
                 self.queue_table.setItem(row, 1, QTableWidgetItem(name[:18]))
-                self.queue_table.setItem(row, 2, QTableWidgetItem(tr_text("Done")))
+                self.queue_table.setItem(row, 2, make_tr_item("Done"))
                 lat_s = float(b.get("latency_ms", 0.0)) / 1000.0
                 self.queue_table.setItem(row, 3, QTableWidgetItem(f"{lat_s:.2f} s"))
                 res = {
@@ -805,7 +824,7 @@ class R1LiveTriageTab(QWidget):
         self.queue_table.insertRow(row)
         self.queue_table.setItem(row, 0, QTableWidgetItem(bid))
         self.queue_table.setItem(row, 1, QTableWidgetItem(self._burst_src))
-        self.queue_table.setItem(row, 2, QTableWidgetItem(tr_text("Waiting")))
+        self.queue_table.setItem(row, 2, make_tr_item("Waiting"))
         self.queue_table.setItem(row, 3, QTableWidgetItem("—"))
         self._burst_rows.append({"burst_id": bid, "source": self._burst_src})
         self.queue_badge.setText(I18nManager.instance().tf("bursts.count", n=len(self._burst_rows)))
@@ -825,7 +844,7 @@ class R1LiveTriageTab(QWidget):
         for r, item in enumerate(self._burst_rows):
             if item.get("burst_id") == bid:
                 self._burst_rows[r] = res
-                self.queue_table.setItem(r, 2, QTableWidgetItem(tr_text(res["status"])))
+                self.queue_table.setItem(r, 2, make_tr_item(res["status"]))
                 self.queue_table.setItem(r, 3, QTableWidgetItem(f"{res['latency_s']:.2f} s"))
                 break
         if self._pinned_burst_id is None or self._pinned_burst_id == bid:
@@ -836,7 +855,7 @@ class R1LiveTriageTab(QWidget):
         # Update R1.4 Evidence table columns (Rec 1..3)
         col_map = {"Rec 1": 1, "Rec 2": 2, "Rec 3": 3}
         c_idx = col_map.get(res.get("source", ""), 1)
-        self.ev_table.setItem(2, c_idx, QTableWidgetItem("Yes"))
+        self.ev_table.setItem(2, c_idx, make_tr_item("Yes"))
         ok_txt = f"{res['latency_s']:.2f} s OK" if res["latency_s"] <= 10.0 else f"{res['latency_s']:.2f} s"
         self.ev_table.setItem(3, c_idx, QTableWidgetItem(ok_txt))
 
@@ -852,8 +871,8 @@ class R1LiveTriageTab(QWidget):
         else:
             self._kv_vals["Burst ID"].setText(str(res.get("burst_id", "—")))
             for field in ("Modulation", "Symbol Rate", "CFO Offset", "SNR Estimate", "Confidence"):
-                self._kv_vals[field].setText("Queued...")
-            self.latency_badge.setText(tr_text("Waiting"))
+                self._kv_vals[field].setText(tr_text("Queued..."))
+            set_tr_text(self.latency_badge, "Waiting")
             self.latency_badge.setStyleSheet(get_semantic_badge_style("warn"))
 
     def _display_triage(self, res: Dict[str, Any]) -> None:
@@ -865,19 +884,20 @@ class R1LiveTriageTab(QWidget):
         self._kv_vals["SNR Estimate"].setText(f"{res['snr_db']:.1f} dB")
         self._kv_vals["Confidence"].setText(f"{res['confidence']*100:.0f}%")
         lat = res["latency_s"]
+        self.latency_badge.setProperty("_i18n_en", None)
         self.latency_badge.setText(f"{lat:.2f} s <= 10s OK" if lat <= 10.0 else f"{lat:.2f} s (>10s)")
         self.latency_badge.setStyleSheet(get_semantic_badge_style("pass" if lat <= 10.0 else "fail"))
 
     def _on_replay_finished(self) -> None:
         if self._in_burst:
             self._finalize_burst()
-        self.stream_badge.setText(tr_text("Completed"))
+        set_tr_text(self.stream_badge, "Completed")
         self.stream_badge.setStyleSheet(get_semantic_badge_style("pass"))
 
     def _on_replay_failed(self, err: str) -> None:
         self.err_banner.setText(f"Replay Error: {err}")
         self.err_banner.setVisible(True)
-        self.stream_badge.setText(tr_text("Error"))
+        set_tr_text(self.stream_badge, "Error")
         self.stream_badge.setStyleSheet(get_semantic_badge_style("fail"))
 
     def shutdown_workers(self) -> None:

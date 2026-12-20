@@ -23,6 +23,7 @@ from .pipeline_controller import ASTRAPipelineController
 from ..core.event_bus import VisualizationEventBus
 from ..core.stage_registry import StageRegistry
 from ..core.task_manager import TaskManager
+from ..core.voice import VoiceService
 from ..theme.theme_manager import ThemeManager
 from ..theme.styles import get_semantic_badge_style
 
@@ -64,6 +65,7 @@ class ASTRAMainWindow(QMainWindow):
         self.tm = ThemeManager.get_instance()
         self.setMinimumWidth(360)
         self.i18n = I18nManager.instance()
+        self.voice = VoiceService(self)
         self._current_user = ""
         self._current_role = ""
         self._onboarding_dialog = None
@@ -156,6 +158,13 @@ class ASTRAMainWindow(QMainWindow):
             lang_lay.addWidget(lb)
             self._lang_buttons[code] = lb
         h_lay.addWidget(self._lang_group)
+
+        self.voice_btn = QPushButton()
+        self.voice_btn.setCheckable(True)
+        self.voice_btn.setChecked(self.voice.enabled)
+        self.voice_btn.setMinimumHeight(36)
+        self.voice_btn.clicked.connect(self._on_voice_toggled)
+        h_lay.addWidget(self.voice_btn)
 
         self.tour_btn = QPushButton("? Tour")
         self.tour_btn.setAccessibleName("Replay onboarding tour")
@@ -384,6 +393,10 @@ class ASTRAMainWindow(QMainWindow):
         self.r3_tab.set_access(role)
 
     # ---- R5 language / voice / onboarding -----------------------------
+    def _on_voice_toggled(self, checked: bool) -> None:
+        self.voice.set_enabled(bool(checked))
+        self.voice_btn.setText(self.i18n.t("voice.on" if self.voice.enabled else "voice.off"))
+
     def _on_language_clicked(self, code: str) -> None:
         self.i18n.set_language(code)
 
@@ -394,6 +407,8 @@ class ASTRAMainWindow(QMainWindow):
         self.i18n.retranslate(self)
         self.setWindowTitle(self.i18n.text("ASTRA · Phase 2 (R1–R4)") + " — ASTRA")
         self.brand_lbl.setText(self.i18n.text("ASTRA · Phase 2 (R1–R4)"))
+        self.voice_btn.setText(self.i18n.t("voice.on" if self.voice.enabled else "voice.off"))
+        self.voice_btn.setAccessibleName(self.i18n.t("aria.voice", "Toggle voice alerts"))
         self.tour_btn.setText("? " + self.i18n.t("tour"))
         self.tour_btn.setAccessibleName(self.i18n.t("aria.tour", "Replay onboarding tour"))
         for code, btn in self._lang_buttons.items():
@@ -432,10 +447,10 @@ class ASTRAMainWindow(QMainWindow):
             self._onboarding_dialog._refresh()
 
     def _on_alert_event(self, kind: str, key: str) -> None:
-        self.show_alert(kind, self.i18n.t("alert." + key, key))
+        self.show_alert(kind, self.i18n.t("alert." + key, key), speech_key="speech." + key)
 
     def _on_batch_completed(self, count: int) -> None:
-        self.show_alert("pass", self.i18n.tf("alert.batch"))
+        self.show_alert("pass", self.i18n.tf("alert.batch"), speech_key="speech.batch")
 
     def show_alert(self, kind: str, text: str, speech_key: Optional[str] = None) -> None:
         icon = {"pass": "✓", "warn": "!", "fail": "✕"}.get(kind, "•")
@@ -448,6 +463,8 @@ class ASTRAMainWindow(QMainWindow):
         self.alert_banner.setStyleSheet(styles.get(kind, styles["warn"]) + " border-radius: 7px; font-weight: 600;")
         self.alert_banner.setVisible(True)
         QTimer.singleShot(7000, lambda: self.alert_banner.setVisible(False))
+        if speech_key and self.voice.enabled:
+            self.voice.speak(self.i18n.t(speech_key), self.i18n.locale())
 
     def _apply_narrow(self) -> None:
         narrow = self.width() < 760

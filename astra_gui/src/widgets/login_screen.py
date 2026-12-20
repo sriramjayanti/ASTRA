@@ -151,11 +151,12 @@ class LoginScreenWidget(QWidget):
         self.login_submitted.emit(uname, pwd)
 
     def show_error(self, msg: str, kind: str = "fail") -> None:
+        from astra_gui.src.core.i18n import tr_text
         styles = {
             "fail": "background-color: #FCE8E6; color: #9A3B36; border: 1px solid #F2CFCB;",
             "warn": "background-color: #FEF7E0; color: #8A6116; border: 1px solid #F3E2AE;",
         }
-        self.error_banner.setText(msg)
+        self.error_banner.setText(tr_text(msg))
         self.error_banner.setStyleSheet(styles.get(kind, styles["fail"]) + " border-radius: 8px; padding: 9px;")
         self.error_banner.setVisible(True)
 
