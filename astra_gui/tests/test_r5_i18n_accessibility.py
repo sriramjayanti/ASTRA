@@ -210,3 +210,31 @@ def test_r1_queue_click_shows_done_and_waiting_bursts():
 
     win.close()
     _clear_r5_settings()
+
+
+def test_r1_stop_button_and_100_burst_limit_notification():
+    _app()
+    import numpy as np
+    from astra_gui.src.app.main_window import ASTRAMainWindow
+    from astra_gui.src.widgets.r1_triage_tab import MAX_CONTINUOUS_BURSTS
+
+    win = ASTRAMainWindow()
+    r1 = win.r1_tab
+    assert r1.btn_stop.text() == "Stop"
+
+    r1.reset_replay()
+    r1._burst_counter = MAX_CONTINUOUS_BURSTS - 1
+    r1._noise_floor = 1e-4
+    r1._in_burst = True
+    r1._burst_src = "Rec 1"
+    r1._burst_fs = 192000.0
+    r1._burst_buf = [np.ones(4096, dtype=np.complex64)]
+    r1._finalize_burst()
+
+    assert r1._burst_counter == MAX_CONTINUOUS_BURSTS
+    assert "100/100" in r1.stream_badge.text()
+    assert not r1.err_banner.isHidden()
+    assert "100-burst" in r1.err_banner.text()
+
+    win.close()
+    _clear_r5_settings()
