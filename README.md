@@ -10,6 +10,10 @@
 
 ASTRA transforms raw, unlabelled, channel-impaired I/Q and WAV captures into fully decoded, validated digital frames and recovered application payloads without prior knowledge of modulation, baud rate, framing, interleaver structure, or FEC coding.
 
+> **⚡ Evaluator / Judge 2-Line Quickstart (R4 Security — Zero Hardcoded Secrets):**  
+> Because ASTRA uses a **login-first R4 security gate** with **no passwords or JWT secrets stored in Git**, copy `.env.example` → `.env`, set your own `ASTRA_JWT_SECRET`, `ASTRA_ANALYST_PASSWORD`, and `ASTRA_ADMIN_PASSWORD` (any 4–128 chars), then run **`.\start_astra_r5.cmd`**.  
+> *(Headless automated tests, CI/CD, and `pytest` inject temporary throwaway env vars automatically and do not require `.env`.)*
+
 ---
 
 ## 🎯 Mentor Connect 02 — Phase 2 R1 & R2 Demonstration
