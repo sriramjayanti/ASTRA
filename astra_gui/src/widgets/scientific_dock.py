@@ -38,10 +38,10 @@ class ScientificDock(QWidget):
         self.btn_fullscreen.setToolTip("Toggle Full Screen for bottom scientific panels")
         self.btn_fullscreen.setStyleSheet("""
             QPushButton {
-                background-color: #1a2232;
-                color: #00d2ff;
-                border: 1px solid #00d2ff;
-                border-radius: 4px;
+                background-color: #FFFFFF;
+                color: #334155;
+                border: 1px solid #E2E8F0;
+                border-radius: 6px;
                 padding: 4px 12px;
                 font-size: 11px;
                 font-weight: bold;
@@ -49,8 +49,8 @@ class ScientificDock(QWidget):
                 margin-top: 2px;
             }
             QPushButton:hover {
-                background-color: #00d2ff;
-                color: #0a0d14;
+                background-color: #334155;
+                color: #FFFFFF;
             }
         """)
         self.btn_fullscreen.clicked.connect(self._toggle_fullscreen)
@@ -92,7 +92,7 @@ class ScientificDock(QWidget):
 
         self.logs_edit = QTextEdit()
         self.logs_edit.setReadOnly(True)
-        self.logs_edit.setStyleSheet("background-color: #0a0c10; color: #9bb0cf; font-family: Consolas, monospace; font-size: 11px;")
+        self.logs_edit.setStyleSheet("background-color: #FFFFFF; color: #1E293B; font-family: Consolas, monospace; font-size: 11px;")
         self.tab_widget.addTab(self.logs_edit, "LOGS")
 
         self.layout.addWidget(self.tab_widget)
@@ -122,10 +122,10 @@ class ScientificDock(QWidget):
             self.btn_fullscreen.setText("⛶ FULL SCREEN")
             self.btn_fullscreen.setStyleSheet("""
                 QPushButton {
-                    background-color: #1a2232;
-                    color: #00d2ff;
-                    border: 1px solid #00d2ff;
-                    border-radius: 4px;
+                    background-color: #FFFFFF;
+                    color: #334155;
+                    border: 1px solid #E2E8F0;
+                    border-radius: 6px;
                     padding: 4px 12px;
                     font-size: 11px;
                     font-weight: bold;
@@ -133,12 +133,12 @@ class ScientificDock(QWidget):
                     margin-top: 2px;
                 }
                 QPushButton:hover {
-                    background-color: #00d2ff;
-                    color: #0a0d14;
+                    background-color: #334155;
+                    color: #FFFFFF;
                 }
             """)
         self.fullscreen_toggled.emit(self.is_fullscreen_mode)
 
     def append_log(self, level: str, stage: str, msg: str):
-        color = "#00d2ff" if level == "INFO" else ("#ffbe0b" if level == "WARNING" else "#ff0055")
-        self.logs_edit.append(f"<span style='color: {color};'><b>[{level}]</b></span> <span style='color: #5d6d88;'>({stage})</span> {msg}")
+        color = "#2E6F40" if level == "INFO" else ("#8A6116" if level == "WARNING" else "#9A3B36")
+        self.logs_edit.append(f"<span style='color: {color};'><b>[{level}]</b></span> <span style='color: #64748B;'>({stage})</span> {msg}")

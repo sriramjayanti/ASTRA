@@ -47,15 +47,15 @@ class SignalJourneyTimeline(QWidget):
         self.btn_play = QPushButton("PLAY ▶")
         self.btn_play.setStyleSheet("""
             QPushButton {
-                background-color: #181e2b;
-                border: 1px solid #00d2ff;
-                color: #00d2ff;
+                background-color: #334155;
+                border: 1px solid #334155;
+                color: #FFFFFF;
                 font-weight: bold;
-                border-radius: 4px;
+                border-radius: 6px;
                 padding: 4px 10px;
             }
             QPushButton:hover {
-                background-color: #004b66;
+                background-color: #1E293B;
             }
         """)
         self.btn_play.clicked.connect(self.toggle_playback)
@@ -77,16 +77,16 @@ class SignalJourneyTimeline(QWidget):
         self.slider.setStyleSheet("""
             QSlider::groove:horizontal {
                 height: 6px;
-                background: #181e2b;
+                background: #E2E8F0;
                 border-radius: 3px;
             }
             QSlider::sub-page:horizontal {
-                background: #00d2ff;
+                background: #334155;
                 border-radius: 3px;
             }
             QSlider::handle:horizontal {
-                background: #f0f4fc;
-                border: 2px solid #00d2ff;
+                background: #FFFFFF;
+                border: 2px solid #334155;
                 width: 14px;
                 margin-top: -4px;
                 margin-bottom: -4px;

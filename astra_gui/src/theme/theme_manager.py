@@ -405,4 +405,34 @@ class ThemeManager:
         QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
             width: 0px;
         }
+        QTabWidget::pane {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+        }
+        QTabBar::tab {
+            background-color: #F1F5F9;
+            color: #64748B;
+            border: 1px solid #E2E8F0;
+            border-bottom: none;
+            padding: 6px 12px;
+            margin-right: 2px;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        QTabBar::tab:selected {
+            background-color: #FFFFFF;
+            color: #1E293B;
+        }
+        QTextEdit, QTreeWidget {
+            background-color: #FFFFFF;
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
+            border-radius: 6px;
+        }
+        QSplitter::handle {
+            background-color: #E2E8F0;
+        }
         """

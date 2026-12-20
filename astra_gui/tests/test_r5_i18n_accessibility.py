@@ -30,7 +30,6 @@ def test_language_switch_and_accessibility_names():
     win._on_language_clicked("te")
     assert "లైవ్" in win._nav_buttons[0].text()
     assert win.i18n.language == "te"
-    assert win.voice_btn.accessibleName()
     assert win.tour_btn.accessibleName()
     for btn in win.findChildren(QPushButton):
         assert btn.accessibleName() or btn.text(), "button lacks accessible name/text"
@@ -78,6 +77,7 @@ def test_360px_screens_have_zero_horizontal_scroll_and_card_tables():
     from astra_gui.src.app.main_window import ASTRAMainWindow
 
     win = ASTRAMainWindow()
+    win.root_stack.setCurrentIndex(1)
     win.resize(360, 740)
     win.show()
     _app().processEvents()
@@ -122,20 +122,14 @@ def test_r1_burst_draws_r3_graphs_when_signed_out_without_exposing_payload():
     _clear_r5_settings()
 
 
-def test_voice_toggle_and_non_reading_alert_banner():
+def test_non_reading_alert_banner():
     _app()
     from astra_gui.src.app.main_window import ASTRAMainWindow
 
     win = ASTRAMainWindow()
+    win.root_stack.setCurrentIndex(1)
     win.show()
     _app().processEvents()
-    win.voice.set_enabled(True)
-    win._apply_language()
-    win._on_voice_toggled()
-    assert win.voice.enabled is False
-    assert "OFF" in win.voice_btn.text() or "ఆఫ్" in win.voice_btn.text() or "बंद" in win.voice_btn.text()
-    win._on_voice_toggled()
-    assert win.voice.enabled is True
     win._on_language_clicked("te")
     win.r1_tab.alert_event.emit("pass", "burst")
     _app().processEvents()
@@ -151,19 +145,23 @@ def test_r4_password_show_hide_toggles():
     from astra_gui.src.app.main_window import ASTRAMainWindow
 
     win = ASTRAMainWindow()
+    login = win.login_screen
+    assert login.pass_input.echoMode() == QLineEdit.Password
+    login.show_pass_chk.setChecked(True)
+    assert login.pass_input.echoMode() == QLineEdit.Normal
+    login.show_pass_chk.setChecked(False)
+    assert login.pass_input.echoMode() == QLineEdit.Password
+
     r4 = win.r4_tab
-    for edit, btn in (
-        (r4.pass_input, r4.pass_toggle_btn),
-        (r4.new_pass_edit, r4.new_pass_toggle_btn),
-    ):
-        assert edit.echoMode() == QLineEdit.Password
-        assert btn.text() == "Show"
-        btn.click()
-        assert edit.echoMode() == QLineEdit.Normal
-        assert btn.text() == "Hide"
-        btn.click()
-        assert edit.echoMode() == QLineEdit.Password
-        assert btn.text() == "Show"
+    edit, btn = r4.new_pass_edit, r4.new_pass_toggle_btn
+    assert edit.echoMode() == QLineEdit.Password
+    assert btn.text() == "Show"
+    btn.click()
+    assert edit.echoMode() == QLineEdit.Normal
+    assert btn.text() == "Hide"
+    btn.click()
+    assert edit.echoMode() == QLineEdit.Password
+    assert btn.text() == "Show"
     win.close()
     _clear_r5_settings()
 

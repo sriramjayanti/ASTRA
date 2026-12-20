@@ -65,10 +65,11 @@ class SlidingWindowRateLimiter:
 
 
 class R4AccessAuditTab(QWidget):
-    alert_event = Signal(str, str)  # (kind, key) for R5 voice/global banner
+    alert_event = Signal(str, str)  # (kind, key)
     """R4: Role-Based Access, Admin Dashboard, Resource Protection & Audit Log."""
 
     role_changed = Signal(str, str)  # (username, role)
+    sign_out_requested = Signal()
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -135,44 +136,19 @@ class R4AccessAuditTab(QWidget):
         t_lbl = QLabel("R4: Role-Based Access, Protection & Audit Log")
         t_lbl.setObjectName("ScreenTitle")
         t_lbl.setWordWrap(True)
-        s_lbl = QLabel("Authentication, 7-role RBAC matrix, resource-level capture isolation, rate limiting (429), and admin-only audit trail.")
+        s_lbl = QLabel("Role-enforced access control (Analyst vs Admin), resource-level capture isolation, rate limiting (429), and admin-only audit trail.")
         s_lbl.setObjectName("MutedLabel")
         s_lbl.setWordWrap(True)
         lay.addWidget(t_lbl)
         lay.addWidget(s_lbl)
 
-        # 1. Login & Session Card + Protection Status Card
+        # 1. Active Session Card + Protection Status Card (Login happens on the Login-first screen)
         self.session_badge = make_badge("Signed out", "neutral")
-        login_card, login_lay = make_card("Authentication & Session", self.session_badge)
-        in_row = QHBoxLayout()
-        in_row.setSpacing(8)
-        self.user_input = QLineEdit("")
-        self.user_input.setPlaceholderText("Username (analyst / admin)")
-        in_row.addWidget(self.user_input, 1)
-
-        self.pass_input = QLineEdit()
-        self.pass_input.setEchoMode(QLineEdit.Password)
-        self.pass_input.setPlaceholderText("Password from .env (never hardcoded in the UI)")
-        in_row.addWidget(self.pass_input, 1)
-        self.pass_toggle_btn = self._make_password_toggle(self.pass_input, "Toggle login password visibility")
-        in_row.addWidget(self.pass_toggle_btn)
-        login_lay.addLayout(in_row)
-
-        btn_row1 = QHBoxLayout()
-        btn_row1.setSpacing(6)
-        b_an = QPushButton("Sign In: Analyst")
-        b_an.clicked.connect(lambda: self._attempt_login("analyst"))
-        btn_row1.addWidget(b_an)
-
-        b_ad = QPushButton("Sign In: Admin")
-        b_ad.setObjectName("PrimaryButton")
-        b_ad.clicked.connect(lambda: self._attempt_login("admin"))
-        btn_row1.addWidget(b_ad)
-
-        b_st = QPushButton("Sign In: Student")
-        b_st.clicked.connect(lambda: self._attempt_login("student"))
-        btn_row1.addWidget(b_st)
-        login_lay.addLayout(btn_row1)
+        login_card, login_lay = make_card("Active Session & Controls", self.session_badge)
+        self.session_info_lbl = QLabel("Not signed in.")
+        self.session_info_lbl.setObjectName("MutedLabel")
+        self.session_info_lbl.setWordWrap(True)
+        login_lay.addWidget(self.session_info_lbl)
 
         btn_row2 = QHBoxLayout()
         btn_row2.setSpacing(6)
@@ -180,9 +156,9 @@ class R4AccessAuditTab(QWidget):
         self.btn_429.clicked.connect(self._test_rate_limit)
         btn_row2.addWidget(self.btn_429)
 
-        b_revoke = QPushButton("Revoke Session")
-        b_revoke.clicked.connect(self._revoke_session)
-        btn_row2.addWidget(b_revoke)
+        self.btn_signout_r4 = QPushButton("Sign Out")
+        self.btn_signout_r4.clicked.connect(self.sign_out_requested.emit)
+        btn_row2.addWidget(self.btn_signout_r4)
         login_lay.addLayout(btn_row2)
 
         prot_card, prot_lay = make_card("Security Architecture", make_badge("Enforced", "pass"))
@@ -297,8 +273,8 @@ class R4AccessAuditTab(QWidget):
         audit_lay.addWidget(self.audit_table)
         lay.addWidget(audit_card)
 
-        # 5. Extensible 7-Role Permission Matrix
-        mat_card, mat_lay = make_card("Role Permission Matrix (Phase-2 + Future Expansion)", make_badge("7 Roles", "neutral"))
+        # 5. Role Permission Matrix (Admin Only — hidden for Analyst)
+        self.mat_card, mat_lay = make_card("Role & Action Classification (Analyst vs Admin)", make_badge("2 Roles", "neutral"))
         self.matrix_table = QTableWidget(len(ACTIONS), len(ALL_ROLES) + 1)
         self.matrix_table.setHorizontalHeaderLabels(["Action"] + [ROLE_LABELS[r] for r in ALL_ROLES])
         self.matrix_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
@@ -313,7 +289,7 @@ class R4AccessAuditTab(QWidget):
                 it.setTextAlignment(Qt.AlignCenter)
                 self.matrix_table.setItem(r_idx, c_idx + 1, it)
         mat_lay.addWidget(self.matrix_table)
-        lay.addWidget(mat_card)
+        lay.addWidget(self.mat_card)
         lay.addStretch()
 
     @staticmethod
@@ -466,56 +442,43 @@ class R4AccessAuditTab(QWidget):
             return False
         return True
 
-    def _attempt_login(self, role: str) -> bool:
-        uname = "analyst" if role == "analyst" else ("admin" if role == "admin" else "student")
-        self.user_input.setText(uname)
-        pwd = self.pass_input.text()
-        if not pwd:
-            self._show_alert("Validation Error: Enter the password configured in .env.", "fail")
-            return False
+    def authenticate_credentials(self, uname: str, pwd: str) -> tuple[bool, str, str, str]:
+        """Authenticates username/password against the real R4 API (POST /auth/login)."""
+        if not uname or not pwd:
+            return False, "", "Validation Error: Username and password are required.", "fail"
         resp = self._api_request("POST", "/auth/login", json={"username": uname, "password": pwd})
         if resp is None:
-            return False
+            return False, "", self.alert_banner.text() or "R4 API unavailable.", "fail"
         if resp.status_code != 200:
             if resp.status_code == 401:
-                self._show_alert(
-                    f"401 Unauthorized: login failed for '{uname}'. Check the credentials in .env "
-                    "over HTTP; no password or token is shown here.", "fail")
-            elif resp.status_code == 429:
-                self._show_alert("429 Too Many Requests: login rate limit exceeded. Wait for the Retry-After window.", "warn")
-            else:
-                self._show_alert(f"Login failed with HTTP {resp.status_code}: {resp.text[:200]}", "fail")
-            return False
+                return False, "", f"401 Unauthorized: Invalid username or password for '{uname}'.", "fail"
+            if resp.status_code == 429:
+                return False, "", "429 Too Many Requests: Login rate limit exceeded. Wait and retry.", "warn"
+            return False, "", f"Login failed (HTTP {resp.status_code}).", "fail"
+
         body = resp.json()
         self._token = str(body.get("access_token", ""))
         user = body.get("user", {})
         self.current_user = str(user.get("username", uname))
-        self.current_role = str(user.get("role", role))
+        self.current_role = str(user.get("role", "analyst"))
         self.session_active = True
+        self.alert_banner.setVisible(False)
         self.session_badge.setText("Session Active (JWT)")
         self.session_badge.setStyleSheet(get_semantic_badge_style("pass"))
+        self.session_info_lbl.setText(f"Signed in as {self.current_user} ({ROLE_LABELS.get(self.current_role, self.current_role)})")
         self.role_changed.emit(self.current_user, self.current_role)
-        self.pass_input.clear()
-        if self.current_role != "admin":
-            # Demonstrate the real role check: this GET must return 403.
-            r_audit = self._api_request("GET", "/api/audit-logs", params={"limit": 5})
-            if r_audit is not None and r_audit.status_code == 403:
-                self.forbidden_banner.setText(I18nManager.instance().t("err.403"))
-                self.alert_event.emit("fail", "403")
-        self._show_alert(
-            f"Signed in as {self.current_user} ({ROLE_LABELS.get(self.current_role, self.current_role)}) via POST /auth/login; "
-            "JWT held in memory only.", "pass")
         self._refresh_views()
-        return True
+        return True, self.current_role, "", "pass"
 
     def _revoke_session(self) -> None:
         self._token = None
         self.current_user = ""
         self.current_role = ""
         self.session_active = False
-        self.session_badge.setText("Signed out (401)")
-        self.session_badge.setStyleSheet(get_semantic_badge_style("fail"))
-        self._show_alert("Session revoked. Protected API operations now return 401 Unauthorized.", "warn")
+        self.alert_banner.setVisible(False)
+        self.session_badge.setText("Signed out")
+        self.session_badge.setStyleSheet(get_semantic_badge_style("neutral"))
+        self.session_info_lbl.setText("Not signed in.")
         self.role_changed.emit("", "")
         self._refresh_views()
 
@@ -630,6 +593,7 @@ class R4AccessAuditTab(QWidget):
         self.role_badge.setStyleSheet(get_semantic_badge_style("pass" if can_audit else "neutral"))
 
         self.admin_card.setVisible(is_admin)
+        self.mat_card.setVisible(is_admin)
         self.forbidden_banner.setVisible(not can_audit)
         self.audit_table.setVisible(can_audit)
 

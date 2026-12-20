@@ -25,7 +25,8 @@ def test_r1_r4_screens_and_360px_layout():
     assert "#FFFFFF" in win.styleSheet()
     assert win.main_stack.count() == 5
 
-    # Resize to 360px narrow mobile width
+    # Resize to 360px narrow mobile width after entering app shell
+    win.root_stack.setCurrentIndex(1)
     win.resize(360, 740)
     win.show()
     _app().processEvents()
@@ -74,28 +75,37 @@ def test_r2_benchmark_loaded():
 def test_r4_rbac_403_429_and_audit():
     _app()
     win = ASTRAMainWindow()
+    win.i18n.set_language("en", persist=False)
     r4 = win.r4_tab
 
-    # Signed out by default: protected operations are unavailable.
+    # Starts on Login-first screen (signed out)
+    assert win.root_stack.currentIndex() == 0
     assert not r4.session_active
-    # The live button stays clickable so it can show the 403 sign-in gate;
-    # the R1 tab itself refuses capture without an authenticated role.
-    assert win.r1_tab.btn_live_cap.isEnabled()
     assert win.r1_tab._access_role == ""
     assert not win.r3_tab.btn_batch.isEnabled()
 
-    # Wrong credentials -> 401 Unauthorized (API JWT/bcrypt), no session is created.
-    r4.pass_input.setText("wrong_pass")
-    assert not r4._attempt_login("admin")
-    assert "401 Unauthorized" in r4.alert_banner.text()
+    # Show Password toggle works
+    assert win.login_screen.pass_input.echoMode() == win.login_screen.pass_input.EchoMode.Password
+    win.login_screen.show_pass_chk.setChecked(True)
+    assert win.login_screen.pass_input.echoMode() == win.login_screen.pass_input.EchoMode.Normal
+
+    # Wrong credentials -> 401 Unauthorized on login screen, stays on login screen
+    win.login_screen.user_input.setText("admin")
+    win.login_screen.pass_input.setText("wrong_pass")
+    win.login_screen._on_submit()
+    assert "401 Unauthorized" in win.login_screen.error_banner.text()
+    assert win.root_stack.currentIndex() == 0
     assert not r4.session_active
 
-    # Analysts can sign in, but cannot view the admin audit log -> real API 403.
-    r4.pass_input.setText("Analyst!2026")
-    assert r4._attempt_login("analyst")
+    # Analyst login -> routes directly to R1 Live Triage, R4 shows 403 for admin sections
+    win.login_screen.user_input.setText("analyst")
+    win.login_screen.pass_input.setText("Analyst!2026")
+    win.login_screen._on_submit()
+    assert win.root_stack.currentIndex() == 1
+    assert win.main_stack.currentIndex() == 0  # R1 Live Triage
     assert r4.current_role == "analyst"
-    assert "403 Forbidden" in r4.forbidden_banner.text()
     assert r4.admin_card.isHidden()
+    assert r4.mat_card.isHidden()
     assert not r4.audit_table.isVisible()
     assert not r4.check_permission("admin", "view_audit", "/admin/audit")
     assert "403 Forbidden" in r4.alert_banner.text()
@@ -108,26 +118,25 @@ def test_r4_rbac_403_429_and_audit():
     r4._test_resource_access()
     assert "403 Forbidden" in r4.alert_banner.text()
 
-    # Authorized admin login -> real admin dashboard and real audit rows.
-    r4._revoke_session()
-    r4.pass_input.setText("Admin!2026")
-    assert r4._attempt_login("admin")
+    # Sign Out -> clears session and returns to Login Screen
+    win._on_sign_out()
+    assert win.root_stack.currentIndex() == 0
+    assert not r4.session_active
+
+    # Authorized admin login -> routes directly to Admin R4 Overview/Audit, 2-role matrix
+    win.login_screen.user_input.setText("admin")
+    win.login_screen.pass_input.setText("Admin!2026")
+    win.login_screen._on_submit()
+    assert win.root_stack.currentIndex() == 1
+    assert win.main_stack.currentIndex() == 3  # R4 Admin
     assert r4.current_role == "admin"
     assert not r4.admin_card.isHidden()
+    assert not r4.mat_card.isHidden()
     assert not r4.audit_table.isHidden()
     assert r4.forbidden_banner.isHidden()
     assert r4.audit_table.rowCount() >= 1
     assert r4.user_table.rowCount() >= 2
-    assert r4.matrix_table.columnCount() == 8  # Action + 7 roles
-
-    # The UI's Student button is not a configured API role -> rejected, not privileged.
-    r4._revoke_session()
-    r4.pass_input.setText("student123")
-    assert not r4._attempt_login("student")
-    assert "401 Unauthorized" in r4.alert_banner.text()
-    assert win.r1_tab.btn_live_cap.isEnabled()
-    assert win.r1_tab._access_role == ""
-    assert not win.r3_tab.btn_batch.isEnabled()
+    assert r4.matrix_table.columnCount() == 3  # Action + Analyst + Admin
 
     # Trigger 429 rate limit on the real login limiter.
     r4._test_rate_limit()
