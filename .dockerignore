@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.env
+.astra_r5_state.json
+outputs/
+logs/
+.cache/
+checkpoints_kaggle/
+ASTRA_Modulation_Model_Starter/
+*.log

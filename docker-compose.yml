@@ -1,0 +1,29 @@
+services:
+  astra-smoke:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: astra-phase2:latest
+    environment:
+      QT_QPA_PLATFORM: offscreen
+      ASTRA_DISABLE_ONBOARDING: "1"
+      ASTRA_DISABLE_VOICE: "1"
+    command: ["python", "-m", "pytest", "tests/test_smoke.py", "-q"]
+
+  astra-health:
+    image: astra-phase2:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      QT_QPA_PLATFORM: offscreen
+    command: ["python", "scripts/validate_installation.py"]
+
+  astra-security-tests:
+    image: astra-phase2:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      QT_QPA_PLATFORM: offscreen
+    command: ["python", "-m", "pytest", "phase2/tests/test_r4_security.py", "-q"]
