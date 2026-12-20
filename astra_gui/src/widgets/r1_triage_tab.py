@@ -338,7 +338,6 @@ class BurstTriageWorker(QThread):
             except Exception:
                 mod, conf, baud, cfo, evm, cands = "UNKNOWN", 0.0, 0.0, 0.0, 0.0, []
 
-            latency_s = time.monotonic() - t0
             payload_text = ""
             payload_hex = ""
             crc_valid = False
@@ -352,6 +351,35 @@ class BurstTriageWorker(QThread):
                 crc_valid = bool((st.get("validation", {}) or {}).get("crc_valid", False))
                 crc_status = str((st.get("validation", {}) or {}).get("crc_status", "") or "")
                 frame_regions = list((st.get("bitstream_transformer", {}) or {}).get("regions", []) or [])
+
+            # If the legacy fast path produced no CRC-valid frame, retry only the
+            # burst with the R2 Top-K evidence beam.  This fixes symbol-rate /
+            # timing candidates that the retired fast-path beam misses.
+            if not crc_valid:
+                try:
+                    from phase2.reporting.r2_fallback import recover_with_r2
+
+                    fallback = recover_with_r2(samples, fs, bid, capture_id=bid)
+                    if isinstance(fallback, dict):
+                        fb_st = fallback.get("stages", {}) or {}
+                        fb_crc = bool((fb_st.get("validation", {}) or {}).get("crc_valid", False))
+                        if fb_crc:
+                            res = fallback
+                            mod = str(fallback.get("modulation", mod))
+                            conf = float(fallback.get("confidence", conf) or 0.0)
+                            baud = float(fallback.get("symbol_rate", baud) or 0.0)
+                            cfo = float(fallback.get("cfo_hz", cfo) or 0.0)
+                            evm = float(fallback.get("evm_percent", evm) or 0.0)
+                            cands = list((fb_st.get("modulation", {}) or {}).get("top_candidates", []) or [])
+                            pay = fb_st.get("payload", {}) or {}
+                            payload_text = str(pay.get("ascii_preview", "") or "")
+                            payload_hex = str(pay.get("hex_preview", "") or "")
+                            crc_valid = fb_crc
+                            crc_status = str((fb_st.get("validation", {}) or {}).get("crc_status", "") or "CRC_PASS")
+                            frame_regions = list((fb_st.get("bitstream_transformer", {}) or {}).get("regions", []) or [])
+                except Exception:
+                    pass
+            latency_s = time.monotonic() - t0
             self.burst_triaged.emit({
                 "burst_id": bid,
                 "source": src,

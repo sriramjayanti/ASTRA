@@ -59,6 +59,51 @@ def test_r3_report_html_pdf_and_sigmf_roundtrip(tmp_path: Path):
     assert meta["global"]["astra:recovery"]["modulation"] == "QPSK"
 
 
+def test_r3_batch_uses_r2_fallback_when_legacy_fails(tmp_path: Path, monkeypatch):
+    import phase2.reporting.batch_runner as batch_runner
+
+    in_dir = tmp_path / "fallback_in"
+    in_dir.mkdir()
+    np.save(in_dir / "cap_001.npy", _synth_qpsk(2048, 96000.0))
+
+    legacy_fail = {
+        "final": {"modulation": "UNKNOWN", "symbol_rate_hz": 0.0, "overall_confidence": 0.0, "status": "PARTIAL"},
+        "stages": {
+            "ingestion": {"snr_est_db": 0.0},
+            "modulation": {"predicted": "UNKNOWN", "confidence": 0.0},
+            "symbol_rate": {"estimated_hz": 0.0},
+            "synchronization": {"cfo_hz": 0.0},
+            "validation": {"passed": False, "crc_valid": False, "crc_status": "FRAME_NOT_FOUND"},
+            "payload": {"ascii_preview": "", "hex_preview": "", "byte_count": 0},
+        },
+    }
+    r2_pass = {
+        "final": {"modulation": "QPSK", "symbol_rate_hz": 12000.0, "overall_confidence": 0.91,
+                  "status": "VERIFIED", "crc_valid": True, "crc_status": "CRC_PASS"},
+        "stages": {
+            "ingestion": {"snr_est_db": 20.0},
+            "modulation": {"predicted": "QPSK", "confidence": 0.91, "top_k": []},
+            "symbol_rate": {"estimated_hz": 12000.0},
+            "synchronization": {"cfo_hz": 0.0},
+            "validation": {"passed": True, "crc_valid": True, "crc_status": "CRC_PASS"},
+            "payload": {"ascii_preview": "FALLBACK", "hex_preview": "46414c4c4241434b", "byte_count": 8},
+            "bitstream_transformer": {"regions": []},
+        },
+    }
+    monkeypatch.setattr(batch_runner, "run_full_pipeline", lambda **kwargs: legacy_fail)
+    monkeypatch.setattr(batch_runner, "recover_with_r2", lambda *args, **kwargs: r2_pass)
+
+    out = run_batch_folder(
+        in_dir, tmp_path / "fallback_out", limit=1, export_sigmf_files=False,
+        deep_recovery=True,
+    )
+    assert out["count"] == 1
+    assert out["crc_pass_count"] == 1
+    assert out["rows"][0]["modulation"] == "QPSK"
+    assert out["rows"][0]["crc_status"] == "CRC_PASS"
+    assert out["rows"][0]["recovery_method"] == "r2_topk_fallback"
+
+
 def test_r3_batch_50_captures(tmp_path: Path):
     in_dir = tmp_path / "batch_in"
     in_dir.mkdir()

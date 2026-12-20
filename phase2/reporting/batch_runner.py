@@ -15,6 +15,7 @@ from jinja2 import Template
 from astra_cli.analyze import load_iq_file, run_full_pipeline
 from .report_generator import export_analyst_report
 from .sigmf_export import export_sigmf, load_sigmf
+from .r2_fallback import recover_with_r2
 
 SUPPORTED_EXTS = {".iq", ".npy", ".wav", ".sigmf-meta"}
 
@@ -82,6 +83,7 @@ def run_batch_folder(
     export_reports: bool = False,
     export_sigmf_files: bool = True,
     progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+    deep_recovery: bool = False,
 ) -> Dict[str, Any]:
     """Processes a folder of captures (e.g., 50 files) and emits CSV/JSON/HTML summary tables."""
     in_path = Path(input_dir)
@@ -129,6 +131,34 @@ def run_batch_folder(
             crc_ok = bool(stages.get("validation", {}).get("passed", False))
             crc_status = str(stages.get("validation", {}).get("crc_status") or ("CRC_PASS" if crc_ok else "CRC_FAIL"))
             status = str(final.get("status", "UNKNOWN"))
+            recovery_method = "legacy_fast_path"
+
+            # R2 Top-K evidence-beam fallback: only when the fast path produced
+            # no CRC-valid frame.  A fallback pass is accepted only on its own
+            # CRC-validated payload.  This gives the GUI batch the same stronger
+            # blind search that the R2 benchmark uses.
+            if deep_recovery and not crc_ok:
+                try:
+                    fallback = recover_with_r2(iq, float(fs), fpath.name, capture_id=fpath.stem)
+                except Exception:
+                    fallback = None
+                if fallback is not None:
+                    fb_final = fallback.get("final") or {}
+                    fb_stages = fallback.get("stages") or {}
+                    fb_crc = bool((fb_stages.get("validation") or {}).get("passed", False))
+                    if fb_crc:
+                        res = fallback
+                        final = fb_final
+                        stages = fb_stages
+                        mod = str(final.get("modulation") or stages.get("modulation", {}).get("predicted", "UNKNOWN"))
+                        conf = float(final.get("overall_confidence", 0.0) or 0.0)
+                        baud = float(final.get("symbol_rate_hz") or stages.get("symbol_rate", {}).get("estimated_hz", 0.0) or 0.0)
+                        cfo = float(stages.get("synchronization", {}).get("cfo_hz", 0.0) or 0.0)
+                        snr = float(stages.get("ingestion", {}).get("snr_est_db", 0.0) or 0.0)
+                        crc_ok = fb_crc
+                        crc_status = str((stages.get("validation") or {}).get("crc_status") or "CRC_PASS")
+                        status = str(final.get("status", "VERIFIED"))
+                        recovery_method = "r2_topk_fallback"
 
             sigmf_paths = {}
             if export_sigmf_files:
@@ -148,6 +178,7 @@ def run_batch_folder(
                 "crc_status": crc_status,
                 "status": status,
                 "elapsed_s": round(time.perf_counter() - t0, 3),
+                "recovery_method": recovery_method,
                 "sigmf_meta": sigmf_paths.get("sigmf_meta", ""),
                 "error": "",
             })
@@ -169,6 +200,7 @@ def run_batch_folder(
                 "crc_status": "CRC_UNAVAILABLE",
                 "status": "ERROR",
                 "elapsed_s": round(time.perf_counter() - t0, 3),
+                "recovery_method": "error",
                 "sigmf_meta": "",
                 "error": str(exc),
             })
@@ -182,7 +214,7 @@ def run_batch_folder(
     crc_pass_count = sum(1 for r in rows if r["crc_passed"])
 
     csv_file = out_path / "batch_summary.csv"
-    fieldnames = ["index", "filename", "modulation", "confidence", "symbol_rate_hz", "cfo_hz", "snr_db", "crc_passed", "crc_status", "status", "elapsed_s", "sigmf_meta", "error"]
+    fieldnames = ["index", "filename", "modulation", "confidence", "symbol_rate_hz", "cfo_hz", "snr_db", "crc_passed", "crc_status", "status", "elapsed_s", "recovery_method", "sigmf_meta", "error"]
     with csv_file.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()

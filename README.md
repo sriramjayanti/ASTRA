@@ -81,6 +81,9 @@ packages even if `.venv` already exists; **Python 3.10–3.11 recommended**):
   white HTML + PDF reports (spectrum, constellation, chosen parameters, candidate
   rejection reasons, payload + SYNC/HEADER/PAYLOAD/CRC structure), SigMF v1.2 pairs
   with reopen verification, and runs a Batch-50 folder with CSV/JSON/HTML summaries.
+  If the legacy fast path finds no CRC-valid frame, Batch-50 automatically retries with
+  the R2 Top-K evidence beam; on the 50-signal GUI test set this improved 16/50 to
+  **42/50** passes (42/42 payload exact, 0 false positives, 284.7 s total).
   Evidence: [`docs/r3_demo/R3_EVIDENCE.md`](docs/r3_demo/R3_EVIDENCE.md).
 - **R4 Access & Log** - real FastAPI (JWT + bcrypt) login as analyst/admin, real 403s,
   422 validation/path-traversal blocks, 429 rate limiting, admin-only real audit trail,

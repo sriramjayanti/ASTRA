@@ -71,6 +71,7 @@ def compare(batch_path: Path, gt_path: Path, out_dir: Path) -> Dict[str, Any]:
             "payload_exact": payload_exact,
             "false_positive": crc_pass and not payload_exact,
             "error": row.get("error", ""),
+            "recovery_method": row.get("recovery_method", "legacy_fast_path"),
         }
         compared.append(rec)
         if not mod_ok:
@@ -115,6 +116,10 @@ def compare(batch_path: Path, gt_path: Path, out_dir: Path) -> Dict[str, Any]:
         "baud_within_1pct": sum(1 for r in compared if r["baud_within_1pct"]),
         "baud_within_1pct_pct": round(100.0 * sum(1 for r in compared if r["baud_within_1pct"]) / n, 2) if n else 0.0,
         "status_counts": dict(Counter(r["crc_status"] for r in compared)),
+        "recovery_methods": {
+            "passes_by_method": dict(Counter(r["recovery_method"] for r in pass_rows)),
+            "rows_by_method": dict(Counter(r["recovery_method"] for r in compared)),
+        },
         "per_modulation": per_mod,
         "per_snr": per_snr,
         "misclassified": [
@@ -130,7 +135,7 @@ def compare(batch_path: Path, gt_path: Path, out_dir: Path) -> Dict[str, Any]:
             "CRC pass count is confirmed against ground truth. "
             f"{len(pass_rows)} CRC passes, all {len(exact_rows)} recovered payloads exactly match ground truth, "
             f"false positives={len(fp_rows)}. "
-            f"The remaining {n - len(pass_rows)} captures were not recovered by this legacy GUI batch; "
+            f"The remaining {n - len(pass_rows)} captures were not recovered by this GUI batch run; "
             "they are valid framed ground-truth signals (FRAME_NOT_FOUND/CRC_FAIL/CRC_UNAVAILABLE is a receiver search limitation)."
         ),
     }
@@ -159,6 +164,8 @@ def compare(batch_path: Path, gt_path: Path, out_dir: Path) -> Dict[str, Any]:
         f"- Modulation accuracy: **{summary['mod_correct']}/{n} ({summary['mod_accuracy_pct']}%)**",
         f"- Baud within 1% of ground truth: **{summary['baud_within_1pct']}/{n} ({summary['baud_within_1pct_pct']}%)**",
         f"- CRC status counts: `{summary['status_counts']}`",
+        f"- Passes by recovery method: `{summary['recovery_methods']['passes_by_method']}`",
+        f"- Rows by recovery method: `{summary['recovery_methods']['rows_by_method']}`",
         "",
         "## Per modulation",
         "",

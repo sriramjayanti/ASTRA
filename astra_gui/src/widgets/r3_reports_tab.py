@@ -83,6 +83,7 @@ class Batch50Worker(QThread):
                 export_reports=False,
                 export_sigmf_files=True,
                 progress_callback=self._emit_row,
+                deep_recovery=True,
             )
             self.finished_batch.emit(int(self.summary.get("count", 0)))
         except Exception as exc:
