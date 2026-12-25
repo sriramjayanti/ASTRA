@@ -77,7 +77,8 @@ def load_iq_file(
         arr = np.asarray(wav_data)
         if np.issubdtype(arr.dtype, np.integer):
             if arr.dtype == np.uint8:
-                arr = (arr.astype(np.float32) - 128.0) / 128.0
+                # Standard unsigned 8-bit PCM IQ midpoint is 127.5 (zero DC bias)
+                arr = (arr.astype(np.float32) - 127.5) / 127.5
             else:
                 max_int = float(np.iinfo(arr.dtype).max)
                 arr = arr.astype(np.float32) / max_int

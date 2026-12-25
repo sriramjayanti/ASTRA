@@ -572,6 +572,24 @@ class R3AnalystReportsTab(QWidget):
             self._unsigned_view = True
         else:
             self._unsigned_view = False
+            # Show plug-in protocol decoder output (CW/Morse, RTTY, PSK31, etc.)
+            # honestly labeled as Estimated (Unverified) unless CRC/BCH verified.
+            proto = data.get("protocol_decode")
+            if isinstance(proto, dict) and proto.get("success") and not data.get("frame_segments"):
+                p_name = str(proto.get("protocol", "PROTOCOL"))
+                p_text = str(proto.get("decoded_text", "") or "")
+                p_conf = float(proto.get("confidence", 0.0) or 0.0)
+                p_verified = bool(proto.get("verified_crc", False))
+                preview = p_text if len(p_text) <= 44 else (p_text[:41] + "...")
+                data["frame_segments"] = {
+                    "SYNC": f"{p_name} ({p_conf*100:.0f}%)",
+                    "HEADER / LEN": f"{len(p_text)} chars",
+                    "PAYLOAD": preview or "—",
+                    "CRC-16": "Verified (CRC/BCH)" if p_verified else "No CRC · unverified",
+                }
+                data["crc_status"] = "CRC_PASS" if p_verified else "ESTIMATED_UNVERIFIED"
+                data["crc_passed"] = p_verified
+                data["crc_valid"] = p_verified
             # Part 1: When strict CRC did not pass but the CNN-Transformer
             # produced blind bitstream structure regions, label them honestly
             # as Estimated / Unverified (never CRC PASS).

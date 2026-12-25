@@ -388,6 +388,48 @@ class BurstTriageWorker(QThread):
                             frame_regions = list((fb_st.get("bitstream_transformer", {}) or {}).get("regions", []) or [])
                 except Exception:
                     pass
+
+            # Run plug-in protocol decoders (CW/Morse, RTTY, PSK31, AFSK/ASCII,
+            # POCSAG, AX.25) — plus wideband auto-channelization for multi-signal IQ.
+            protocol_decode = None
+            if not crc_valid:
+                try:
+                    from astra_protocols import SignalContext, build_default_registry, channelize_wideband
+
+                    reg = build_default_registry()
+                    best_proto = reg.auto_decode(SignalContext.from_array(samples, fs))
+                    if (best_proto is None or not best_proto.verified_crc) and fs >= 48000.0 and np.iscomplexobj(samples):
+                        for ch in channelize_wideband(
+                            samples,
+                            fs,
+                            min_snr_db=10.0,
+                            max_channels=4,
+                            target_sample_rate_hz=24000.0,
+                        ):
+                            ch_res = reg.auto_decode(ch.context)
+                            if ch_res is None:
+                                continue
+                            ch_res.detected_params["channel_offset_hz"] = round(ch.offset_hz, 1)
+                            ch_res.detected_params["channel_snr_db"] = round(ch.peak_snr_db, 1)
+                            if best_proto is None or (ch_res.verified_crc, ch_res.confidence) > (
+                                best_proto.verified_crc,
+                                best_proto.confidence,
+                            ):
+                                best_proto = ch_res
+                            if ch_res.verified_crc:
+                                break
+                    if best_proto is not None and best_proto.success:
+                        protocol_decode = best_proto.to_dict()
+                        if not payload_text:
+                            payload_text = best_proto.decoded_text
+                        if best_proto.verified_crc:
+                            crc_valid = True
+                            crc_status = "CRC_PASS"
+                        elif not crc_status:
+                            crc_status = "ESTIMATED_UNVERIFIED"
+                except Exception:
+                    pass
+
             latency_s = time.monotonic() - t0
             self.burst_triaged.emit({
                 "burst_id": bid,
@@ -403,6 +445,7 @@ class BurstTriageWorker(QThread):
                 "top_candidates": cands,
                 "latency_s": latency_s,
                 "status": "Done" if latency_s <= 10.0 else "Slow",
+                "protocol_decode": protocol_decode,
                 "payload_text": payload_text,
                 "payload_hex": payload_hex,
                 "crc_passed": crc_valid,

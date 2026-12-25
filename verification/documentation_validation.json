@@ -1,0 +1,20 @@
+{
+  "canonical_expected": 34,
+  "canonical_present": 34,
+  "missing_docs": [],
+  "empty_docs": [],
+  "internal_links_checked": 158,
+  "images_checked": 15,
+  "broken_links": [],
+  "broken_link_count": 0,
+  "missing_screenshots": [],
+  "anonymity_hits": [],
+  "anonymity_pass": true,
+  "has_mermaid_in_readme": false,
+  "submission_artifacts": {
+    "HWA26-WM33_code.zip": true,
+    "HWA26-WM33_docs.pdf": true,
+    "HWA26-WM33_demo.mp4": false
+  },
+  "status": "READY WITH DOCUMENTED LIMITATIONS"
+}
