@@ -1,4 +1,4 @@
-# ASTRA — Verified Technology Stack (`HWA26-WM33`)
+# ASTRA — Verified Technology Stack (`ASTRA`)
 
 Back to [`README.md`](README.md) · Source: `requirements.txt` & `scripts/validate_installation.py`
 

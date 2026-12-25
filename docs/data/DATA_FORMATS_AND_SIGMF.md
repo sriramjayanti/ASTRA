@@ -1,4 +1,4 @@
-# ASTRA — Data Formats & SigMF Interoperability (`HWA26-WM33`)
+# ASTRA — Data Formats & SigMF Interoperability (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · R3 evidence: [`../../EVIDENCE.md`](../../EVIDENCE.md)
 

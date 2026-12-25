@@ -1,4 +1,4 @@
-# ASTRA — User Guide (`HWA26-WM33`)
+# ASTRA — User Guide (`ASTRA`)
 
 Back to [`README.md`](../README.md) · Setup: [`RUNNING_ASTRA.md`](../RUNNING_ASTRA.md)
 

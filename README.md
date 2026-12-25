@@ -1,6 +1,6 @@
 # ASTRA — Autonomous Signal Triage, Recovery & Analysis
 
-**Team Code:** `HWA26-WM33` · **Submission:** HackWithAditya 2026 — Phase 2 Grand Finale · **Mode:** Receive-Only
+**Team Code:** `ASTRA` · **Submission:** ASTRA Signal Intelligence Platform · **Mode:** Receive-Only
 
 > **Evaluator 2-Line Quickstart (R4 Security — Zero Hardcoded Secrets):**
 > ASTRA uses a **login-first R4 security gate** with **no passwords or JWT secrets committed to Git**. Copy `.env.example` to `.env`, set your own `ASTRA_JWT_SECRET`, `ASTRA_ANALYST_PASSWORD`, and `ASTRA_ADMIN_PASSWORD` (4–128 chars), then run **`.\start_astra_r5.cmd`**.
@@ -53,7 +53,7 @@
 
 ## 1. Project Title and Overview
 
-**ASTRA** (Autonomous Signal Triage, Recovery & Analysis — Team `HWA26-WM33`) is a local-first, receive-only RF signal investigation and digital recovery workstation built in Python.
+**ASTRA** (Autonomous Signal Triage, Recovery & Analysis — Team `ASTRA`) is a local-first, receive-only RF signal investigation and digital recovery workstation built in Python.
 
 In plain terms: **ASTRA listens to recorded or live radio files, figures out what kind of digital signal is inside, measures its technical parameters, tries multiple mathematically valid decoding paths, and produces an auditable report showing what worked and why.**
 

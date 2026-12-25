@@ -1,4 +1,4 @@
-# ASTRA — Classical ML Overview (`HWA26-WM33`)
+# ASTRA — Classical ML Overview (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Deep learning: [`DL_AND_NN_ARCHITECTURES.md`](DL_AND_NN_ARCHITECTURES.md)
 

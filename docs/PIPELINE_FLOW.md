@@ -1,4 +1,4 @@
-# ASTRA — End-to-End Pipeline Flow (`HWA26-WM33`)
+# ASTRA — End-to-End Pipeline Flow (`ASTRA`)
 
 Back to [`README.md`](../README.md) · Architecture: [`ARCHITECTURE.md`](../ARCHITECTURE.md)
 

@@ -9,7 +9,7 @@
     </linearGradient>
   </defs>
   <rect width="1560" height="900" fill="url(#bg)"/>
-  <text x="780" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">ASTRA — Autonomous Signal Triage, Recovery &amp; Analysis (HWA26-WM33)</text>
+  <text x="780" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">ASTRA — Autonomous Signal Triage, Recovery &amp; Analysis</text>
   <text x="780" y="66" text-anchor="middle" fill="#BAE6FD" font-family="Segoe UI, Arial, sans-serif" font-size="13">Phase-2 Final Code-First System Architecture  ·  Solid = Operational  ·  Dashed = Optional / Fallback</text>
 
   <rect x="40" y="92" width="1480" height="108" rx="12" fill="#0A1730" stroke="#1E3A5F" stroke-width="1.2"/>

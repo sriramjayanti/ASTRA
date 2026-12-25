@@ -1,4 +1,4 @@
-# ASTRA — Explainability & Calibration (`HWA26-WM33`)
+# ASTRA — Explainability & Calibration (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Fusion: [`DL_AND_NN_ARCHITECTURES.md`](DL_AND_NN_ARCHITECTURES.md)
 

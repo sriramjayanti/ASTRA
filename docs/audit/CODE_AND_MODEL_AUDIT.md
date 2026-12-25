@@ -1,4 +1,4 @@
-# ASTRA — Code & Model Audit (`HWA26-WM33`)
+# ASTRA — Code & Model Audit (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Models: [`../ai_ml/DL_AND_NN_ARCHITECTURES.md`](../ai_ml/DL_AND_NN_ARCHITECTURES.md)
 

@@ -1,8 +1,8 @@
-# ASTRA — Master Verification Evidence Matrix (`HWA26-WM33`)
+# ASTRA — Master Verification Evidence Matrix (`ASTRA`)
 
 Back to [`README.md`](README.md) · Metrics: [`RESULTS.md`](RESULTS.md) · Compliance: [`docs/COMPLIANCE_REPORT.md`](docs/COMPLIANCE_REPORT.md)
 
-*Note:* `HWA26-WM33_demo.mp4` is not present in the repository, so demo video timestamps are honestly marked `Pending`. `PDF page` references are omitted unless verified directly from the generated PDF.
+*Note:* `demo_video.mp4` is not present in the repository, so demo video timestamps are honestly marked `Pending`. `PDF page` references are omitted unless verified directly from the generated PDF.
 
 | Req ID | Acceptance Criterion | Implementation File | Function / Class | Test File | Verification Command | Actual Measured Result | Screenshot | PDF Page | Demo Video Timestamp | Status |
 |---|---|---|---|---|---|---|---|---|---|---|

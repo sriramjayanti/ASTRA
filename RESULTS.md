@@ -1,4 +1,4 @@
-# ASTRA — Authoritative Experimental Results (`HWA26-WM33`)
+# ASTRA — Authoritative Experimental Results (`ASTRA`)
 
 Back to [`README.md`](README.md) · Evidence map: [`EVIDENCE.md`](EVIDENCE.md)
 

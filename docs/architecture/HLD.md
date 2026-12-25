@@ -1,4 +1,4 @@
-# ASTRA — High-Level Design (`HWA26-WM33`)
+# ASTRA — High-Level Design (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Overview: [`ARCHITECTURE.md`](../../ARCHITECTURE.md)
 

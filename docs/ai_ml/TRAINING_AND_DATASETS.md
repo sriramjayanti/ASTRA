@@ -1,4 +1,4 @@
-# ASTRA — Training & Datasets (`HWA26-WM33`)
+# ASTRA — Training & Datasets (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Results: [`../../RESULTS.md`](../../RESULTS.md)
 

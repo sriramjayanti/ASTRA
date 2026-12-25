@@ -1,8 +1,8 @@
-# ASTRA — Official Phase-2 Requirements Specification (`HWA26-WM33`)
+# ASTRA — Official Phase-2 Requirements Specification (`ASTRA`)
 
 Back to [`README.md`](../README.md) · Evidence: [`EVIDENCE.md`](../EVIDENCE.md) · Compliance: [`COMPLIANCE_REPORT.md`](COMPLIANCE_REPORT.md)
 
-Total evaluated weight: **42 points** across 24 acceptance criteria (HackWithAditya 2026 Phase-2 Requirements Document).
+Total evaluated weight: **42 points** across 24 acceptance criteria.
 
 | Group | Points | Checks |
 |---|---:|---|

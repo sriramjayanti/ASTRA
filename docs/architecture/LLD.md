@@ -1,4 +1,4 @@
-# ASTRA — Low-Level Design (`HWA26-WM33`)
+# ASTRA — Low-Level Design (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · HLD: [`HLD.md`](HLD.md)
 

@@ -1,4 +1,4 @@
-# ASTRA — Audit Documentation Index (`HWA26-WM33`)
+# ASTRA — Audit Documentation Index (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Evidence: [`../../EVIDENCE.md`](../../EVIDENCE.md)
 

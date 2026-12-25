@@ -1,4 +1,4 @@
-# ASTRA — System Architecture (`HWA26-WM33`)
+# ASTRA — System Architecture (`ASTRA`)
 
 Back to [`README.md`](README.md) · Deep dives: [`docs/architecture/HLD.md`](docs/architecture/HLD.md) · [`docs/architecture/LLD.md`](docs/architecture/LLD.md) · [`docs/PIPELINE_FLOW.md`](docs/PIPELINE_FLOW.md)
 

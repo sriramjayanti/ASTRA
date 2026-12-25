@@ -1,4 +1,4 @@
-# ASTRA — Accessibility & NFR Audit (`HWA26-WM33`)
+# ASTRA — Accessibility & NFR Audit (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Results: [`../../RESULTS.md`](../../RESULTS.md)
 

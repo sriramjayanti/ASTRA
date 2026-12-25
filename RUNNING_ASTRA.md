@@ -1,4 +1,4 @@
-# ASTRA — Setup & Running Guide (`HWA26-WM33`)
+# ASTRA — Setup & Running Guide (`ASTRA`)
 
 Back to [`README.md`](README.md) · Troubleshooting & CLI commands verified on Windows 10/11 (`Python 3.10.11`).
 

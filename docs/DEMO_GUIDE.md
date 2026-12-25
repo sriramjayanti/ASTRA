@@ -1,4 +1,4 @@
-# ASTRA — Click-by-Click Evaluator Demo Guide (`HWA26-WM33`)
+# ASTRA — Click-by-Click Evaluator Demo Guide (`ASTRA`)
 
 Back to [`README.md`](../README.md) · Evidence: [`EVIDENCE.md`](../EVIDENCE.md)
 

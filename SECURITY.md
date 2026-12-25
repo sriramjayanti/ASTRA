@@ -1,4 +1,4 @@
-# ASTRA — Security Policy & Controls (`HWA26-WM33`)
+# ASTRA — Security Policy & Controls (`ASTRA`)
 
 Back to [`README.md`](README.md) · Details: [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) · [`docs/security/AUDIT_TRAIL_AND_RBAC.md`](docs/security/AUDIT_TRAIL_AND_RBAC.md)
 

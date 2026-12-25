@@ -1,4 +1,4 @@
-# ASTRA — Threat Model (`HWA26-WM33`)
+# ASTRA — Threat Model (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Policy: [`../../SECURITY.md`](../../SECURITY.md)
 

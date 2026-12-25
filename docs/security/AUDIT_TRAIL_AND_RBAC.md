@@ -1,4 +1,4 @@
-# ASTRA — Audit Trail & RBAC Matrix (`HWA26-WM33`)
+# ASTRA — Audit Trail & RBAC Matrix (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Policy: [`../../SECURITY.md`](../../SECURITY.md)
 

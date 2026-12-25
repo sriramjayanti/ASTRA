@@ -1,4 +1,4 @@
-# ASTRA — Future Work & Roadmap (`HWA26-WM33`)
+# ASTRA — Future Work & Roadmap (`ASTRA`)
 
 Back to [`README.md`](README.md) · Current limitations: [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md)
 

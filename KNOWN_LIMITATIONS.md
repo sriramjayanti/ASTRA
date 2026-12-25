@@ -1,4 +1,4 @@
-# ASTRA — Known Limitations (`HWA26-WM33`)
+# ASTRA — Known Limitations (`ASTRA`)
 
 Back to [`README.md`](README.md) · Future plans: [`FUTURE_WORK.md`](FUTURE_WORK.md)
 

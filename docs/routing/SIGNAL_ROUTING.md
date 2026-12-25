@@ -1,4 +1,4 @@
-# ASTRA — Signal Routing & Candidate Beam (`HWA26-WM33`)
+# ASTRA — Signal Routing & Candidate Beam (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Pipeline: [`../PIPELINE_FLOW.md`](../PIPELINE_FLOW.md)
 

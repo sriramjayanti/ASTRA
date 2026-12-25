@@ -1,4 +1,4 @@
-# ASTRA — CI/CD & Docker Configuration (`HWA26-WM33`)
+# ASTRA — CI/CD & Docker Configuration (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · Tests: [`TESTING_AND_SMOKE_TESTS.md`](TESTING_AND_SMOKE_TESTS.md)
 

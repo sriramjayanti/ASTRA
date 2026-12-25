@@ -1,4 +1,4 @@
-# ASTRA — Testing & Smoke Tests (`HWA26-WM33`)
+# ASTRA — Testing & Smoke Tests (`ASTRA`)
 
 Back to [`README.md`](../../README.md) · CI: [`CI_CD_AND_DOCKER.md`](CI_CD_AND_DOCKER.md)
 
