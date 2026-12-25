@@ -1,16 +1,28 @@
 """
-ASTRA Phase-2 Kaggle Dual-GPU CNN Fine-Tuning & Calibration Script.
+ASTRA Phase-2 Kaggle Dual-GPU Hybrid 16-Class CNN Training & Calibration Script.
 
-Focused on the Two CNN Models + 10 Locked R2 Preferences:
-  Locked Classes: BPSK, QPSK, 8PSK, 2-FSK, 4-FSK, MSK, 16QAM, OOK, 4-ASK, UNKNOWN
+Hybrid 16-Class Dataset (~80k-128k windows):
+  Canonical Classes (16, matching models/model_manifest.json):
+    2-FSK, 4-FSK, BPSK, QPSK, 8PSK, 16PSK, DQPSK, MSK,
+    16QAM, 32QAM, 64QAM, 256QAM, 4-ASK, 8-ASK, OOK, UNKNOWN
+  Sources:
+    1. Real CSPB.ML.2018R2 (all 28 batches): bpsk, qpsk, 8psk, dqpsk, msk, 16qam, 64qam, 256qam
+    2. Physics-based synthetic top-up to --samples-per-class (default 6000 -> ~96,000 windows)
+       with hard OTA impairments:
+         - SNR [-4, +24] dB (weighted toward [0, 12] dB)
+         - Random CFO (up to +-0.1 * Fs / +-5 kHz), random carrier phase
+         - Fractional SPS & timing offset
+         - 2-3 tap multipath fading, mild IQ imbalance, DC offset, clipping
+         - UNKNOWN: AWGN, CW tone(s), swept chirps, broadband filtered noise, narrowband interference
   Models:
-    1. ResNet1DV2 (1D Raw IQ Waveform CNN)
-    2. SpectrogramCNN2DV2 (2D STFT Spectrogram CNN)
+    1. ResNet1DV2 (1D Raw IQ Waveform CNN, [2, 2048])
+    2. SpectrogramCNN2DV2 (2D STFT Spectrogram CNN, [1, 128, 128])
     3. Calibrated Late Fusion (w_1d, w_2d, T_1d, T_2d) + R2 >=90% @ >=10 dB check
 
 Features:
-  - In-memory RF physics generator (50,000 signals = 5,000/class) + .npz cache
-  - Auto-loads existing Phase-2 checkpoints from repo / /kaggle/input for fine-tuning
+  - In-memory Hybrid generator + .npz cache (astra_rf_dataset_hybrid16.npz)
+  - Strict group-stratified 70/15/15 split by signal_id (zero leakage)
+  - Auto-loads existing checkpoints from repo / /kaggle/input for fine-tuning
   - Dual-GPU nn.DataParallel + PyTorch AMP (fp16) + num_workers=0 + tqdm tables
   - Bundles best weights into /kaggle/working/astra_phase2_checkpoints.zip
 """
@@ -23,8 +35,11 @@ import json
 import math
 import os
 import sys
+import tempfile
 import time
+import urllib.request
 import zipfile
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -35,7 +50,8 @@ import torch.nn.functional as F
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader, TensorDataset
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
+from scipy import optimize as sp_optimize
 from scipy import signal as sp_signal
 from tqdm.auto import tqdm
 
@@ -60,14 +76,34 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 NUM_GPUS = torch.cuda.device_count() if DEVICE.type == "cuda" else 0
 print(f"[ASTRA KAGGLE TRAIN] Device: {DEVICE} | GPUs: {NUM_GPUS} | PyTorch: {torch.__version__}")
 
-LOCKED_CLASSES = [
-    "BPSK", "QPSK", "8PSK", "2-FSK", "4-FSK", "MSK", "16QAM", "OOK", "4-ASK", "UNKNOWN"
+# Canonical 16 classes (exact order matching models/model_manifest.json)
+FULL_16_CLASSES = [
+    "2-FSK", "4-FSK", "BPSK", "QPSK", "8PSK", "16PSK", "DQPSK", "MSK",
+    "16QAM", "32QAM", "64QAM", "256QAM", "4-ASK", "8-ASK", "OOK", "UNKNOWN",
 ]
+LOCKED_CLASSES = [
+    "BPSK", "QPSK", "8PSK", "2-FSK", "4-FSK", "MSK", "16QAM", "OOK", "4-ASK", "UNKNOWN",
+]
+ACTIVE_CLASSES = list(FULL_16_CLASSES)
 CLASS_NAME_TO_ID = {c: i for i, c in enumerate(MODULATION_CLASSES_V2)}
+
+CSPB_METADATA_URL = "https://cyclostationary.blog/wp-content/uploads/2023/09/signal_record_C_2023.txt"
+CSPB_BATCH_URL_TEMPLATE = "https://cyclostationary.blog/wp-content/uploads/2023/09/CSPB.ML_.2018R2_{batch_idx}.zip"
+CSPB_MOD_MAP = {
+    "bpsk": "BPSK",
+    "qpsk": "QPSK",
+    "8psk": "8PSK",
+    "dqpsk": "DQPSK",
+    "msk": "MSK",
+    "16qam": "16QAM",
+    "64qam": "64QAM",
+    "256qam": "256QAM",
+}
+CSPB_FS_HZ = 192000.0
 
 OUT_DIR = Path("/kaggle/working/astra_checkpoints") if Path("/kaggle/working").exists() else (ROOT / "checkpoints_kaggle")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-DATASET_CACHE = (Path("/kaggle/working") if Path("/kaggle/working").exists() else ROOT) / "astra_rf_dataset_locked10.npz"
+DATASET_CACHE = (Path("/kaggle/working") if Path("/kaggle/working").exists() else ROOT) / "astra_rf_dataset_hybrid16.npz"
 
 
 def rrc_taps(sps: int, span: int = 8, alpha: float = 0.35) -> np.ndarray:
@@ -89,13 +125,84 @@ def rrc_taps(sps: int, span: int = 8, alpha: float = 0.35) -> np.ndarray:
     return h / (np.sqrt(np.sum(h ** 2)) + 1e-12)
 
 
+# 32-QAM cross constellation (6x6 grid excluding the 4 corners), unit average power
+_QAM32_POINTS = np.array(
+    [i + 1j * q for i in (-5, -3, -1, 1, 3, 5) for q in (-5, -3, -1, 1, 3, 5) if not (abs(i) == 5 and abs(q) == 5)],
+    dtype=np.complex64,
+)
+_QAM32_POINTS /= np.sqrt(np.mean(np.abs(_QAM32_POINTS) ** 2))
+
+
+def sample_weighted_snr(rng: np.random.Generator) -> float:
+    """SNR in [-4, +24] dB with heavier sampling in [0, 12] dB for hard high-order classes."""
+    u = float(rng.random())
+    if u < 0.15:
+        return float(rng.uniform(-4.0, 0.0))
+    if u < 0.70:
+        return float(rng.uniform(0.0, 12.0))
+    return float(rng.uniform(12.0, 24.0))
+
+
+def _apply_fractional_resample(sig: np.ndarray, frac_offset: float, rng: np.random.Generator) -> np.ndarray:
+    """Applies small fractional timing shift and optional mild resampling jitter."""
+    n = len(sig)
+    # Linear/cubic fractional delay via interp on real/imag
+    t_orig = np.arange(n, dtype=np.float64)
+    rate_jitter = float(rng.uniform(0.985, 1.015)) if rng.random() < 0.35 else 1.0
+    t_new = (t_orig - (n / 2.0)) * rate_jitter + (n / 2.0) + frac_offset
+    t_new = np.clip(t_new, 0.0, n - 1.0001)
+    re = np.interp(t_new, t_orig, np.real(sig))
+    im = np.interp(t_new, t_orig, np.imag(sig))
+    return (re + 1j * im).astype(np.complex64)
+
+
+def _synth_unknown(total_len: int, rng: np.random.Generator) -> np.ndarray:
+    """Generates one of 5 UNKNOWN / non-target signal types."""
+    kind = int(rng.integers(0, 5))
+    t = np.arange(total_len, dtype=np.float64)
+    if kind == 0:
+        # Pure AWGN
+        return (rng.normal(0, 1, total_len) + 1j * rng.normal(0, 1, total_len)).astype(np.complex64) / np.sqrt(2.0)
+    if kind == 1:
+        # Unmodulated CW tone(s) (1 or 2 tones)
+        n_tones = int(rng.choice([1, 2]))
+        sig = np.zeros(total_len, dtype=np.complex64)
+        for _ in range(n_tones):
+            f0 = float(rng.uniform(-0.40, 0.40))
+            phi = float(rng.uniform(0, 2 * np.pi))
+            sig += (np.exp(1j * (2.0 * np.pi * f0 * t + phi)) / n_tones).astype(np.complex64)
+        return sig
+    if kind == 2:
+        # Swept linear / quadratic chirp
+        t_ch = np.linspace(-1.0, 1.0, total_len)
+        k = float(rng.uniform(5.0, 35.0))
+        f0 = float(rng.uniform(-0.20, 0.20))
+        return np.exp(1j * (np.pi * k * (t_ch ** 2) + 2.0 * np.pi * f0 * t)).astype(np.complex64)
+    if kind == 3:
+        # Broadband band-limited colored noise
+        w = (rng.normal(0, 1, total_len) + 1j * rng.normal(0, 1, total_len)).astype(np.complex64)
+        cutoff = float(rng.uniform(0.15, 0.70))
+        taps = sp_signal.firwin(31, cutoff)
+        return sp_signal.lfilter(taps, [1.0], w).astype(np.complex64)
+    # Narrowband interference / pulsed tone burst over low-level noise
+    bg = 0.2 * (rng.normal(0, 1, total_len) + 1j * rng.normal(0, 1, total_len)).astype(np.complex64)
+    f_int = float(rng.uniform(-0.35, 0.35))
+    env = np.zeros(total_len, dtype=np.float32)
+    b_start = int(rng.integers(0, max(1, total_len // 2)))
+    b_len = int(rng.integers(total_len // 6, max(total_len // 6 + 1, total_len - b_start)))
+    env[b_start:b_start + b_len] = 1.0
+    tone = env * np.exp(1j * (2.0 * np.pi * f_int * t + float(rng.uniform(0, 2 * np.pi))))
+    return (bg + tone).astype(np.complex64)
+
+
 def synth_iq_window(mod_name: str, rng: np.random.Generator, n_samples: int = 2048) -> Tuple[np.ndarray, float]:
-    """Generates a balanced, multi-SPS, channel-impaired complex IQ window."""
+    """Generates a balanced, fractional-SPS, hard-impaired complex IQ window for all 16 classes."""
     sps = int(rng.choice([4, 6, 8, 10, 12, 16, 20, 24]))
     fs = float(rng.choice([96000.0, 192000.0, 200000.0, 384000.0]))
     alpha = float(rng.uniform(0.20, 0.45))
-    snr_db = float(rng.uniform(-2.0, 24.0))
-    n_syms = math.ceil(n_samples / sps) + 32
+    snr_db = sample_weighted_snr(rng)
+    n_syms = math.ceil(n_samples / sps) + 40
+    total_len = n_syms * sps
 
     if mod_name == "BPSK":
         syms = rng.choice([-1.0, 1.0], size=n_syms).astype(np.complex64)
@@ -105,13 +212,32 @@ def synth_iq_window(mod_name: str, rng: np.random.Generator, n_samples: int = 20
     elif mod_name == "8PSK":
         pts = np.exp(1j * 2.0 * np.pi * np.arange(8) / 8.0).astype(np.complex64)
         syms = rng.choice(pts, size=n_syms)
+    elif mod_name == "16PSK":
+        pts = np.exp(1j * 2.0 * np.pi * np.arange(16) / 16.0).astype(np.complex64)
+        syms = rng.choice(pts, size=n_syms)
+    elif mod_name == "DQPSK":
+        # Differential pi/4-DQPSK
+        dphi = rng.choice(np.array([-3, -1, 1, 3], dtype=np.float32) * (np.pi / 4.0), size=n_syms)
+        phi = np.cumsum(dphi) + float(rng.uniform(0, 2 * np.pi))
+        syms = np.exp(1j * phi).astype(np.complex64)
     elif mod_name == "16QAM":
         g = np.array([-3, -1, 1, 3], dtype=np.float32)
         syms = ((rng.choice(g, n_syms) + 1j * rng.choice(g, n_syms)) / np.sqrt(10.0)).astype(np.complex64)
+    elif mod_name == "32QAM":
+        syms = rng.choice(_QAM32_POINTS, size=n_syms).astype(np.complex64)
+    elif mod_name == "64QAM":
+        g = np.array([-7, -5, -3, -1, 1, 3, 5, 7], dtype=np.float32)
+        syms = ((rng.choice(g, n_syms) + 1j * rng.choice(g, n_syms)) / np.sqrt(42.0)).astype(np.complex64)
+    elif mod_name == "256QAM":
+        g = np.arange(-15, 16, 2, dtype=np.float32)
+        syms = ((rng.choice(g, n_syms) + 1j * rng.choice(g, n_syms)) / np.sqrt(170.0)).astype(np.complex64)
     elif mod_name == "OOK":
         syms = rng.choice([0.0, 1.0], size=n_syms).astype(np.complex64)
     elif mod_name == "4-ASK":
         pts = np.array([-3.0, -1.0, 1.0, 3.0], dtype=np.complex64) / np.sqrt(5.0)
+        syms = rng.choice(pts, size=n_syms)
+    elif mod_name == "8-ASK":
+        pts = np.array([-7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0], dtype=np.complex64) / np.sqrt(21.0)
         syms = rng.choice(pts, size=n_syms)
     elif mod_name == "2-FSK":
         bits = rng.choice([-1.0, 1.0], size=n_syms)
@@ -130,43 +256,59 @@ def synth_iq_window(mod_name: str, rng: np.random.Generator, n_samples: int = 20
         phase = np.cumsum(2.0 * np.pi * np.repeat(bits, sps) * dev) + rng.uniform(0, 2 * np.pi)
         raw = np.exp(1j * phase).astype(np.complex64)
     else:  # UNKNOWN
-        kind = int(rng.integers(0, 3))
-        total_len = n_syms * sps
-        if kind == 0:
-            raw = (rng.normal(0, 1, total_len) + 1j * rng.normal(0, 1, total_len)).astype(np.complex64) / np.sqrt(2.0)
-        elif kind == 1:
-            t_cw = np.arange(total_len)
-            f1, f2 = rng.uniform(-0.35, 0.35, size=2)
-            raw = (0.5 * np.exp(1j * 2 * np.pi * f1 * t_cw) + 0.5 * np.exp(1j * 2 * np.pi * f2 * t_cw)).astype(np.complex64)
-        else:
-            t_ch = np.linspace(-1.0, 1.0, total_len)
-            raw = np.exp(1j * np.pi * rng.uniform(5.0, 25.0) * (t_ch ** 2)).astype(np.complex64)
+        raw = _synth_unknown(total_len, rng)
 
     if mod_name not in ("2-FSK", "4-FSK", "MSK", "UNKNOWN"):
-        up = np.zeros(n_syms * sps, dtype=np.complex64)
+        up = np.zeros(total_len, dtype=np.complex64)
         up[::sps] = syms
         raw = sp_signal.convolve(up, rrc_taps(sps, 8, alpha), mode="same").astype(np.complex64)
 
+    # Fractional SPS & timing offset
     start = int(rng.integers(sps * 2, max(sps * 2 + 1, len(raw) - n_samples - sps * 2)))
     sig = raw[start:start + n_samples].copy()
+    frac_off = float(rng.uniform(-0.5 * sps, 0.5 * sps))
+    sig = _apply_fractional_resample(sig, frac_off, rng)
 
-    # Multipath (50% prob)
-    if rng.random() < 0.5:
-        tau = int(rng.integers(1, 5))
-        g2 = float(rng.uniform(0.05, 0.28)) * np.exp(1j * float(rng.uniform(0, 2 * np.pi)))
-        sig[tau:] = sig[tau:] + g2 * sig[:-tau]
+    # 2-3 tap multipath fading (55% prob)
+    if mod_name != "UNKNOWN" and rng.random() < 0.55:
+        n_taps = int(rng.choice([2, 3]))
+        out = sig.copy()
+        for tap_idx in range(1, n_taps):
+            tau = int(rng.integers(1 + (tap_idx - 1) * 2, 4 + tap_idx * 2))
+            if tau >= n_samples:
+                continue
+            amp = float(rng.uniform(0.05, 0.25 if tap_idx == 1 else 0.14))
+            g_tap = amp * np.exp(1j * float(rng.uniform(0, 2 * np.pi)))
+            out[tau:] = out[tau:] + g_tap * sig[:-tau]
+        sig = out.astype(np.complex64)
 
-    # Phase + CFO (up to +-1.5% Fs)
-    cfo_norm = float(rng.uniform(-0.015, 0.015))
+    # Random CFO: mix of small realistic (+-5 kHz / +-0.025*Fs) and wide (+-0.1*Fs)
+    if rng.random() < 0.70:
+        cfo_hz = float(rng.uniform(-5000.0, 5000.0))
+        cfo_norm = cfo_hz / fs
+    else:
+        cfo_norm = float(rng.uniform(-0.10, 0.10))
     phi0 = float(rng.uniform(0, 2 * np.pi))
-    sig = sig * np.exp(1j * (2.0 * np.pi * cfo_norm * np.arange(n_samples) + phi0))
+    sig = (sig * np.exp(1j * (2.0 * np.pi * cfo_norm * np.arange(n_samples) + phi0))).astype(np.complex64)
 
-    # IQ imbalance
-    g_imb = float(rng.uniform(-0.04, 0.04))
-    p_imb = float(rng.uniform(-0.04, 0.04))
+    # Mild IQ imbalance + DC offset
+    g_imb = float(rng.uniform(-0.05, 0.05))
+    p_imb = float(rng.uniform(-0.05, 0.05))
     i_c = np.real(sig) * (1.0 + g_imb)
     q_c = np.imag(sig) * (1.0 - g_imb) + np.real(sig) * np.sin(p_imb)
     sig = (i_c + 1j * q_c).astype(np.complex64)
+    if rng.random() < 0.50:
+        rms = float(np.sqrt(np.mean(np.abs(sig) ** 2))) + 1e-12
+        dc = (float(rng.uniform(-0.03, 0.03)) + 1j * float(rng.uniform(-0.03, 0.03))) * rms
+        sig = (sig + dc).astype(np.complex64)
+
+    # Soft/hard clipping (25% prob)
+    if rng.random() < 0.25:
+        rms = float(np.sqrt(np.mean(np.abs(sig) ** 2))) + 1e-12
+        clip_lvl = float(rng.uniform(2.0, 3.5)) * rms
+        re_c = np.clip(np.real(sig), -clip_lvl, clip_lvl)
+        im_c = np.clip(np.imag(sig), -clip_lvl, clip_lvl)
+        sig = (re_c + 1j * im_c).astype(np.complex64)
 
     # AWGN
     if mod_name != "UNKNOWN":
@@ -178,10 +320,138 @@ def synth_iq_window(mod_name: str, rng: np.random.Generator, n_samples: int = 20
     return sig, snr_db
 
 
-def build_cnn_datasets(samples_per_class: int = 5000, seed: int = 42):
+def _download_with_ua(url: str, dest: Path, desc: str = "") -> None:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=180) as resp, dest.open("wb") as out:
+        total = int(resp.headers.get("Content-Length") or 0)
+        with tqdm(total=total or None, unit="B", unit_scale=True, desc=desc, leave=False, dynamic_ncols=True) as pbar:
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                out.write(chunk)
+                pbar.update(len(chunk))
+
+
+def load_cspb28_real_windows(
+    max_per_class: int = 2500,
+    max_windows_per_file: int = 2,
+    n_samples: int = 2048,
+    seed: int = 42,
+) -> Dict[str, List[Tuple[np.ndarray, float, str]]]:
+    """Downloads and parses all 28 CSPB.ML.2018R2 batches into per-class real IQ windows.
+
+    Deletes each temporary zip immediately after extraction to conserve disk space.
+    Returns mapping: mod_name -> list of (iq_complex64[n_samples], snr_db, group_id).
+    """
+    rng = np.random.default_rng(seed)
+    collected: Dict[str, List[Tuple[np.ndarray, float, str]]] = defaultdict(list)
+
+    with tempfile.TemporaryDirectory(prefix="astra_cspb_") as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        meta_path = tmp_path / "signal_record_C_2023.txt"
+        print("\n[CSPB.ML.2018R2] Downloading metadata record...")
+        _download_with_ua(CSPB_METADATA_URL, meta_path, desc="CSPB metadata")
+
+        meta_map: Dict[str, Tuple[str, float]] = {}
+        for line in meta_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            parts = line.strip().split()
+            if len(parts) < 8:
+                continue
+            sig_id = parts[0].strip()
+            raw_mod = parts[1].strip().lower()
+            if raw_mod not in CSPB_MOD_MAP:
+                continue
+            try:
+                snr_db = float(parts[7])
+            except ValueError:
+                snr_db = 10.0
+            meta_map[sig_id] = (CSPB_MOD_MAP[raw_mod], snr_db)
+        print(f"   Indexed {len(meta_map):,} CSPB records across {sorted(set(m for m, _ in meta_map.values()))}")
+
+        zip_path = tmp_path / "cspb_batch.zip"
+        for batch_idx in tqdm(range(1, 29), desc="CSPB.ML.2018R2 batches", unit="batch", dynamic_ncols=True):
+            # Early exit if all 8 CSPB classes already hit their cap.
+            if all(len(collected[m]) >= max_per_class for m in CSPB_MOD_MAP.values()):
+                break
+            url = CSPB_BATCH_URL_TEMPLATE.format(batch_idx=batch_idx)
+            try:
+                _download_with_ua(url, zip_path, desc=f"Batch {batch_idx:02d}/28")
+                with zipfile.ZipFile(zip_path, "r") as zf:
+                    tim_names = [n for n in zf.namelist() if n.lower().endswith(".tim")]
+                    rng.shuffle(tim_names)
+                    for name in tim_names:
+                        stem = Path(name).stem
+                        if stem not in meta_map:
+                            continue
+                        mod_name, snr_db = meta_map[stem]
+                        if len(collected[mod_name]) >= max_per_class:
+                            continue
+                        raw = zf.read(name)
+                        if len(raw) <= 8 + n_samples * 8:
+                            continue
+                        arr = np.frombuffer(raw[8:], dtype=np.float32)
+                        iq_full = (arr[0::2] + 1j * arr[1::2]).astype(np.complex64)
+                        max_wins = min(max_windows_per_file, len(iq_full) // n_samples)
+                        for w_i in range(max_wins):
+                            if len(collected[mod_name]) >= max_per_class:
+                                break
+                            s = w_i * n_samples
+                            win = iq_full[s:s + n_samples].copy()
+                            if np.isfinite(win).all() and np.mean(np.abs(win) ** 2) > 1e-12:
+                                collected[mod_name].append((win, snr_db, f"cspb_{stem}"))
+            except Exception as exc:
+                print(f"   [WARN] Skipping CSPB batch {batch_idx}: {exc}")
+            finally:
+                if zip_path.exists():
+                    zip_path.unlink()
+
+    counts = {m: len(collected[m]) for m in sorted(CSPB_MOD_MAP.values())}
+    print(f"   Collected {sum(counts.values()):,} real CSPB windows: {counts}")
+    return collected
+
+
+def _group_stratified_split(
+    y: np.ndarray,
+    groups: np.ndarray,
+    train_ratio: float = 0.70,
+    val_ratio: float = 0.15,
+    seed: int = 20261226,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Strict zero-leakage group-stratified 70/15/15 split by signal_id."""
+    rng = np.random.default_rng(seed)
+    tr_idx, va_idx, te_idx = [], [], []
+    for cls_id in np.unique(y):
+        cls_mask = (y == cls_id)
+        cls_indices = np.where(cls_mask)[0]
+        grp_to_idxs: Dict[str, List[int]] = defaultdict(list)
+        for idx in cls_indices:
+            grp_to_idxs[str(groups[idx])].append(int(idx))
+        gids = sorted(grp_to_idxs.keys())
+        rng.shuffle(gids)
+        n_g = len(gids)
+        n_tr = int(round(n_g * train_ratio))
+        n_va = int(round(n_g * val_ratio))
+        for g in gids[:n_tr]:
+            tr_idx.extend(grp_to_idxs[g])
+        for g in gids[n_tr:n_tr + n_va]:
+            va_idx.extend(grp_to_idxs[g])
+        for g in gids[n_tr + n_va:]:
+            te_idx.extend(grp_to_idxs[g])
+    return np.array(tr_idx, dtype=np.int64), np.array(va_idx, dtype=np.int64), np.array(te_idx, dtype=np.int64)
+
+
+def build_cnn_datasets(
+    samples_per_class: int = 6000,
+    seed: int = 20261226,
+    use_cspb: bool = True,
+    cspb_max_per_class: int = 2500,
+    save_cache: bool = True,
+):
     rng = np.random.default_rng(seed)
     pre = IQPreprocessorV2(remove_dc=True, normalize_rms=True)
-    total = samples_per_class * len(LOCKED_CLASSES)
+    active = list(ACTIVE_CLASSES)
+    total = samples_per_class * len(active)
 
     cache_candidates = [
         DATASET_CACHE,
@@ -191,8 +461,10 @@ def build_cnn_datasets(samples_per_class: int = 5000, seed: int = 42):
 
     if loaded_cache is not None:
         print(f"\n[1/3] Loading cached dataset from {loaded_cache} ({loaded_cache.stat().st_size / (1024**2):.1f} MB)...")
-        d = np.load(loaded_cache)
+        d = np.load(loaded_cache, allow_pickle=False)
         x1d_np, y_np, snrs = d["x1d"], d["y"], d["snrs"]
+        groups = d["groups"] if "groups" in d else np.array([f"g_{i}" for i in range(len(y_np))])
+        sources = d["sources"] if "sources" in d else np.zeros(len(y_np), dtype=np.int8)
         x2d_list = []
         for i in tqdm(range(len(x1d_np)), desc="Building 2D spectrograms", unit="sig", dynamic_ncols=True):
             iq = x1d_np[i, 0] + 1j * x1d_np[i, 1]
@@ -201,35 +473,75 @@ def build_cnn_datasets(samples_per_class: int = 5000, seed: int = 42):
         x2d = torch.stack(x2d_list)
         y = torch.from_numpy(y_np).long()
     else:
-        x1d_list, x2d_list, y_list, snr_list = [], [], [], []
-        print(f"\n[1/3] Generating {total:,} balanced IQ windows ({samples_per_class:,}/class x {len(LOCKED_CLASSES)} locked classes)...")
+        cspb_windows: Dict[str, List[Tuple[np.ndarray, float, str]]] = {}
+        if use_cspb:
+            cspb_windows = load_cspb28_real_windows(
+                max_per_class=min(cspb_max_per_class, samples_per_class),
+                max_windows_per_file=2,
+                n_samples=2048,
+                seed=seed,
+            )
+
+        x1d_list, x2d_list, y_list, snr_list, group_list, source_list = [], [], [], [], [], []
+        print(f"\n[1/3] Building Hybrid dataset: ~{total:,} IQ windows ({samples_per_class:,}/class x {len(active)} classes)...")
         t0 = time.time()
-        with tqdm(total=total, desc="Generating RF Waveforms", unit="sig", dynamic_ncols=True) as pbar:
-            for mod in LOCKED_CLASSES:
+        with tqdm(total=total, desc="Hybrid RF Waveforms", unit="sig", dynamic_ncols=True) as pbar:
+            for mod in active:
                 cls_id = CLASS_NAME_TO_ID[mod]
-                for _ in range(samples_per_class):
+                real_items = cspb_windows.get(mod, [])
+                for iq, snr_db, gid in real_items[:samples_per_class]:
+                    iq_clean = pre.process(iq)
+                    x1d_list.append(iq_to_tensor_1d(iq_clean))
+                    x2d_list.append(iq_to_spectrogram_2d(iq_clean))
+                    y_list.append(cls_id)
+                    snr_list.append(float(snr_db))
+                    group_list.append(gid)
+                    source_list.append(1)  # 1 = real CSPB.ML.2018R2
+                    pbar.update(1)
+
+                n_synth = max(0, samples_per_class - len(real_items))
+                for s_idx in range(n_synth):
                     iq, snr_db = synth_iq_window(mod, rng, 2048)
                     iq_clean = pre.process(iq)
                     x1d_list.append(iq_to_tensor_1d(iq_clean))
                     x2d_list.append(iq_to_spectrogram_2d(iq_clean))
                     y_list.append(cls_id)
-                    snr_list.append(snr_db)
+                    snr_list.append(float(snr_db))
+                    group_list.append(f"synth_{mod}_{s_idx:06d}")
+                    source_list.append(0)  # 0 = physics-based synthetic
                     pbar.update(1)
-        print(f"   Generated {total:,} signals in {time.time() - t0:.1f}s")
+        print(f"   Built {len(y_list):,} signals in {time.time() - t0:.1f}s "
+              f"(real={sum(source_list):,}, synth={len(source_list) - sum(source_list):,})")
 
         x1d = torch.stack(x1d_list)
         x2d = torch.stack(x2d_list)
         y = torch.tensor(y_list, dtype=torch.long)
         snrs = np.array(snr_list, dtype=np.float32)
+        groups = np.array(group_list)
+        sources = np.array(source_list, dtype=np.int8)
 
-        np.savez(DATASET_CACHE, x1d=x1d.numpy(), y=y.numpy(), snrs=snrs, classes=np.array(LOCKED_CLASSES))
-        print(f"   Cached 1D I/Q dataset to {DATASET_CACHE} ({DATASET_CACHE.stat().st_size / (1024**2):.1f} MB)")
+        if save_cache:
+            np.savez(
+                DATASET_CACHE,
+                x1d=x1d.numpy(),
+                y=y.numpy(),
+                snrs=snrs,
+                groups=groups,
+                sources=sources,
+                classes=np.array(active),
+            )
+            print(f"   Cached 1D I/Q hybrid dataset to {DATASET_CACHE} ({DATASET_CACHE.stat().st_size / (1024**2):.1f} MB)")
 
-    perm = rng.permutation(len(y))
-    n_train = int(0.80 * len(y))
-    n_val = int(0.10 * len(y))
-    tr_idx, va_idx, te_idx = perm[:n_train], perm[n_train:n_train + n_val], perm[n_train + n_val:]
-    return (x1d[tr_idx], x2d[tr_idx], y[tr_idx]), (x1d[va_idx], x2d[va_idx], y[va_idx], snrs[va_idx]), (x1d[te_idx], x2d[te_idx], y[te_idx], snrs[te_idx])
+    tr_idx, va_idx, te_idx = _group_stratified_split(y.numpy(), groups, train_ratio=0.70, val_ratio=0.15, seed=seed)
+    assert len(set(groups[tr_idx]) & set(groups[va_idx])) == 0, "Leakage between train and val!"
+    assert len(set(groups[tr_idx]) & set(groups[te_idx])) == 0, "Leakage between train and test!"
+    assert len(set(groups[va_idx]) & set(groups[te_idx])) == 0, "Leakage between val and test!"
+    print(f"   Group-stratified split (70/15/15, zero leakage): train={len(tr_idx):,} | val={len(va_idx):,} | test={len(te_idx):,}")
+    return (
+        (x1d[tr_idx], x2d[tr_idx], y[tr_idx]),
+        (x1d[va_idx], x2d[va_idx], y[va_idx], snrs[va_idx]),
+        (x1d[te_idx], x2d[te_idx], y[te_idx], snrs[te_idx]),
+    )
 
 
 def load_pretrained_if_available(model: nn.Module, ckpt_name: str) -> None:
@@ -261,7 +573,7 @@ def print_locked_accuracy_table(y_true: np.ndarray, y_pred: np.ndarray, title: s
     print("=" * 68)
     print(f"  {'CLASS':<12} | {'SAMPLES':>7} | {'ACCURACY':>9} | {'BAR'}")
     print("-" * 68)
-    for mod in LOCKED_CLASSES:
+    for mod in ACTIVE_CLASSES:
         cid = CLASS_NAME_TO_ID[mod]
         mask = (y_true == cid)
         n = int(mask.sum())
@@ -274,7 +586,62 @@ def print_locked_accuracy_table(y_true: np.ndarray, y_pred: np.ndarray, title: s
     return overall
 
 
-def train_cnn_branch(model: nn.Module, ckpt_name: str, train_x, train_y, val_x, val_y, ckpt_path: Path, epochs: int = 20, lr: float = 5e-4, batch_size: int = 256):
+# Mild extra gradient weighting for hard high-order boundary classes
+_HARD_CLASS_WEIGHT_BOOST = {
+    "16PSK": 1.20,
+    "32QAM": 1.25,
+    "64QAM": 1.25,
+    "256QAM": 1.30,
+    "4-ASK": 1.15,
+    "8-ASK": 1.20,
+}
+
+
+def _build_class_weights(device: torch.device) -> torch.Tensor:
+    w = torch.ones(NUM_CLASSES_V2, dtype=torch.float32, device=device)
+    for mod, boost in _HARD_CLASS_WEIGHT_BOOST.items():
+        if mod in ACTIVE_CLASSES and mod in CLASS_NAME_TO_ID:
+            w[CLASS_NAME_TO_ID[mod]] = boost
+    return w
+
+
+def _eval_branch_epoch(model: nn.Module, loader: DataLoader, use_amp: bool) -> Tuple[float, float, float]:
+    model.eval()
+    preds, targs, t3 = [], [], 0
+    with torch.no_grad():
+        for bx, by in loader:
+            with torch.amp.autocast("cuda", enabled=use_amp):
+                out = model(bx.to(DEVICE, non_blocking=True))
+            logits = out[0] if isinstance(out, tuple) else out
+            preds.extend(torch.argmax(logits, -1).cpu().numpy())
+            by_np = by.numpy()
+            targs.extend(by_np)
+            k = min(3, logits.shape[-1])
+            top3 = torch.topk(logits, k, -1).indices.cpu().numpy()
+            for i, t in enumerate(by_np):
+                if t in top3[i]:
+                    t3 += 1
+    acc = accuracy_score(targs, preds)
+    f1 = f1_score(targs, preds, average="macro", zero_division=0)
+    top3_acc = t3 / max(1, len(targs))
+    return acc, f1, top3_acc
+
+
+def train_cnn_branch(
+    model: nn.Module,
+    ckpt_name: str,
+    train_x,
+    train_y,
+    val_x,
+    val_y,
+    ckpt_path: Path,
+    warmup_epochs: int = 4,
+    epochs: int = 30,
+    warmup_lr: float = 1e-4,
+    lr: float = 5e-4,
+    batch_size: int = 256,
+    patience: int = 8,
+):
     arch_name = model.__class__.__name__
     load_pretrained_if_available(model, ckpt_name)
     model = model.to(DEVICE)
@@ -283,71 +650,132 @@ def train_cnn_branch(model: nn.Module, ckpt_name: str, train_x, train_y, val_x, 
         model = nn.DataParallel(model)
         batch_size = batch_size * NUM_GPUS
 
-    opt = AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
-    sched = CosineAnnealingLR(opt, T_max=epochs, eta_min=1e-6)
-    crit = nn.CrossEntropyLoss(label_smoothing=0.04)
     use_amp = (DEVICE.type == "cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    class_weights = _build_class_weights(DEVICE)
+    crit = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.05)
 
-    tr_loader = DataLoader(TensorDataset(train_x, train_y), batch_size=batch_size, shuffle=True, drop_last=True, num_workers=0, pin_memory=use_amp)
-    va_loader = DataLoader(TensorDataset(val_x, val_y), batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=use_amp)
+    eff_bs = min(batch_size, max(8, len(train_y)))
+    tr_loader = DataLoader(
+        TensorDataset(train_x, train_y),
+        batch_size=eff_bs,
+        shuffle=True,
+        drop_last=len(train_y) > eff_bs,
+        num_workers=0,
+        pin_memory=use_amp,
+    )
+    va_loader = DataLoader(
+        TensorDataset(val_x, val_y),
+        batch_size=min(batch_size, max(8, len(val_y))),
+        shuffle=False,
+        num_workers=0,
+        pin_memory=use_amp,
+    )
 
     best_f1, best_top1, best_top3, best_state = -1.0, 0.0, 0.0, None
-    for ep in range(1, epochs + 1):
-        model.train()
-        tr_loss = 0.0
-        pbar = tqdm(tr_loader, desc=f"[{arch_name}] Ep {ep:02d}/{epochs:02d}", leave=False, dynamic_ncols=True)
-        for bx, by in pbar:
-            bx, by = bx.to(DEVICE, non_blocking=True), by.to(DEVICE, non_blocking=True)
-            opt.zero_grad(set_to_none=True)
-            with torch.amp.autocast("cuda", enabled=use_amp):
-                out = model(bx)
-                logits = out[0] if isinstance(out, tuple) else out
-                loss = crit(logits, by)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
-            nn.utils.clip_grad_norm_(model.parameters(), 2.0)
-            scaler.step(opt)
-            scaler.update()
-            tr_loss += loss.item() * len(by)
-            pbar.set_postfix({"loss": f"{loss.item():.4f}"})
-        sched.step()
+    no_improve = 0
 
-        model.eval()
-        preds, targs, t3 = [], [], 0
-        with torch.no_grad():
-            for bx, by in va_loader:
+    def _run_stage(stage_label: str, n_epochs: int, opt: AdamW, sched: Optional[CosineAnnealingLR], allow_early_stop: bool):
+        nonlocal best_f1, best_top1, best_top3, best_state, no_improve
+        for ep in range(1, n_epochs + 1):
+            model.train()
+            tr_loss = 0.0
+            n_seen = 0
+            pbar = tqdm(tr_loader, desc=f"[{arch_name}] {stage_label} {ep:02d}/{n_epochs:02d}", leave=False, dynamic_ncols=True)
+            for bx, by in pbar:
+                bx, by = bx.to(DEVICE, non_blocking=True), by.to(DEVICE, non_blocking=True)
+                opt.zero_grad(set_to_none=True)
                 with torch.amp.autocast("cuda", enabled=use_amp):
-                    out = model(bx.to(DEVICE, non_blocking=True))
-                logits = out[0] if isinstance(out, tuple) else out
-                preds.extend(torch.argmax(logits, -1).cpu().numpy())
-                targs.extend(by.numpy())
-                top3 = torch.topk(logits, 3, -1).indices.cpu().numpy()
-                for i, t in enumerate(by.numpy()):
-                    if t in top3[i]:
-                        t3 += 1
-        acc = accuracy_score(targs, preds)
-        f1 = f1_score(targs, preds, average="macro", zero_division=0)
-        top3_acc = t3 / len(targs)
-        print(f"   [{arch_name}] Ep {ep:02d}/{epochs:02d} | Loss={tr_loss/len(train_y):.4f} | Val Top1={acc*100:.2f}% | Top3={top3_acc*100:.2f}% | F1={f1*100:.2f}%")
-        if acc > best_top1 or (acc == best_top1 and f1 > best_f1):
-            best_top1, best_f1, best_top3 = acc, f1, top3_acc
-            raw_mod = model.module if isinstance(model, nn.DataParallel) else model
-            best_state = {k: v.cpu() for k, v in raw_mod.state_dict().items()}
+                    out = model(bx)
+                    logits = out[0] if isinstance(out, tuple) else out
+                    loss = crit(logits, by)
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
+                nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+                scaler.step(opt)
+                scaler.update()
+                tr_loss += loss.item() * len(by)
+                n_seen += len(by)
+                pbar.set_postfix({"loss": f"{loss.item():.4f}"})
+            if sched is not None:
+                sched.step()
+
+            acc, f1, top3_acc = _eval_branch_epoch(model, va_loader, use_amp)
+            cur_lr = opt.param_groups[0]["lr"]
+            print(
+                f"   [{arch_name}] {stage_label} {ep:02d}/{n_epochs:02d} | LR={cur_lr:.2e} | "
+                f"Loss={tr_loss/max(1, n_seen):.4f} | Val Top1={acc*100:.2f}% | "
+                f"Top3={top3_acc*100:.2f}% | F1={f1*100:.2f}%"
+            )
+            if acc > best_top1 or (abs(acc - best_top1) < 1e-6 and f1 > best_f1):
+                best_top1, best_f1, best_top3 = acc, f1, top3_acc
+                raw_mod = model.module if isinstance(model, nn.DataParallel) else model
+                best_state = {k: v.cpu().clone() for k, v in raw_mod.state_dict().items()}
+                no_improve = 0
+            elif allow_early_stop:
+                no_improve += 1
+                if no_improve >= patience:
+                    print(f"   [{arch_name}] Early stopping after {patience} epochs without improvement.")
+                    break
+
+    # Phase A: Warmup (low LR, stabilizes newly activated 6 classes without hurting pretrained 10)
+    if warmup_epochs > 0:
+        opt_a = AdamW(model.parameters(), lr=warmup_lr, weight_decay=1e-4)
+        _run_stage("PhaseA", warmup_epochs, opt_a, None, allow_early_stop=False)
+
+    # Phase B: Full fine-tune (cosine schedule 5e-4 -> 1e-6, mild hard-class weighting)
+    if epochs > 0:
+        opt_b = AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+        sched_b = CosineAnnealingLR(opt_b, T_max=epochs, eta_min=1e-6)
+        _run_stage("PhaseB", epochs, opt_b, sched_b, allow_early_stop=True)
 
     raw_mod = model.module if isinstance(model, nn.DataParallel) else model
+    if best_state is None:
+        best_state = {k: v.cpu().clone() for k, v in raw_mod.state_dict().items()}
     torch.save({
         "state_dict": best_state,
         "model_architecture": arch_name,
         "classes": list(MODULATION_CLASSES_V2),
-        "locked_classes": list(LOCKED_CLASSES),
+        "active_classes": list(ACTIVE_CLASSES),
         "class_schema_version": CLASS_SCHEMA_VERSION,
         "num_classes": NUM_CLASSES_V2,
         "input_shape": [2, 2048] if isinstance(raw_mod, ResNet1DV2) else [1, 128, 128],
-        "metrics": {"best_val_top1": float(best_top1), "best_val_macro_f1": float(best_f1), "val_top3_accuracy": float(best_top3)},
+        "dataset_name": "CSPB.ML.2018R2 (28 batches) + Hybrid16 Synthetic",
+        "schedule": f"2-stage (warmup={warmup_epochs}@{warmup_lr:.0e}, cosine={epochs}@{lr:.0e}->1e-6, label_smoothing=0.05)",
+        "metrics": {
+            "best_val_top1": float(best_top1),
+            "best_val_macro_f1": float(best_f1),
+            "val_top3_accuracy": float(best_top3),
+        },
     }, ckpt_path)
     raw_mod.load_state_dict({k: v.to(DEVICE) for k, v in best_state.items()})
     return raw_mod
+
+
+def _fit_temperature_nll(logits: torch.Tensor, labels: torch.Tensor) -> Tuple[float, float]:
+    """Fits scalar temperature T minimizing NLL on held-out validation logits."""
+    def _nll(temp: float) -> float:
+        return float(F.cross_entropy(logits / float(temp), labels).item())
+    res = sp_optimize.minimize_scalar(_nll, bounds=(0.3, 5.0), method="bounded")
+    return float(res.x), float(res.fun)
+
+
+def _print_snr_bucket_table(y_true: np.ndarray, y_pred: np.ndarray, snrs: np.ndarray) -> Dict[str, Dict[str, Any]]:
+    buckets = [(-99.0, 0.0, "< 0 dB"), (0.0, 6.0, "0-6 dB"), (6.0, 12.0, "6-12 dB"), (12.0, 18.0, "12-18 dB"), (18.0, 99.0, ">= 18 dB")]
+    results: Dict[str, Dict[str, Any]] = {}
+    print("\n" + "=" * 54)
+    print("  ACCURACY VS SNR BUCKET (CALIBRATED FUSION)")
+    print("=" * 54)
+    print(f"  {'SNR BUCKET':<12} | {'SAMPLES':>7} | {'ACCURACY':>9}")
+    print("-" * 54)
+    for lo, hi, label in buckets:
+        mask = (snrs >= lo) & (snrs < hi)
+        n = int(mask.sum())
+        acc = float((y_pred[mask] == y_true[mask]).mean() * 100.0) if n > 0 else 0.0
+        results[label] = {"samples": n, "accuracy_pct": round(acc, 2)}
+        print(f"  {label:<12} | {n:>7} | {acc:>8.2f}%")
+    print("=" * 54 + "\n")
+    return results
 
 
 def calibrate_and_eval_fusion(m1d, m2d, val_1d, val_2d, val_y, test_1d, test_2d, test_y, test_snr):
@@ -364,31 +792,64 @@ def calibrate_and_eval_fusion(m1d, m2d, val_1d, val_2d, val_y, test_1d, test_2d,
     t_l1, t_l2 = get_logits(m1d, test_1d), get_logits(m2d, test_2d)
     vy_np, ty_np = val_y.numpy(), test_y.numpy()
 
-    best_cfg, best_acc = (0.75, 0.25, 1.0, 1.0), -1.0
-    for w1 in [0.5, 0.65, 0.75, 0.85, 0.9]:
-        w2 = round(1.0 - w1, 2)
-        for t1 in [1.0, 1.5]:
-            for t2 in [1.0, 1.5]:
-                p = w1 * F.softmax(v_l1 / t1, -1).numpy() + w2 * F.softmax(v_l2 / t2, -1).numpy()
-                acc = accuracy_score(vy_np, np.argmax(p, -1))
-                if acc > best_acc:
-                    best_acc, best_cfg = acc, (w1, w2, t1, t2)
+    # Step 1: Fit per-model temperatures via exact NLL minimization on validation set
+    t1, nll_1d = _fit_temperature_nll(v_l1, val_y)
+    t2, nll_2d = _fit_temperature_nll(v_l2, val_y)
+    v_p1 = F.softmax(v_l1 / t1, -1).numpy()
+    v_p2 = F.softmax(v_l2 / t2, -1).numpy()
 
-    w1, w2, t1, t2 = best_cfg
+    # Step 2: Grid-search fusion weight w_1d in [0.50, 0.85]
+    best_w1, best_acc, best_nll = 0.65, -1.0, float("inf")
+    for w1 in [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85]:
+        w2 = round(1.0 - w1, 2)
+        p = np.clip(w1 * v_p1 + w2 * v_p2, 1e-12, 1.0)
+        acc = accuracy_score(vy_np, np.argmax(p, -1))
+        nll = float(-np.mean(np.log(p[np.arange(len(vy_np)), vy_np])))
+        if acc > best_acc or (abs(acc - best_acc) < 1e-6 and nll < best_nll):
+            best_acc, best_nll, best_w1 = acc, nll, w1
+    w1, w2 = best_w1, round(1.0 - best_w1, 2)
+
     p_test = w1 * F.softmax(t_l1 / t1, -1).numpy() + w2 * F.softmax(t_l2 / t2, -1).numpy()
     pred_test = np.argmax(p_test, -1)
     overall = accuracy_score(ty_np, pred_test) * 100.0
+    macro_f1 = f1_score(ty_np, pred_test, average="macro", zero_division=0) * 100.0
     mask_10db = test_snr >= 10.0
-    acc_10db = accuracy_score(ty_np[mask_10db], pred_test[mask_10db]) * 100.0
-    print(f"\n[Fusion Calibrated] w_1d={w1}, w_2d={w2}, T_1d={t1}, T_2d={t2}")
-    print(f"   Test Overall Top-1: {overall:.2f}% | Test SNR >= 10 dB Top-1: {acc_10db:.2f}% (R2 target >= 90%)")
+    acc_10db = float(accuracy_score(ty_np[mask_10db], pred_test[mask_10db]) * 100.0) if mask_10db.any() else 0.0
+
+    print(f"\n[Fusion Calibrated (NLL)] w_1d={w1}, w_2d={w2}, T_1d={t1:.3f} (NLL={nll_1d:.4f}), T_2d={t2:.3f} (NLL={nll_2d:.4f})")
+    print(f"   Test Overall Top-1: {overall:.2f}% | Macro-F1: {macro_f1:.2f}% | SNR >= 10 dB Top-1: {acc_10db:.2f}% (R2 target >= 90%)")
 
     print_locked_accuracy_table(ty_np, np.argmax(t_l1.numpy(), -1), "TEST REPORT: ResNet1DV2 (1D Raw IQ)")
     print_locked_accuracy_table(ty_np, np.argmax(t_l2.numpy(), -1), "TEST REPORT: SpectrogramCNN2DV2 (2D STFT)")
     print_locked_accuracy_table(ty_np, pred_test, f"TEST REPORT: CALIBRATED FUSION (SNR>=10dB: {acc_10db:.2f}%)")
+    snr_buckets = _print_snr_bucket_table(ty_np, pred_test, test_snr)
 
-    with open(OUT_DIR / "fusion_calibration.json", "w") as f:
-        json.dump({"weight_1d": w1, "weight_2d": w2, "temperature_1d": t1, "temperature_2d": t2, "test_top1": overall, "test_top1_snr_ge_10db": acc_10db}, f, indent=2)
+    class_ids = [CLASS_NAME_TO_ID[c] for c in ACTIVE_CLASSES]
+    cm = confusion_matrix(ty_np, pred_test, labels=class_ids)
+    with open(OUT_DIR / "confusion_matrix_16class.json", "w", encoding="utf-8") as f:
+        json.dump({
+            "classes": list(ACTIVE_CLASSES),
+            "confusion_matrix": cm.tolist(),
+            "snr_buckets": snr_buckets,
+            "test_top1_pct": round(overall, 2),
+            "test_macro_f1_pct": round(macro_f1, 2),
+            "test_top1_snr_ge_10db_pct": round(acc_10db, 2),
+        }, f, indent=2)
+
+    with open(OUT_DIR / "fusion_calibration.json", "w", encoding="utf-8") as f:
+        json.dump({
+            "weight_1d": w1,
+            "weight_2d": w2,
+            "temperature_1d": round(t1, 4),
+            "temperature_2d": round(t2, 4),
+            "val_nll_1d": round(nll_1d, 4),
+            "val_nll_2d": round(nll_2d, 4),
+            "test_top1": overall,
+            "test_macro_f1": macro_f1,
+            "test_top1_snr_ge_10db": acc_10db,
+            "active_classes": list(ACTIVE_CLASSES),
+            "dataset": "CSPB.ML.2018R2 (28 batches) + Hybrid16 Synthetic",
+        }, f, indent=2)
 
 
 def train_symbol_rate_xgb():
@@ -478,13 +939,40 @@ def train_bitstream_transformer():
 
 
 def main():
+    global ACTIVE_CLASSES, DATASET_CACHE
     parser = argparse.ArgumentParser()
-    parser.add_argument("--samples-per-class", type=int, default=int(os.environ.get("ASTRA_SAMPLES_PER_CLASS", "5000")))
-    parser.add_argument("--epochs", type=int, default=int(os.environ.get("ASTRA_EPOCHS", "20")))
+    parser.add_argument("--samples-per-class", type=int, default=int(os.environ.get("ASTRA_SAMPLES_PER_CLASS", "6000")))
+    parser.add_argument("--cspb-max-per-class", type=int, default=int(os.environ.get("ASTRA_CSPB_MAX_PER_CLASS", "2500")))
+    parser.add_argument("--no-cspb", action="store_true", help="Skip downloading CSPB.ML.2018R2 (synthetic only)")
+    parser.add_argument("--locked10", action="store_true", help="Use legacy 10 locked classes instead of full 16")
+    parser.add_argument("--no-cache", action="store_true", help="Do not write .npz dataset cache")
+    parser.add_argument("--dry-run-dataset", action="store_true", help="Build & verify dataset only, skip GPU training")
+    parser.add_argument("--warmup-epochs", type=int, default=int(os.environ.get("ASTRA_WARMUP_EPOCHS", "4")))
+    parser.add_argument("--epochs", type=int, default=int(os.environ.get("ASTRA_EPOCHS", "30")))
+    parser.add_argument("--patience", type=int, default=int(os.environ.get("ASTRA_PATIENCE", "8")))
     parser.add_argument("--all", action="store_true", help="Also train XGBoost symbol-rate ranker & Bitstream transformer")
     args, _ = parser.parse_known_args()
 
-    (tr1d, tr2d, try_), (va1d, va2d, vay, _), (te1d, te2d, tey, tesnr) = build_cnn_datasets(samples_per_class=args.samples_per_class)
+    if args.locked10:
+        ACTIVE_CLASSES = list(LOCKED_CLASSES)
+        DATASET_CACHE = DATASET_CACHE.parent / "astra_rf_dataset_locked10.npz"
+    else:
+        ACTIVE_CLASSES = list(FULL_16_CLASSES)
+
+    (tr1d, tr2d, try_), (va1d, va2d, vay, _), (te1d, te2d, tey, tesnr) = build_cnn_datasets(
+        samples_per_class=args.samples_per_class,
+        use_cspb=not args.no_cspb,
+        cspb_max_per_class=args.cspb_max_per_class,
+        save_cache=not args.no_cache,
+    )
+
+    if args.dry_run_dataset:
+        print(
+            f"[DRY-RUN OK] x1d={tuple(tr1d.shape)} x2d={tuple(tr2d.shape)} "
+            f"classes={len(np.unique(torch.cat([try_, vay, tey]).numpy()))}/{len(ACTIVE_CLASSES)} "
+            f"finite_1d={bool(torch.isfinite(tr1d).all())} finite_2d={bool(torch.isfinite(tr2d).all())}"
+        )
+        return
 
     print("\n[2/3] Training ResNet1DV2 (1D Raw IQ) on", DEVICE)
     m1d = train_cnn_branch(
@@ -492,7 +980,7 @@ def main():
         "astra_resnet1d_v2.pt",
         tr1d, try_, va1d, vay,
         OUT_DIR / "astra_resnet1d_v2.pt",
-        epochs=args.epochs, lr=5e-4, batch_size=256,
+        warmup_epochs=args.warmup_epochs, epochs=args.epochs, warmup_lr=1e-4, lr=5e-4, batch_size=256, patience=args.patience,
     )
 
     print("\n[3/3] Training SpectrogramCNN2DV2 (2D STFT) on", DEVICE)
@@ -501,7 +989,7 @@ def main():
         "astra_spectrogram_cnn_v2.pt",
         tr2d, try_, va2d, vay,
         OUT_DIR / "astra_spectrogram_cnn_v2.pt",
-        epochs=args.epochs, lr=5e-4, batch_size=256,
+        warmup_epochs=args.warmup_epochs, epochs=args.epochs, warmup_lr=1e-4, lr=5e-4, batch_size=256, patience=args.patience,
     )
 
     calibrate_and_eval_fusion(m1d, m2d, va1d, va2d, vay, te1d, te2d, tey, tesnr)

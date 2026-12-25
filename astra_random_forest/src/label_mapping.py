@@ -32,12 +32,23 @@ FAMILY_MAPPING: Dict[str, str] = {
 
     # QAM Family
     "16-QAM": "QAM",
+    "32-QAM": "QAM",
     "64-QAM": "QAM",
     "256-QAM": "QAM",
     "16QAM": "QAM",
+    "32QAM": "QAM",
     "64QAM": "QAM",
     "256QAM": "QAM",
     "4QAM": "PSK",  # 4-QAM is geometrically equivalent to QPSK
+
+    # ASK / OOK Family
+    "2-ASK": "ASK",
+    "4-ASK": "ASK",
+    "8-ASK": "ASK",
+    "2ASK": "ASK",
+    "4ASK": "ASK",
+    "8ASK": "ASK",
+    "OOK": "ASK",
 
     # Unknown / Noise / CW
     "NOISE": "UNKNOWN",
@@ -49,7 +60,8 @@ FAMILY_MAPPING: Dict[str, str] = {
 
 def map_modulation_to_family(modulation_name: str) -> str:
     """
-    Maps an exact modulation name (e.g. '16-QAM' or '4-FSK') to broad family ('QAM', 'FSK', 'PSK', 'UNKNOWN').
+    Maps an exact modulation name (e.g. '16-QAM', '32QAM', '4-FSK', '4-ASK', 'OOK')
+    to broad family ('QAM', 'FSK', 'PSK', 'ASK', 'UNKNOWN').
     """
     if not modulation_name:
         return "UNKNOWN"
