@@ -8,16 +8,23 @@
 
 ---
 
-## Quick R1–R5 & NFR Dashboard
+## Capabilities & Verified Results
 
-| Req | Capability | Target | Observed Result | Status | Evidence |
+| Core Capability | Description | Target | Observed Result | Status | Evidence |
 |---|---|---|---|---|---|
-| **R1** | Live SDR / OTA triage & queue | 3+ real transmissions, auto-queue, `<= 10 s` | 3 OTA + 3 live KiwiSDR; 22/22 bursts; max **`2.43 s`** | **PASS** | [EVIDENCE.md](EVIDENCE.md) · [RESULTS.md](RESULTS.md) |
-| **R2** | Blind recovery benchmark | `>= 300` caps, `>= 8` mods, `>= 90%` mod, `>= 80%` CRC/mod | `324` + `18` OOD, `9` mods, **`93.06%`** mod, **`91.36%`** CRC (9/9 >= 80%), **`+73.46 pp`** Top-K gain | **PASS** | [RESULTS.md](RESULTS.md) |
-| **R3** | Analyst reports, Batch-50, SigMF | PDF/HTML, frame structure, 50 batch, SigMF | `cap_0001` HTML/PDF, 50/50 batch (0 errors), SigMF v1.2 round-trip | **PASS** | [EVIDENCE.md](EVIDENCE.md) |
-| **R4** | RBAC, validation, 429, audit | `analyst`/`admin`, 403, 429, `.env`, JSONL log | FastAPI + JWT + bcrypt; 401/403/422/429 & audit verified | **PASS** | [SECURITY.md](SECURITY.md) |
-| **R5** | EN/TE/HI, alerts, 360 px, tour | 3 langs, icons/voice, 360 px >= 90, `<= 5` steps | `201/201/199` phrases, **`100.0/100`** desktop audit (`18/18`), 5-step tour | **PASS** | [docs/audit/ACCESSIBILITY_AND_NFR_AUDIT.md](docs/audit/ACCESSIBILITY_AND_NFR_AUDIT.md) |
-| **NFR** | 1 MS/s CPU, tests, setup | `< 30 s`, `>= 60%` cov, E2E, 1-cmd start | `0.898 s` triage / `19.69 s` full, **`79%`** `phase2` cov, `start_astra_r5.cmd` | **PASS** | [docs/ops/TESTING_AND_SMOKE_TESTS.md](docs/ops/TESTING_AND_SMOKE_TESTS.md) |
+| **Live Signal Triage** | Live SDR / OTA triage & queue | 3+ real transmissions, auto-queue, `<= 10 s` | 3 OTA + 3 live KiwiSDR; 22/22 bursts; max **`2.43 s`** | **PASS** | [EVIDENCE.md](EVIDENCE.md) · [RESULTS.md](RESULTS.md) |
+| **Blind Recovery Benchmark** | Impaired synthetic benchmark | `>= 300` caps, `>= 8` mods, `>= 90%` mod, `>= 80%` CRC/mod | `324` + `18` OOD, `9` mods, **`93.06%`** mod, **`91.36%`** CRC (9/9 >= 80%), **`+73.46 pp`** Top-K gain | **PASS** | [RESULTS.md](RESULTS.md) |
+| **Analyst Reports & SigMF** | PDF/HTML, frame structure, 50 batch, SigMF | Individual & batch reports + SigMF | `cap_0001` HTML/PDF, 50/50 batch (0 errors), SigMF v1.2 round-trip | **PASS** | [EVIDENCE.md](EVIDENCE.md) |
+| **Security & RBAC** | `analyst`/`admin`, 403, 429, `.env`, JSONL log | Protected API, files & audit trail | FastAPI + JWT + bcrypt; 401/403/422/429 & audit verified | **PASS** | [SECURITY.md](SECURITY.md) |
+| **Accessibility & i18n** | EN/TE/HI, alerts, 360 px, tour | 3 langs, icons/voice, 360 px >= 90, `<= 5` steps | `201/201/199` phrases, **`100.0/100`** desktop audit (`18/18`), 5-step tour | **PASS** | [docs/audit/ACCESSIBILITY_AND_NFR_AUDIT.md](docs/audit/ACCESSIBILITY_AND_NFR_AUDIT.md) |
+| **Performance & Tests** | 1 MS/s CPU, tests, setup | `< 30 s`, `>= 60%` cov, E2E, 1-cmd start | `0.898 s` triage / `19.69 s` full, **`79%`** `phase2` cov, `start_astra_r5.cmd` | **PASS** | [docs/ops/TESTING_AND_SMOKE_TESTS.md](docs/ops/TESTING_AND_SMOKE_TESTS.md) |
+
+### SIH RF Signal Analysis Alignment (`.IQ` / `.wav` GUI)
+- **Parameter Identification:** Sampling rate, modulation (`ResNet1DV2` + `SpectrogramCNN2DV2` fusion; 10 locked classes deployed, 16-class retraining script ready), symbol rate (`XGBoostSymbolRateRanker`), CFO, SNR, plus blind interleaver/FEC identification (`astra_protocols/blind_chain.py`).
+- **Demodulation:** FSK, QAM, PSK, ASK, OOK, MSK, plus live real-world `.wav` plugins (`CW_MORSE`, `RTTY`, `PSK31`, `AFSK_ASCII`, `POCSAG`, `AX.25`) with wideband IQ channelization.
+- **Deinterleaving:** Block, convolutional, diagonal/helical, and pseudo-random.
+- **FEC Decoding:** Convolutional (Viterbi), Reed-Solomon, concatenated, and LDPC.
+- **Bitstream Correlation:** Preamble/sync detection, CRC-16/BCH validation, header/payload parsing, and `ASTRABitstreamCNNTransformer` structure estimation.
 
 ---
 

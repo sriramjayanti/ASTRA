@@ -1,11 +1,12 @@
 {
   "locale": "te-IN",
   "phrases": {
-    "ASTRA · Phase 2 (R1–R4)": "ASTRA · ఫేజ్ 2 (R1–R4)",
-    "R1 Live Triage": "R1 లైవ్ ట్రయాజ్",
-    "R2 Benchmark": "R2 బెంచ్‌మార్క్",
-    "R3 Reports": "R3 రిపోర్ట్‌లు",
-    "R4 Access & Log": "R4 యాక్సెస్ & లాగ్",
+    "ASTRA · Signal Analysis Workstation": "ASTRA · సిగ్నల్ విశ్లేషణ వర్క్‌స్టేషన్",
+    "Live Triage": "లైవ్ ట్రయాజ్",
+    "Benchmark": "బెంచ్‌మార్క్",
+    "Reports": "రిపోర్ట్‌లు",
+    "Access & Audit": "యాక్సెస్ & ఆడిట్",
+    "Signal Workstation": "సిగ్నల్ వర్క్‌స్టేషన్",
     "Workstation": "వర్క్‌స్టేషన్",
     "Role: Not signed in": "పాత్ర: సైన్ ఇన్ చేయలేదు",
     "RF Analyst": "RF విశ్లేషకుడు",

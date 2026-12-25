@@ -120,7 +120,7 @@ class ASTRAMainWindow(QMainWindow):
         self.rf_badge.setStyleSheet("background-color: #334155; color: #FFFFFF; border-radius: 6px; font-family: Consolas, monospace; font-weight: 700; font-size: 12px;")
         h_lay.addWidget(self.rf_badge)
 
-        self.brand_lbl = QLabel("ASTRA · Phase 2 (R1–R4)")
+        self.brand_lbl = QLabel("ASTRA · Signal Analysis Workstation")
         self.brand_lbl.setStyleSheet("font-weight: 700; font-size: 14px; color: #1E293B;")
         h_lay.addWidget(self.brand_lbl)
 
@@ -129,7 +129,7 @@ class ASTRAMainWindow(QMainWindow):
         nav_lay.setContentsMargins(8, 0, 0, 0)
         nav_lay.setSpacing(4)
         self._nav_buttons: List[QPushButton] = []
-        nav_items = ["R1 Live Triage", "R2 Benchmark", "R3 Reports", "R4 Access & Log", "Workstation"]
+        nav_items = ["Live Triage", "Benchmark", "Reports", "Access & Audit", "Signal Workstation"]
         for idx, label in enumerate(nav_items):
             btn = QPushButton(label)
             btn.setObjectName("NavTab")
@@ -273,7 +273,7 @@ class ASTRAMainWindow(QMainWindow):
         bn_lay.setContentsMargins(4, 4, 4, 4)
         bn_lay.setSpacing(4)
         self._m_nav_buttons: List[QPushButton] = []
-        for idx, short_lbl in enumerate(["R1", "R2", "R3", "R4"]):
+        for idx, short_lbl in enumerate(["Live", "Bench", "Reports", "Access"]):
             mb = QPushButton(short_lbl)
             mb.setObjectName("NavTab")
             mb.setProperty("active", "true" if idx == 0 else "false")
@@ -406,8 +406,8 @@ class ASTRAMainWindow(QMainWindow):
 
     def _apply_language(self) -> None:
         self.i18n.retranslate(self)
-        self.setWindowTitle(self.i18n.text("ASTRA · Phase 2 (R1–R4)") + " — ASTRA")
-        self.brand_lbl.setText(self.i18n.text("ASTRA · Phase 2 (R1–R4)"))
+        self.setWindowTitle(self.i18n.text("ASTRA · Signal Analysis Workstation"))
+        self.brand_lbl.setText(self.i18n.text("ASTRA · Signal Analysis Workstation"))
         self.tour_btn.setText("? " + self.i18n.t("tour"))
         self.tour_btn.setAccessibleName(self.i18n.t("aria.tour", "Replay onboarding tour"))
         self.voice_btn.setText(self._voice_label())
@@ -422,10 +422,10 @@ class ASTRAMainWindow(QMainWindow):
             btn.style().polish(btn)
         self._on_role_changed(self._current_user, self._current_role)
         # bottom navigation short labels
-        mobile = {0: ("R1", self.i18n.t("mobile.live", "Live")),
-                  1: ("R2", self.i18n.t("mobile.bench", "Bench")),
-                  2: ("R3", self.i18n.t("mobile.reports", "Reports")),
-                  3: ("R4", self.i18n.t("mobile.access", "Access"))}
+        mobile = {0: ("Live", self.i18n.t("mobile.live", "Live")),
+                  1: ("Bench", self.i18n.t("mobile.bench", "Bench")),
+                  2: ("Reports", self.i18n.t("mobile.reports", "Reports")),
+                  3: ("Access", self.i18n.t("mobile.access", "Access"))}
         for i, mb in enumerate(self._m_nav_buttons):
             if i in mobile:
                 mb.setText(mobile[i][0] + "\n" + mobile[i][1])

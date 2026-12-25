@@ -1,11 +1,12 @@
 {
   "locale": "hi-IN",
   "phrases": {
-    "ASTRA · Phase 2 (R1–R4)": "ASTRA · फ़ेज़ 2 (R1–R4)",
-    "R1 Live Triage": "R1 लाइव ट्रायाज",
-    "R2 Benchmark": "R2 बेंचमार्क",
-    "R3 Reports": "R3 रिपोर्ट्स",
-    "R4 Access & Log": "R4 एक्सेस और लॉग",
+    "ASTRA · Signal Analysis Workstation": "ASTRA · सिग्नल विश्लेषण वर्कस्टेशन",
+    "Live Triage": "लाइव ट्रायाज",
+    "Benchmark": "बेंचमार्क",
+    "Reports": "रिपोर्ट्स",
+    "Access & Audit": "एक्सेस और ऑडिट",
+    "Signal Workstation": "सिग्नल वर्कस्टेशन",
     "Workstation": "वर्कस्टेशन",
     "Role: Not signed in": "भूमिका: साइन इन नहीं",
     "RF Analyst": "RF विश्लेषक",
