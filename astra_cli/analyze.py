@@ -508,7 +508,9 @@ def run_full_pipeline(
                 best_entry = next((e for e in evaluated_paths if e["path_id"] == top_ranked.pipeline_path_id), evaluated_paths[0])
             else:
                 best_entry = evaluated_paths[0]
+            scorer_backend = "xgboost" if getattr(getattr(scorer_engine, "scorer", None), "model", None) is not None else "heuristic_fallback"
             results["stages"]["pipeline_scorer"] = {
+                "backend": scorer_backend,
                 "best_pipeline_id": best_entry["path_id"],
                 "pipeline_score": round(float(getattr(top_ranked, "pipeline_score", 0.0)), 4) if top_ranked else 0.0,
                 "calibrated_probability": round(float(getattr(top_ranked, "calibrated_probability", 0.0)), 4) if top_ranked else 0.0,
@@ -618,12 +620,17 @@ def run_full_pipeline(
         syms_for_const = getattr(best_sync, "symbol_samples", None)
         if syms_for_const is None or len(syms_for_const) < 32:
             syms_for_const = iq_proc[:4096]
-        const_pred = _cached(("const",), ConstellationAnalyzer)().analyze(np.asarray(syms_for_const))
+        const_pred = _cached(("const",), ConstellationAnalyzer).analyze(np.asarray(syms_for_const))
+        const_ev = getattr(const_pred, "evidence", None) or {}
         results["stages"]["constellation_analysis"] = {
             "best_constellation": const_pred.best_constellation,
             "m_ary_order": int(const_pred.m_ary_order),
             "confidence": round(float(const_pred.confidence), 4),
             "status": const_pred.status,
+            "estimated_evm_percent": round(float(const_ev.get("estimated_evm_percent", 0.0)), 2) if isinstance(const_ev, dict) else 0.0,
+            "dbscan_cluster_count": int(const_ev.get("dbscan_cluster_count", 0)) if isinstance(const_ev, dict) else 0,
+            "radial_ring_count": int(const_ev.get("radial_ring_count", 0)) if isinstance(const_ev, dict) else 0,
+            "top_k": list(getattr(const_pred, "top_k", []) or []),
         }
     except Exception as e:
         results["stages"]["constellation_analysis"] = {"best_constellation": pred_mod, "m_ary_order": 0, "error": str(e)}
