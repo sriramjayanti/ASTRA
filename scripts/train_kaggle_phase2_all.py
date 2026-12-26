@@ -34,6 +34,7 @@ import glob
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import time
@@ -366,15 +367,19 @@ def _discover_local_cspb(cspb_dir: Optional[str] = None) -> Tuple[Optional[Path]
 def _parse_cspb_raw_tim(
     raw: bytes,
     stem: str,
-    meta_map: Dict[str, Tuple[str, float]],
+    meta_map: Dict[int, Tuple[str, float]],
     collected: Dict[str, List[Tuple[np.ndarray, float, str]]],
     max_per_class: int,
     max_windows_per_file: int,
     n_samples: int,
 ) -> None:
-    if stem not in meta_map:
+    m = re.search(r"(\d+)", stem)
+    if not m:
         return
-    mod_name, snr_db = meta_map[stem]
+    sig_id = int(m.group(1))
+    if sig_id not in meta_map:
+        return
+    mod_name, snr_db = meta_map[sig_id]
     if len(collected[mod_name]) >= max_per_class:
         return
     if len(raw) <= 8 + n_samples * 8:
@@ -388,7 +393,7 @@ def _parse_cspb_raw_tim(
         s = w_i * n_samples
         win = iq_full[s:s + n_samples].copy()
         if np.isfinite(win).all() and np.mean(np.abs(win) ** 2) > 1e-12:
-            collected[mod_name].append((win, snr_db, f"cspb_{stem}"))
+            collected[mod_name].append((win, snr_db, f"cspb_{sig_id}"))
 
 
 def load_cspb28_real_windows(
@@ -418,12 +423,15 @@ def load_cspb28_real_windows(
             print("\n[CSPB.ML.2018R2] Downloading metadata record...")
             _download_with_ua(CSPB_METADATA_URL, meta_path, desc="CSPB metadata")
 
-        meta_map: Dict[str, Tuple[str, float]] = {}
+        meta_map: Dict[int, Tuple[str, float]] = {}
         for line in meta_path.read_text(encoding="utf-8", errors="ignore").splitlines():
             parts = line.strip().split()
             if len(parts) < 8:
                 continue
-            sig_id = parts[0].strip()
+            try:
+                sig_id = int(parts[0].strip())
+            except ValueError:
+                continue
             raw_mod = parts[1].strip().lower()
             if raw_mod not in CSPB_MOD_MAP:
                 continue
@@ -562,7 +570,14 @@ def build_cnn_datasets(
                 cspb_dir=cspb_dir,
             )
 
-        x1d_list, x2d_list, y_list, snr_list, group_list, source_list = [], [], [], [], [], []
+        # Pre-allocate tensors to avoid 2x peak RAM from list + torch.stack (prevents Colab OOM)
+        x1d = torch.empty((total, 2, 2048), dtype=torch.float32)
+        x2d = torch.empty((total, 1, 128, 128), dtype=torch.float32)
+        y = torch.empty(total, dtype=torch.long)
+        snrs = np.empty(total, dtype=np.float32)
+        group_list: List[str] = []
+        sources = np.empty(total, dtype=np.int8)
+        write_idx = 0
         print(f"\n[1/3] Building Hybrid dataset: ~{total:,} IQ windows ({samples_per_class:,}/class x {len(active)} classes)...")
         t0 = time.time()
         with tqdm(total=total, desc="Hybrid RF Waveforms", unit="sig", dynamic_ncols=True) as pbar:
@@ -571,34 +586,37 @@ def build_cnn_datasets(
                 real_items = cspb_windows.get(mod, [])
                 for iq, snr_db, gid in real_items[:samples_per_class]:
                     iq_clean = pre.process(iq)
-                    x1d_list.append(iq_to_tensor_1d(iq_clean))
-                    x2d_list.append(iq_to_spectrogram_2d(iq_clean))
-                    y_list.append(cls_id)
-                    snr_list.append(float(snr_db))
+                    x1d[write_idx] = iq_to_tensor_1d(iq_clean)
+                    x2d[write_idx] = iq_to_spectrogram_2d(iq_clean)
+                    y[write_idx] = cls_id
+                    snrs[write_idx] = float(snr_db)
                     group_list.append(gid)
-                    source_list.append(1)  # 1 = real CSPB.ML.2018R2
+                    sources[write_idx] = 1  # 1 = real CSPB.ML.2018R2
+                    write_idx += 1
                     pbar.update(1)
 
                 n_synth = max(0, samples_per_class - len(real_items))
                 for s_idx in range(n_synth):
                     iq, snr_db = synth_iq_window(mod, rng, 2048)
                     iq_clean = pre.process(iq)
-                    x1d_list.append(iq_to_tensor_1d(iq_clean))
-                    x2d_list.append(iq_to_spectrogram_2d(iq_clean))
-                    y_list.append(cls_id)
-                    snr_list.append(float(snr_db))
+                    x1d[write_idx] = iq_to_tensor_1d(iq_clean)
+                    x2d[write_idx] = iq_to_spectrogram_2d(iq_clean)
+                    y[write_idx] = cls_id
+                    snrs[write_idx] = float(snr_db)
                     group_list.append(f"synth_{mod}_{s_idx:06d}")
-                    source_list.append(0)  # 0 = physics-based synthetic
+                    sources[write_idx] = 0  # 0 = physics-based synthetic
+                    write_idx += 1
                     pbar.update(1)
-        print(f"   Built {len(y_list):,} signals in {time.time() - t0:.1f}s "
-              f"(real={sum(source_list):,}, synth={len(source_list) - sum(source_list):,})")
+        x1d = x1d[:write_idx]
+        x2d = x2d[:write_idx]
+        y = y[:write_idx]
+        snrs = snrs[:write_idx]
+        sources = sources[:write_idx]
+        n_real = int(sources.sum())
+        print(f"   Built {write_idx:,} signals in {time.time() - t0:.1f}s "
+              f"(real={n_real:,}, synth={write_idx - n_real:,})")
 
-        x1d = torch.stack(x1d_list)
-        x2d = torch.stack(x2d_list)
-        y = torch.tensor(y_list, dtype=torch.long)
-        snrs = np.array(snr_list, dtype=np.float32)
         groups = np.array(group_list)
-        sources = np.array(source_list, dtype=np.int8)
 
         if save_cache:
             np.savez(
