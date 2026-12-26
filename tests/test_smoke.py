@@ -116,6 +116,7 @@ def test_cli_help_entrypoint() -> None:
         capture_output=True,
         text=True,
         timeout=20,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     assert "usage:" in proc.stdout.lower() or "astra" in proc.stdout.lower()
