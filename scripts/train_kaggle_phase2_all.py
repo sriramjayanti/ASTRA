@@ -333,25 +333,90 @@ def _download_with_ua(url: str, dest: Path, desc: str = "") -> None:
                 pbar.update(len(chunk))
 
 
+def _discover_local_cspb(cspb_dir: Optional[str] = None) -> Tuple[Optional[Path], List[Path], List[Path]]:
+    """Finds local CSPB metadata, batch zips, and/or extracted .tim files without downloading."""
+    search_roots: List[Path] = []
+    if cspb_dir:
+        search_roots.append(Path(cspb_dir))
+    kaggle_input = Path("/kaggle/input")
+    if kaggle_input.exists():
+        search_roots.append(kaggle_input)
+
+    meta_file: Optional[Path] = None
+    zip_files: List[Path] = []
+    tim_files: List[Path] = []
+
+    for root in search_roots:
+        if not root.exists():
+            continue
+        if meta_file is None:
+            meta_hits = sorted(root.rglob("signal_record_C_2023.txt"))
+            if meta_hits:
+                meta_file = meta_hits[0]
+        if not zip_files:
+            zip_files = sorted(root.rglob("CSPB.ML_.2018R2_*.zip"))
+        if not tim_files and not zip_files:
+            tim_files = sorted(root.rglob("*.tim"))
+        if meta_file and (zip_files or tim_files):
+            break
+
+    return meta_file, zip_files, tim_files
+
+
+def _parse_cspb_raw_tim(
+    raw: bytes,
+    stem: str,
+    meta_map: Dict[str, Tuple[str, float]],
+    collected: Dict[str, List[Tuple[np.ndarray, float, str]]],
+    max_per_class: int,
+    max_windows_per_file: int,
+    n_samples: int,
+) -> None:
+    if stem not in meta_map:
+        return
+    mod_name, snr_db = meta_map[stem]
+    if len(collected[mod_name]) >= max_per_class:
+        return
+    if len(raw) <= 8 + n_samples * 8:
+        return
+    arr = np.frombuffer(raw[8:], dtype=np.float32)
+    iq_full = (arr[0::2] + 1j * arr[1::2]).astype(np.complex64)
+    max_wins = min(max_windows_per_file, len(iq_full) // n_samples)
+    for w_i in range(max_wins):
+        if len(collected[mod_name]) >= max_per_class:
+            break
+        s = w_i * n_samples
+        win = iq_full[s:s + n_samples].copy()
+        if np.isfinite(win).all() and np.mean(np.abs(win) ** 2) > 1e-12:
+            collected[mod_name].append((win, snr_db, f"cspb_{stem}"))
+
+
 def load_cspb28_real_windows(
     max_per_class: int = 2500,
     max_windows_per_file: int = 2,
     n_samples: int = 2048,
     seed: int = 42,
+    cspb_dir: Optional[str] = None,
 ) -> Dict[str, List[Tuple[np.ndarray, float, str]]]:
-    """Downloads and parses all 28 CSPB.ML.2018R2 batches into per-class real IQ windows.
+    """Loads all 28 CSPB.ML.2018R2 batches into per-class real IQ windows.
 
-    Deletes each temporary zip immediately after extraction to conserve disk space.
+    Checks --cspb-dir and /kaggle/input/ first (zero download; never deletes local files).
+    Falls back to streaming from cyclostationary.blog (deletes each temp zip immediately).
     Returns mapping: mod_name -> list of (iq_complex64[n_samples], snr_db, group_id).
     """
     rng = np.random.default_rng(seed)
     collected: Dict[str, List[Tuple[np.ndarray, float, str]]] = defaultdict(list)
+    local_meta, local_zips, local_tims = _discover_local_cspb(cspb_dir)
 
     with tempfile.TemporaryDirectory(prefix="astra_cspb_") as tmp_dir:
         tmp_path = Path(tmp_dir)
-        meta_path = tmp_path / "signal_record_C_2023.txt"
-        print("\n[CSPB.ML.2018R2] Downloading metadata record...")
-        _download_with_ua(CSPB_METADATA_URL, meta_path, desc="CSPB metadata")
+        if local_meta is not None:
+            meta_path = local_meta
+            print(f"\n[CSPB.ML.2018R2] Using local metadata: {meta_path}")
+        else:
+            meta_path = tmp_path / "signal_record_C_2023.txt"
+            print("\n[CSPB.ML.2018R2] Downloading metadata record...")
+            _download_with_ua(CSPB_METADATA_URL, meta_path, desc="CSPB metadata")
 
         meta_map: Dict[str, Tuple[str, float]] = {}
         for line in meta_path.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -369,42 +434,56 @@ def load_cspb28_real_windows(
             meta_map[sig_id] = (CSPB_MOD_MAP[raw_mod], snr_db)
         print(f"   Indexed {len(meta_map):,} CSPB records across {sorted(set(m for m, _ in meta_map.values()))}")
 
-        zip_path = tmp_path / "cspb_batch.zip"
-        for batch_idx in tqdm(range(1, 29), desc="CSPB.ML.2018R2 batches", unit="batch", dynamic_ncols=True):
-            # Early exit if all 8 CSPB classes already hit their cap.
-            if all(len(collected[m]) >= max_per_class for m in CSPB_MOD_MAP.values()):
-                break
-            url = CSPB_BATCH_URL_TEMPLATE.format(batch_idx=batch_idx)
-            try:
-                _download_with_ua(url, zip_path, desc=f"Batch {batch_idx:02d}/28")
-                with zipfile.ZipFile(zip_path, "r") as zf:
-                    tim_names = [n for n in zf.namelist() if n.lower().endswith(".tim")]
-                    rng.shuffle(tim_names)
-                    for name in tim_names:
-                        stem = Path(name).stem
-                        if stem not in meta_map:
-                            continue
-                        mod_name, snr_db = meta_map[stem]
-                        if len(collected[mod_name]) >= max_per_class:
-                            continue
-                        raw = zf.read(name)
-                        if len(raw) <= 8 + n_samples * 8:
-                            continue
-                        arr = np.frombuffer(raw[8:], dtype=np.float32)
-                        iq_full = (arr[0::2] + 1j * arr[1::2]).astype(np.complex64)
-                        max_wins = min(max_windows_per_file, len(iq_full) // n_samples)
-                        for w_i in range(max_wins):
-                            if len(collected[mod_name]) >= max_per_class:
-                                break
-                            s = w_i * n_samples
-                            win = iq_full[s:s + n_samples].copy()
-                            if np.isfinite(win).all() and np.mean(np.abs(win) ** 2) > 1e-12:
-                                collected[mod_name].append((win, snr_db, f"cspb_{stem}"))
-            except Exception as exc:
-                print(f"   [WARN] Skipping CSPB batch {batch_idx}: {exc}")
-            finally:
-                if zip_path.exists():
-                    zip_path.unlink()
+        if local_zips:
+            print(f"   [Local Mode] Reading {len(local_zips)} attached CSPB zip batch(es) (zero download)...")
+            for zp in tqdm(local_zips, desc="Local CSPB zips", unit="batch", dynamic_ncols=True):
+                if all(len(collected[m]) >= max_per_class for m in CSPB_MOD_MAP.values()):
+                    break
+                try:
+                    with zipfile.ZipFile(zp, "r") as zf:
+                        tim_names = [n for n in zf.namelist() if n.lower().endswith(".tim")]
+                        rng.shuffle(tim_names)
+                        for name in tim_names:
+                            _parse_cspb_raw_tim(
+                                zf.read(name), Path(name).stem, meta_map,
+                                collected, max_per_class, max_windows_per_file, n_samples,
+                            )
+                except Exception as exc:
+                    print(f"   [WARN] Skipping local zip {zp.name}: {exc}")
+        elif local_tims:
+            print(f"   [Local Mode] Reading {len(local_tims):,} extracted .tim files (zero download)...")
+            rng.shuffle(local_tims)
+            for tp in tqdm(local_tims, desc="Local CSPB .tim", unit="file", dynamic_ncols=True):
+                if all(len(collected[m]) >= max_per_class for m in CSPB_MOD_MAP.values()):
+                    break
+                try:
+                    _parse_cspb_raw_tim(
+                        tp.read_bytes(), tp.stem, meta_map,
+                        collected, max_per_class, max_windows_per_file, n_samples,
+                    )
+                except Exception as exc:
+                    print(f"   [WARN] Skipping local file {tp.name}: {exc}")
+        else:
+            zip_path = tmp_path / "cspb_batch.zip"
+            for batch_idx in tqdm(range(1, 29), desc="CSPB.ML.2018R2 batches", unit="batch", dynamic_ncols=True):
+                if all(len(collected[m]) >= max_per_class for m in CSPB_MOD_MAP.values()):
+                    break
+                url = CSPB_BATCH_URL_TEMPLATE.format(batch_idx=batch_idx)
+                try:
+                    _download_with_ua(url, zip_path, desc=f"Batch {batch_idx:02d}/28")
+                    with zipfile.ZipFile(zip_path, "r") as zf:
+                        tim_names = [n for n in zf.namelist() if n.lower().endswith(".tim")]
+                        rng.shuffle(tim_names)
+                        for name in tim_names:
+                            _parse_cspb_raw_tim(
+                                zf.read(name), Path(name).stem, meta_map,
+                                collected, max_per_class, max_windows_per_file, n_samples,
+                            )
+                except Exception as exc:
+                    print(f"   [WARN] Skipping CSPB batch {batch_idx}: {exc}")
+                finally:
+                    if zip_path.exists():
+                        zip_path.unlink()
 
     counts = {m: len(collected[m]) for m in sorted(CSPB_MOD_MAP.values())}
     print(f"   Collected {sum(counts.values()):,} real CSPB windows: {counts}")
@@ -446,6 +525,7 @@ def build_cnn_datasets(
     seed: int = 20261226,
     use_cspb: bool = True,
     cspb_max_per_class: int = 2500,
+    cspb_dir: Optional[str] = None,
     save_cache: bool = True,
 ):
     rng = np.random.default_rng(seed)
@@ -453,10 +533,9 @@ def build_cnn_datasets(
     active = list(ACTIVE_CLASSES)
     total = samples_per_class * len(active)
 
-    cache_candidates = [
-        DATASET_CACHE,
-        Path("/kaggle/input/astra-dataset") / DATASET_CACHE.name,
-    ]
+    cache_candidates = [DATASET_CACHE]
+    if Path("/kaggle/input").exists():
+        cache_candidates.extend(sorted(Path("/kaggle/input").rglob(DATASET_CACHE.name)))
     loaded_cache = next((p for p in cache_candidates if p.exists()), None)
 
     if loaded_cache is not None:
@@ -480,6 +559,7 @@ def build_cnn_datasets(
                 max_windows_per_file=2,
                 n_samples=2048,
                 seed=seed,
+                cspb_dir=cspb_dir,
             )
 
         x1d_list, x2d_list, y_list, snr_list, group_list, source_list = [], [], [], [], [], []
@@ -943,7 +1023,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--samples-per-class", type=int, default=int(os.environ.get("ASTRA_SAMPLES_PER_CLASS", "6000")))
     parser.add_argument("--cspb-max-per-class", type=int, default=int(os.environ.get("ASTRA_CSPB_MAX_PER_CLASS", "2500")))
-    parser.add_argument("--no-cspb", action="store_true", help="Skip downloading CSPB.ML.2018R2 (synthetic only)")
+    parser.add_argument("--no-cspb", action="store_true", help="Skip CSPB.ML.2018R2 (synthetic only)")
+    parser.add_argument("--cspb-dir", type=str, default=os.environ.get("ASTRA_CSPB_DIR"), help="Local/Kaggle folder containing signal_record_C_2023.txt and CSPB zips or extracted .tim files")
     parser.add_argument("--locked10", action="store_true", help="Use legacy 10 locked classes instead of full 16")
     parser.add_argument("--no-cache", action="store_true", help="Do not write .npz dataset cache")
     parser.add_argument("--dry-run-dataset", action="store_true", help="Build & verify dataset only, skip GPU training")
@@ -963,6 +1044,7 @@ def main():
         samples_per_class=args.samples_per_class,
         use_cspb=not args.no_cspb,
         cspb_max_per_class=args.cspb_max_per_class,
+        cspb_dir=args.cspb_dir,
         save_cache=not args.no_cache,
     )
 
