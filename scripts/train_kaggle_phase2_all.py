@@ -528,6 +528,44 @@ def _group_stratified_split(
     return np.array(tr_idx, dtype=np.int64), np.array(va_idx, dtype=np.int64), np.array(te_idx, dtype=np.int64)
 
 
+_HANN_CACHE: Dict[str, torch.Tensor] = {}
+
+
+def _batch_iq_to_spec2d(
+    bx_1d: torch.Tensor,
+    n_fft: int = 128,
+    hop_length: int = 32,
+    win_length: int = 128,
+    target_f: int = 128,
+    target_t: int = 128,
+    eps: float = 1e-8,
+) -> torch.Tensor:
+    """Batched GPU STFT matching astra_modulation_v2.dataset_builder.iq_to_spectrogram_2d."""
+    dev_key = str(bx_1d.device)
+    win = _HANN_CACHE.get(dev_key)
+    if win is None or win.device != bx_1d.device:
+        win = torch.hann_window(win_length, device=bx_1d.device, dtype=torch.float32)
+        _HANN_CACHE[dev_key] = win
+    iq_c = torch.complex(bx_1d[:, 0].float(), bx_1d[:, 1].float())
+    stft = torch.stft(
+        iq_c,
+        n_fft=n_fft,
+        hop_length=hop_length,
+        win_length=win_length,
+        window=win,
+        center=True,
+        return_complex=True,
+    )
+    stft = torch.fft.fftshift(stft, dim=1)
+    log_power = torch.log(torch.abs(stft) ** 2 + eps).unsqueeze(1)  # [B, 1, F, T]
+    if log_power.shape[-2:] != (target_f, target_t):
+        log_power = F.interpolate(log_power, size=(target_f, target_t), mode="bilinear", align_corners=False)
+    mean = log_power.mean(dim=(-2, -1), keepdim=True)
+    std = log_power.std(dim=(-2, -1), keepdim=True)
+    out = torch.where(std > eps, (log_power - mean) / std, log_power - mean)
+    return torch.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0).float()
+
+
 def build_cnn_datasets(
     samples_per_class: int = 6000,
     seed: int = 20261226,
@@ -552,12 +590,7 @@ def build_cnn_datasets(
         x1d_np, y_np, snrs = d["x1d"], d["y"], d["snrs"]
         groups = d["groups"] if "groups" in d else np.array([f"g_{i}" for i in range(len(y_np))])
         sources = d["sources"] if "sources" in d else np.zeros(len(y_np), dtype=np.int8)
-        x2d_list = []
-        for i in tqdm(range(len(x1d_np)), desc="Building 2D spectrograms", unit="sig", dynamic_ncols=True):
-            iq = x1d_np[i, 0] + 1j * x1d_np[i, 1]
-            x2d_list.append(iq_to_spectrogram_2d(iq.astype(np.complex64)))
         x1d = torch.from_numpy(x1d_np)
-        x2d = torch.stack(x2d_list)
         y = torch.from_numpy(y_np).long()
     else:
         cspb_windows: Dict[str, List[Tuple[np.ndarray, float, str]]] = {}
@@ -570,15 +603,14 @@ def build_cnn_datasets(
                 cspb_dir=cspb_dir,
             )
 
-        # Pre-allocate tensors to avoid 2x peak RAM from list + torch.stack (prevents Colab OOM)
+        # Store raw x1d only (~16 KB/win); 2D STFT spectrograms are computed on the fly on GPU.
         x1d = torch.empty((total, 2, 2048), dtype=torch.float32)
-        x2d = torch.empty((total, 1, 128, 128), dtype=torch.float32)
         y = torch.empty(total, dtype=torch.long)
         snrs = np.empty(total, dtype=np.float32)
         group_list: List[str] = []
         sources = np.empty(total, dtype=np.int8)
         write_idx = 0
-        print(f"\n[1/3] Building Hybrid dataset: ~{total:,} IQ windows ({samples_per_class:,}/class x {len(active)} classes)...")
+        print(f"\n[1/3] Building Hybrid dataset (GPU on-the-fly STFT): ~{total:,} IQ windows ({samples_per_class:,}/class x {len(active)} classes)...")
         t0 = time.time()
         with tqdm(total=total, desc="Hybrid RF Waveforms", unit="sig", dynamic_ncols=True) as pbar:
             for mod in active:
@@ -587,7 +619,6 @@ def build_cnn_datasets(
                 for iq, snr_db, gid in real_items[:samples_per_class]:
                     iq_clean = pre.process(iq)
                     x1d[write_idx] = iq_to_tensor_1d(iq_clean)
-                    x2d[write_idx] = iq_to_spectrogram_2d(iq_clean)
                     y[write_idx] = cls_id
                     snrs[write_idx] = float(snr_db)
                     group_list.append(gid)
@@ -600,7 +631,6 @@ def build_cnn_datasets(
                     iq, snr_db = synth_iq_window(mod, rng, 2048)
                     iq_clean = pre.process(iq)
                     x1d[write_idx] = iq_to_tensor_1d(iq_clean)
-                    x2d[write_idx] = iq_to_spectrogram_2d(iq_clean)
                     y[write_idx] = cls_id
                     snrs[write_idx] = float(snr_db)
                     group_list.append(f"synth_{mod}_{s_idx:06d}")
@@ -608,13 +638,12 @@ def build_cnn_datasets(
                     write_idx += 1
                     pbar.update(1)
         x1d = x1d[:write_idx]
-        x2d = x2d[:write_idx]
         y = y[:write_idx]
         snrs = snrs[:write_idx]
         sources = sources[:write_idx]
         n_real = int(sources.sum())
         print(f"   Built {write_idx:,} signals in {time.time() - t0:.1f}s "
-              f"(real={n_real:,}, synth={write_idx - n_real:,})")
+              f"(real={n_real:,}, synth={write_idx - n_real:,}) | x1d RAM={x1d.numel()*4/(1024**3):.2f} GB")
 
         groups = np.array(group_list)
 
@@ -636,9 +665,9 @@ def build_cnn_datasets(
     assert len(set(groups[va_idx]) & set(groups[te_idx])) == 0, "Leakage between val and test!"
     print(f"   Group-stratified split (70/15/15, zero leakage): train={len(tr_idx):,} | val={len(va_idx):,} | test={len(te_idx):,}")
     return (
-        (x1d[tr_idx], x2d[tr_idx], y[tr_idx]),
-        (x1d[va_idx], x2d[va_idx], y[va_idx], snrs[va_idx]),
-        (x1d[te_idx], x2d[te_idx], y[te_idx], snrs[te_idx]),
+        (x1d[tr_idx], y[tr_idx]),
+        (x1d[va_idx], y[va_idx], snrs[va_idx]),
+        (x1d[te_idx], y[te_idx], snrs[te_idx]),
     )
 
 
@@ -703,13 +732,16 @@ def _build_class_weights(device: torch.device) -> torch.Tensor:
     return w
 
 
-def _eval_branch_epoch(model: nn.Module, loader: DataLoader, use_amp: bool) -> Tuple[float, float, float]:
+def _eval_branch_epoch(model: nn.Module, loader: DataLoader, use_amp: bool, compute_spec_on_gpu: bool = False) -> Tuple[float, float, float]:
     model.eval()
     preds, targs, t3 = [], [], 0
     with torch.no_grad():
         for bx, by in loader:
+            bx_dev = bx.to(DEVICE, non_blocking=True)
+            if compute_spec_on_gpu:
+                bx_dev = _batch_iq_to_spec2d(bx_dev)
             with torch.amp.autocast("cuda", enabled=use_amp):
-                out = model(bx.to(DEVICE, non_blocking=True))
+                out = model(bx_dev)
             logits = out[0] if isinstance(out, tuple) else out
             preds.extend(torch.argmax(logits, -1).cpu().numpy())
             by_np = by.numpy()
@@ -739,6 +771,7 @@ def train_cnn_branch(
     lr: float = 5e-4,
     batch_size: int = 256,
     patience: int = 8,
+    compute_spec_on_gpu: bool = False,
 ):
     arch_name = model.__class__.__name__
     load_pretrained_if_available(model, ckpt_name)
@@ -782,6 +815,8 @@ def train_cnn_branch(
             pbar = tqdm(tr_loader, desc=f"[{arch_name}] {stage_label} {ep:02d}/{n_epochs:02d}", leave=False, dynamic_ncols=True)
             for bx, by in pbar:
                 bx, by = bx.to(DEVICE, non_blocking=True), by.to(DEVICE, non_blocking=True)
+                if compute_spec_on_gpu:
+                    bx = _batch_iq_to_spec2d(bx)
                 opt.zero_grad(set_to_none=True)
                 with torch.amp.autocast("cuda", enabled=use_amp):
                     out = model(bx)
@@ -798,7 +833,7 @@ def train_cnn_branch(
             if sched is not None:
                 sched.step()
 
-            acc, f1, top3_acc = _eval_branch_epoch(model, va_loader, use_amp)
+            acc, f1, top3_acc = _eval_branch_epoch(model, va_loader, use_amp, compute_spec_on_gpu=compute_spec_on_gpu)
             cur_lr = opt.param_groups[0]["lr"]
             print(
                 f"   [{arch_name}] {stage_label} {ep:02d}/{n_epochs:02d} | LR={cur_lr:.2e} | "
@@ -876,18 +911,21 @@ def _print_snr_bucket_table(y_true: np.ndarray, y_pred: np.ndarray, snrs: np.nda
     return results
 
 
-def calibrate_and_eval_fusion(m1d, m2d, val_1d, val_2d, val_y, test_1d, test_2d, test_y, test_snr):
-    def get_logits(m, x):
+def calibrate_and_eval_fusion(m1d, m2d, val_1d, val_y, test_1d, test_y, test_snr):
+    def get_logits(m, x, is_2d: bool = False):
         m.eval()
         outs = []
         with torch.no_grad():
             for bx, in DataLoader(TensorDataset(x), batch_size=128):
-                o = m(bx.to(DEVICE))
+                bx_dev = bx.to(DEVICE)
+                if is_2d:
+                    bx_dev = _batch_iq_to_spec2d(bx_dev)
+                o = m(bx_dev)
                 outs.append((o[0] if isinstance(o, tuple) else o).cpu())
         return torch.cat(outs, 0)
 
-    v_l1, v_l2 = get_logits(m1d, val_1d), get_logits(m2d, val_2d)
-    t_l1, t_l2 = get_logits(m1d, test_1d), get_logits(m2d, test_2d)
+    v_l1, v_l2 = get_logits(m1d, val_1d, False), get_logits(m2d, val_1d, True)
+    t_l1, t_l2 = get_logits(m1d, test_1d, False), get_logits(m2d, test_1d, True)
     vy_np, ty_np = val_y.numpy(), test_y.numpy()
 
     # Step 1: Fit per-model temperatures via exact NLL minimization on validation set
@@ -1058,7 +1096,7 @@ def main():
     else:
         ACTIVE_CLASSES = list(FULL_16_CLASSES)
 
-    (tr1d, tr2d, try_), (va1d, va2d, vay, _), (te1d, te2d, tey, tesnr) = build_cnn_datasets(
+    (tr1d, try_), (va1d, vay, _), (te1d, tey, tesnr) = build_cnn_datasets(
         samples_per_class=args.samples_per_class,
         use_cspb=not args.no_cspb,
         cspb_max_per_class=args.cspb_max_per_class,
@@ -1067,10 +1105,11 @@ def main():
     )
 
     if args.dry_run_dataset:
+        spec_check = _batch_iq_to_spec2d(tr1d[:8].to(DEVICE))
         print(
-            f"[DRY-RUN OK] x1d={tuple(tr1d.shape)} x2d={tuple(tr2d.shape)} "
+            f"[DRY-RUN OK] x1d={tuple(tr1d.shape)} x2d_gpu={tuple(spec_check.shape)} "
             f"classes={len(np.unique(torch.cat([try_, vay, tey]).numpy()))}/{len(ACTIVE_CLASSES)} "
-            f"finite_1d={bool(torch.isfinite(tr1d).all())} finite_2d={bool(torch.isfinite(tr2d).all())}"
+            f"finite_1d={bool(torch.isfinite(tr1d).all())} finite_2d={bool(torch.isfinite(spec_check).all())}"
         )
         return
 
@@ -1081,18 +1120,20 @@ def main():
         tr1d, try_, va1d, vay,
         OUT_DIR / "astra_resnet1d_v2.pt",
         warmup_epochs=args.warmup_epochs, epochs=args.epochs, warmup_lr=1e-4, lr=5e-4, batch_size=256, patience=args.patience,
+        compute_spec_on_gpu=False,
     )
 
-    print("\n[3/3] Training SpectrogramCNN2DV2 (2D STFT) on", DEVICE)
+    print("\n[3/3] Training SpectrogramCNN2DV2 (2D STFT on GPU) on", DEVICE)
     m2d = train_cnn_branch(
         SpectrogramCNN2DV2(in_channels=1, num_classes=NUM_CLASSES_V2),
         "astra_spectrogram_cnn_v2.pt",
-        tr2d, try_, va2d, vay,
+        tr1d, try_, va1d, vay,
         OUT_DIR / "astra_spectrogram_cnn_v2.pt",
         warmup_epochs=args.warmup_epochs, epochs=args.epochs, warmup_lr=1e-4, lr=5e-4, batch_size=256, patience=args.patience,
+        compute_spec_on_gpu=True,
     )
 
-    calibrate_and_eval_fusion(m1d, m2d, va1d, va2d, vay, te1d, te2d, tey, tesnr)
+    calibrate_and_eval_fusion(m1d, m2d, va1d, vay, te1d, tey, tesnr)
 
     if args.all:
         train_symbol_rate_xgb()
